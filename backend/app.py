@@ -39,6 +39,7 @@ from routers import (
     pron_coach,
     profile,
     roadmap,
+    speaking,
     today,
     translate,
     tts,
@@ -76,7 +77,7 @@ async def generic_error_handler(_request: Request, exc: Exception):
     )
 
 
-# ---------------------------------------------------------------- 路由装配（53 端点：v3.0 today 1 + v3.1 listen 7 并入）
+# ---------------------------------------------------------------- 路由装配（54 端点：v3.0 today 1 + v3.1 listen 7 + v4.0 speaking 1 并入）
 for _router in (
     chat.router,
     translate.router,
@@ -94,6 +95,7 @@ for _router in (
     content_review.router,
     today.router,
     listen.router,
+    speaking.router,  # TASK-0080 v4.0：口语四维体检（装配性改动：新端点按 MASTER_PLAN §4 进独立 router，备注见提交信息）
 ):
     app.include_router(_router)
 
@@ -109,6 +111,7 @@ if db.is_empty():
     seed.seed_if_empty()
 db.ensure_profile_initialized()  # TASK-0040：演示假值清零迁移（幂等）
 listen.init_tables()  # TASK-0071：listening_logs 幂等建表（模块自建，失败不阻断启动）
+speaking.init_tables()  # TASK-0080：speaking_reports 幂等建表（模块自建，失败不阻断启动）
 seed_input.load_input_corpus()  # 新增：每次启动同步语料（幂等，文件缺失不阻断）
 try:  # 定级题库：幂等加载，文件缺失/异常不阻断启动（其余 15 端点正常）
     assessment.load_questions()

@@ -4,12 +4,15 @@
 合并回归：python -X utf8 -m unittest discover -s tests -t . -p "test_*.py" -v
 
 边界说明：
-- data/input/assessment_questions.json 为入 git 的稳定 v2 题库（24 题四档各 6），
-  测试只读、绝不修改；对真实题库的结构断言固定为 24 题口径。
+- data/input/assessment_questions.json 为入 git 的题库（TASK-0080 起 v3 口径：
+  60 题四档各 15，词汇/语法/理解各 5），测试只读、绝不修改；
+  对真实题库的结构断言固定为 60 题口径。
 - 加载降级类用例通过 mock.patch.object 替换 INPUT_FILE 与 _QUESTIONS_CACHE，
   合成 JSON 写入系统临时目录（tempfile 自动清理），不在仓库内落盘。
 - 判分容错类用例固化当前行为（grade 对未知 id / 缺 answer_idx 直接 KeyError，
   入参校验在 API 层）；若后续产品加兜底，需连同用例一起评审。
+- TASK-0080 起判分门槛随每档题数自适应（ceil(n×2/3)，下限 4）：15 题/档 → 10，
+  6 题/档 → 4（与 v1.2 历史口径逐值一致）。CAT 自适应定级另见 tests/test_adaptive.py。
 """
 import json
 import sys
@@ -79,11 +82,11 @@ class AssessmentTestBase(unittest.TestCase):
 class TestLoadQuestions(AssessmentTestBase):
     """题库加载：真实题库结构、缓存幂等、异常降级。"""
 
-    def test_real_bank_24_four_levels(self):
+    def test_real_bank_60_four_levels(self):
         qs = assessment.load_questions()
-        self.assertEqual(len(qs), 24)
+        self.assertEqual(len(qs), 60)
         per_level = {lv: sum(1 for q in qs if q["level"] == lv) for lv in assessment.LEVELS}
-        self.assertEqual(per_level, {"A1": 6, "A2": 6, "B1": 6, "B2": 6})
+        self.assertEqual(per_level, {"A1": 15, "A2": 15, "B1": 15, "B2": 15})
 
     def test_real_bank_fields_skills_ids(self):
         qs = assessment.load_questions()
@@ -99,7 +102,7 @@ class TestLoadQuestions(AssessmentTestBase):
             self.assertEqual(len(q["options"]), 4)
             per_level_skill[(q["level"], q["skill"])] = per_level_skill.get((q["level"], q["skill"]), 0) + 1
         self.assertEqual(len(per_level_skill), 12)  # 4 档 × 3 技能
-        self.assertTrue(all(v == 2 for v in per_level_skill.values()))  # 每格各 2 题
+        self.assertTrue(all(v == 5 for v in per_level_skill.values()))  # 每格各 5 题
 
     def test_load_idempotent_cache(self):
         self.assertIs(assessment.load_questions(), assessment.load_questions())
@@ -215,6 +218,17 @@ class TestLevelFromCounts(unittest.TestCase):
             with self.subTest(counts=counts):
                 self.assertEqual(assessment.level_from_counts(*counts), "A1")
 
+    def test_gate_threshold_scales_with_bank_size(self):
+        # TASK-0080：门槛随每档题数自适应——ceil(n×2/3)、下限 4；
+        # 6 题/档保持历史 4，15 题/档 → 10，小题库（<6）门槛不可达保底 A1。
+        self.assertEqual(assessment.gate_threshold(6), 4)
+        self.assertEqual(assessment.gate_threshold(15), 10)
+        self.assertEqual(assessment.gate_threshold(2), 4)
+        # level_from_counts 显式传 per_level：15 题/档门槛 10，恰好达标 B2、差一题回落
+        self.assertEqual(assessment.level_from_counts(10, 10, 10, 10, per_level=15), "B2")
+        self.assertEqual(assessment.level_from_counts(9, 9, 9, 9, per_level=15), "A1")
+        self.assertEqual(assessment.level_from_counts(10, 10, 10, 9, per_level=15), "B1")
+
 
 class TestGrade(unittest.TestCase):
     """§4.2 判分：按 id 匹配、加权得分、防跳级定级、逐题明细。"""
@@ -228,8 +242,8 @@ class TestGrade(unittest.TestCase):
     def test_all_correct_real_bank(self):
         qs = assessment.load_questions()
         result = assessment.grade([self._correct(q) for q in qs], qs)
-        self.assertEqual(result["score"], 24)
-        self.assertEqual(result["weighted_score"], 36)  # 6*(0+1+2+3)
+        self.assertEqual(result["score"], 60)
+        self.assertEqual(result["weighted_score"], 90)  # 15*(0+1+2+3)
         self.assertEqual(result["level"], "B2")
         self.assertEqual(result["rate"], 1.0)
         self.assertEqual(result["weak_skill"], "词汇")  # 全满并列时取首个技能
@@ -245,17 +259,29 @@ class TestGrade(unittest.TestCase):
         self.assertEqual(result["weak_skill"], "词汇")  # 全零并列时取首个技能
 
     def test_mixed_per_level_gate_b2(self):
-        # 每档恰好答对 4 题：分组下限恰好达标 → B2；加权 4*(0+1+2+3)=24。
+        # 每档恰好答对 10 题（门槛 ceil(15×2/3)=10，约 67%）：分组下限恰好达标 → B2；
+        # 加权 10*(0+1+2+3)=60。
         qs = assessment.load_questions()
         answers = []
         for level in assessment.LEVELS:
             for i, q in enumerate([x for x in qs if x["level"] == level]):
-                answers.append(self._correct(q) if i < 4 else self._wrong(q))
+                answers.append(self._correct(q) if i < 10 else self._wrong(q))
         result = assessment.grade(answers, qs)
-        self.assertEqual(result["score"], 16)
-        self.assertEqual(result["weighted_score"], 24)
+        self.assertEqual(result["score"], 40)
+        self.assertEqual(result["weighted_score"], 60)
         self.assertEqual(result["level"], "B2")
         self.assertEqual(result["rate"], 0.6667)
+
+    def test_gate_below_threshold_falls_back(self):
+        # 门槛自适应回归：每档答对 9 题（差 1 题达标）→ 各档分组下限不满足 → 保底 A1。
+        qs = assessment.load_questions()
+        answers = []
+        for level in assessment.LEVELS:
+            for i, q in enumerate([x for x in qs if x["level"] == level]):
+                answers.append(self._correct(q) if i < 9 else self._wrong(q))
+        result = assessment.grade(answers, qs)
+        self.assertEqual(result["level"], "A1")
+        self.assertEqual(result["score"], 36)
 
     def test_no_skip_level_b2_only_synthetic(self):
         # 防跳级：只有 B2 全对（其余全错）→ 仍落 A1；加权总分不为定级依据。

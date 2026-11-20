@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>呀呀法语 YaYa French — 像婴儿一样，自然地学会法语</title>
-<link rel="stylesheet" href="styles.css?v=35">
+<link rel="stylesheet" href="styles.css?v=36">
 </head>
 <body>
 <div class="wrap">
@@ -40,6 +40,7 @@
     <button class="view-tab" id="tabGrowth" onclick="switchView('growth')">🌱 我的成长</button>
     <button class="view-tab" id="tabRoadmap" onclick="switchView('roadmap')">🗺️ 路线图</button>
     <button class="view-tab" id="tabProncoach" onclick="switchPronCoachView('proncoach')">🎤 发音教练</button>
+    <button class="view-tab" id="tabSpeaking" onclick="switchSpeakingView('speaking')">🗣️ 口语体检</button>
     <span class="read-vocab-badge" id="readVocabBadge">词库 0 词</span>
   </div>
 
@@ -236,6 +237,11 @@
       </div>
       <p class="proncoach-note">评分基于转写对齐，评不了每个音素的细微差别；u/ou、鼻化元音这类难点，标签句会带你重点练。发音打分端到端一般 1–3 秒。</p>
     </div>
+  </div>
+
+  <!-- TASK-0080 v4.0 口语体检：四维雷达 + 综合参考档 + CAT 自适应定级（结构由 speaking.js 填充） -->
+  <div id="viewSpeaking" class="view hidden">
+    <div id="speakWrap" class="speak-wrap"></div>
   </div>
 
   <div class="foot">

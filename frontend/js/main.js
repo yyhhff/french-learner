@@ -14,6 +14,7 @@ import { applyPronProgressItem, buildPronIndex, closePronBook, closePronCard, di
 import { applyCollectResult, collectAllWords, collectReadWord, gentleReadNote, loadReadLevels, markReadComplete, openReadText, postCollect, recommendNext, renderReadLevels, renderReadLines, renderReadTexts, renderReadWords, selectReadLevel, setOffline, showReadDetail } from './views/reading.js';
 import { closeReview, doReview, openReview, readOfflineNote, renderReviewCard, updateReadVocabBadge } from './views/review.js';
 import { ipaEq, levDistance, pronShadowReset, pronShadowSection, scoreShadow, shadowFeedback, shadowSelfAssess, stringSim, toggleShadowRecord, transcribeShadowAudio } from './views/shadow.js';
+import { speakCatAnswer, speakCatBegin, speakCatRestart, speakReportReload, switchSpeakingView } from './views/speaking.js';
 import { closePronPopover, openFullFromPop, openWordPopover, pronPopOutside, toggleLinkingInline } from './views/word-popover.js';
 import { initPronCoach, nextPronCoachSentence, setPronCoachFocus, switchPronCoachView, togglePronCoachRecord } from './views/pron_coach.js';
 import { goTodayTask, initToday } from './views/today.js';
@@ -276,6 +277,13 @@ window.togglePronCoachRecord = togglePronCoachRecord;
 window.initPronCoach = initPronCoach;
 window.goTodayTask = goTodayTask;
 window.initToday = initToday;
+
+// TASK-0080 v4.0 口语体检 handlers（集中一块，便于跨车道合并）
+window.switchSpeakingView = switchSpeakingView;
+window.speakCatBegin = speakCatBegin;
+window.speakCatAnswer = speakCatAnswer;
+window.speakCatRestart = speakCatRestart;
+window.speakReportReload = speakReportReload;
 
 // 顶层副作用（原 app.js 末尾）
 document.addEventListener('pointerdown', unlockAudio, {once:false});

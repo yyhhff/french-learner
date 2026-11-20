@@ -1041,3 +1041,81 @@
   .listen-input.w-ok{border-color:var(--teal);color:var(--teal);font-weight:600}
   .listen-input.w-no{border-color:var(--brand);color:var(--brand);font-weight:700}
   .listen-sent .listen-submit{margin-left:6px}
+
+/* ===== TASK-0080 v4.0 口语体检（.speak- 前缀分段，不重排他人段落） ===== */
+.speak-wrap{display:flex;flex-direction:column;gap:16px;max-width:1080px;margin:0 auto;padding-bottom:8px}
+.speak-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.speak-head h2{font-size:18px;font-weight:700}
+.speak-head p{font-size:12.5px;color:var(--muted);margin-top:2px}
+.speak-refresh{border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:12.5px;
+  padding:6px 14px;border-radius:9px;cursor:pointer;transition:.15s;font-family:inherit}
+.speak-refresh:hover{border-color:var(--brand);color:var(--brand)}
+.speak-grid{display:flex;gap:16px;flex-wrap:wrap;align-items:stretch}
+.speak-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 18px}
+.speak-card-title{font-size:14px;font-weight:700;margin-bottom:6px}
+.speak-radar-card{flex:0 1 420px;display:flex;flex-direction:column;gap:10px}
+.speak-radar{width:100%;height:auto;display:block}
+/* 雷达 SVG：网格环/轴线用 --line，数据多边形用品牌色（只描形状，不写死颜色值） */
+.speak-ring{fill:none;stroke:var(--line);stroke-width:1}
+.speak-axis{stroke:var(--line);stroke-width:1}
+.speak-data{fill:var(--brand);fill-opacity:.16;stroke:var(--brand);stroke-width:2;stroke-linejoin:round}
+.speak-dot{fill:var(--brand)}
+.speak-lbl{font-size:13px;fill:var(--muted);font-weight:600}
+.speak-lbl-v{fill:var(--ink);font-weight:700}
+.speak-scale{font-size:9px;fill:var(--muted);opacity:.7}
+.speak-overall{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);padding-top:12px}
+.speak-overall-score{font-size:34px;font-weight:700;color:var(--teal);line-height:1;white-space:nowrap}
+.speak-overall-score span{font-size:13px;color:var(--muted);font-weight:400;margin-left:2px}
+.speak-overall-side{display:flex;flex-direction:column;gap:3px;min-width:0}
+.speak-cefr{display:inline-block;font-size:12px;font-weight:700;color:var(--teal);background:var(--teal-soft);
+  border:1px solid rgba(29,158,117,.25);border-radius:99px;padding:2px 10px;width:fit-content}
+.speak-cefr.pend{color:var(--amber);background:var(--amber-soft);border-color:#EFD9A8}
+.speak-note{font-size:11.5px;color:var(--muted);line-height:1.6}
+.speak-honesty{font-size:11.5px;color:var(--muted);background:var(--bg);border-radius:10px;padding:8px 12px;line-height:1.7}
+.speak-honesty b{color:var(--ink)}
+.speak-dims{flex:1 1 320px;display:flex;flex-direction:column;gap:12px}
+.speak-dim{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.speak-dim.is-pend{opacity:.92}
+.speak-dim-head{display:flex;align-items:center;gap:10px}
+.speak-dim-head b{font-size:14px}
+.speak-w{font-size:11px;color:var(--muted)}
+.speak-badge{margin-left:auto;font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 10px;white-space:nowrap}
+.speak-badge.ok{color:var(--teal);background:var(--teal-soft)}
+.speak-badge.pend{color:var(--amber);background:var(--amber-soft);border:1px solid #EFD9A8}
+.speak-metric{font-size:12.5px;color:var(--ink);margin-top:6px}
+.speak-pend-line{font-size:12px;color:var(--amber);margin-top:6px}
+.speak-src{font-size:11px;color:var(--muted);opacity:.85;margin-top:6px;line-height:1.6}
+.speak-empty{text-align:center;color:var(--muted);font-size:13px;padding:40px 0}
+.speak-loading{text-align:center;color:var(--muted);font-size:13px;padding:24px 0}
+.speak-btn{border:none;background:var(--brand);color:#fff;font-size:13.5px;font-weight:600;padding:9px 20px;
+  border-radius:10px;cursor:pointer;transition:opacity .15s;font-family:inherit}
+.speak-btn:hover{opacity:.9}
+.speak-btn.ghost{background:var(--brand-soft);color:var(--brand)}
+.speak-cat-card .speak-cat-desc{font-size:12.5px;color:var(--ink);margin:8px 0 12px;line-height:1.7}
+.speak-cat-progress{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:8px}
+.speak-cat-q{font-size:15px;font-weight:600;margin-bottom:12px}
+.speak-cat-opts{display:flex;flex-direction:column;gap:8px}
+.speak-opt{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--line);
+  background:var(--surface);border-radius:11px;padding:9px 12px;font-size:13.5px;color:var(--ink);
+  cursor:pointer;transition:.15s;font-family:inherit}
+.speak-opt:hover{border-color:#F3C9B4;background:var(--brand-soft)}
+.speak-opt-key{width:24px;height:24px;border-radius:8px;background:var(--bg);color:var(--muted);
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.speak-level-badge{display:inline-block;font-size:20px;font-weight:700;color:#fff;background:var(--teal);
+  border-radius:12px;padding:6px 18px}
+.speak-cat-nums{font-size:12.5px;color:var(--muted);margin:10px 0 4px}
+.speak-cat-card .speak-btn{margin-top:10px}
+.speak-trail{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.speak-trail summary{font-size:12.5px;color:var(--muted);cursor:pointer}
+.speak-trail summary:hover{color:var(--brand)}
+.speak-trail-list{margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.speak-trail-row{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--ink)}
+.speak-pill{font-size:11px;background:var(--bg);border-radius:6px;padding:1px 7px;color:var(--muted)}
+.speak-ok{color:var(--teal);font-weight:700}
+.speak-no{color:var(--brand);font-weight:700}
+.speak-dec-list{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.speak-dec{font-size:12px;color:var(--muted);line-height:1.6}
+.speak-dec b{color:var(--ink);margin-right:6px}
+.speak-hist-row{display:flex;align-items:center;gap:12px;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.speak-hist-row:last-child{border-bottom:none}
+.speak-hist-date{color:var(--muted);font-size:12px}

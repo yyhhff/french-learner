@@ -15,9 +15,14 @@ const assessmentState = {
   result:null
 };
 
-// v2.2 四档：A1/A2/B1/B2；后端权重 0/1/2/3，加权满分 6*(0+1+2+3)=36。
+// v2.2 四档：A1/A2/B1/B2；后端权重 0/1/2/3。加权满分 = 每档题数 × (0+1+2+3) = 题数 × 1.5。
+// TASK-0080：题库 24→60 题（四档各 15）后满分 36→90——不再硬编码，按接口返回 total 动态推算；
+// total 缺省回落旧题库 24 题（满分 36），旧缓存/旧接口行为兼容。
 const ASM_LEVELS = ['A1','A2','B1','B2'];
-const ASM_MAX_WEIGHTED = 36;
+function asmMaxWeighted(total){
+  const n = Number(total);
+  return (n > 0 && isFinite(n)) ? Math.round(n * 1.5) : 36;
+}
 
 function showAssessmentPane(which){
   const map = {intro:'asmIntro', quiz:'asmQuiz', result:'asmResult'};
@@ -180,9 +185,11 @@ function renderAssessmentResult(data){
   const box = document.getElementById('asmResult');
   if(!box) return;
   const score = Number(data.score)||0;
-  const total = Number(data.total)||24;
+  // TASK-0080：total 缺省时先用本会话实际题数推算，再回落旧题库 24（与加权满分兜底同口径）
+  const total = Number(data.total) || assessmentState.questions.length || 24;
   const s = Number(data.weighted_score)||0;
-  const pct = Math.min(100, Math.round(s/ASM_MAX_WEIGHTED*100));
+  const maxW = asmMaxWeighted(total);
+  const pct = Math.min(100, Math.round(s/maxW*100));
   const level = String(data.level||'A1');
   box.innerHTML = `
     <div class="card asm-result-card">
@@ -194,7 +201,7 @@ function renderAssessmentResult(data){
         </div>
         <div class="asm-result-score">答对 <b>${score}</b> 题<span> / 共 ${total} 题</span></div>
       </div>
-      <div class="asm-weight-row"><span>加权得分</span><b>${s} / ${ASM_MAX_WEIGHTED}</b></div>
+      <div class="asm-weight-row"><span>加权得分</span><b>${s} / ${maxW}</b></div>
       <div class="asm-bar"><i style="width:${pct}%"></i></div>
       <div class="asm-interpret">${esc(data.interpretation_zh||'')}</div>
       <div class="asm-result-actions">

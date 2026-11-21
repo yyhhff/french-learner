@@ -77,6 +77,98 @@ class TestScoring(unittest.TestCase):
         self.assertEqual(a["missing"], ["vais"])
 
 
+class TestCalibration0085(unittest.TestCase):
+    """TASK-0085 阈值校准（2026-11-21 标准 TTS 基线实测）行为用例。
+
+    校准依据见 pron_coach.py 模块 docstring：舒适带 90–260 / 停顿 gap>0.5s /
+    稳定度剔首末词 CV×40 / 撇号词合并。用例语义不变：仍逐维验证单一因素。
+    """
+
+    @staticmethod
+    def _words_custom(tokens, dur, gaps):
+        """按词长 dur（统一）与词间隙序列 gaps 构造词级时间戳（末词后无间隙）。"""
+        t = 0.0
+        out = []
+        for i, w in enumerate(tokens):
+            out.append({
+                "word": w,
+                "start": round(t, 3),
+                "end": round(t + dur, 3),
+                "probability": 0.95,
+            })
+            t += dur + (gaps[i] if i < len(gaps) else 0.0)
+        return out
+
+    def test_speed_upper_band_260(self):
+        # words_from 网格 4 词 span 0.95s → wpm≈253：旧上界 160 判过快（罚 15），
+        # 新带内（<260）0 罚 → fluency 100
+        r = pc.score_pronunciation("Je vais au magasin", words_from(["je", "vais", "au", "magasin"]))
+        self.assertEqual(r["timing"]["wpm"], 253)
+        self.assertEqual(r["scores"]["fluency"], 100)
+
+    def test_speed_above_260_penalised(self):
+        # 8 词 span 1.15s → wpm≈417 → (417-260)/6=26 罚 → fluency 74；词间隙 0.05s 无停顿
+        r = pc.score_pronunciation(
+            "Je vais au magasin ce matin tres vite",
+            words_from(["je", "vais", "au", "magasin", "ce", "matin", "tres", "vite"], gap=0.15, dur=0.1))
+        self.assertEqual(r["timing"]["wpm"], 417)
+        self.assertEqual(r["timing"]["pauses"], 0)
+        self.assertEqual(r["scores"]["fluency"], 74)
+
+    def test_pause_threshold_05(self):
+        # gap 0.4s 不计停顿（旧阈值 0.35 会计）；稳定语速 wpm=120 带内 → fluency 100
+        r = pc.score_pronunciation(
+            "Je vais au magasin",
+            self._words_custom(["je", "vais", "au", "magasin"], 0.2, [0.4, 0.4, 0.4]))
+        self.assertEqual(r["timing"]["pauses"], 0)
+        self.assertEqual(r["scores"]["fluency"], 100)
+        # gap 0.55s 计一次停顿（扣 12）；wpm≈155 仍带内 → fluency 88
+        r2 = pc.score_pronunciation(
+            "Je vais au magasin",
+            self._words_custom(["je", "vais", "au", "magasin"], 0.2, [0.55, 0.1, 0.1]))
+        self.assertEqual(r2["timing"]["pauses"], 1)
+        self.assertEqual(r2["scores"]["fluency"], 88)
+
+    def test_stability_excludes_first_last(self):
+        # 首末词被 ASR 边界拉爆（2.0s），中间词均匀 0.3s：剔首末后 CV=0 → 100；
+        # 旧口径（全词 CV×60）会得 CV≈1.35 → 稳定度≈19，边界噪声绑架整句评分
+        w = self._words_custom(["je", "vais", "au", "magasin", "bien"], 0.3, [0.1, 0.1, 0.1, 0.1])
+        w[0]["end"] = w[0]["start"] + 2.0
+        w[4]["end"] = w[4]["start"] + 2.0
+        r2 = pc.score_pronunciation("Je vais au magasin bien", w)
+        self.assertEqual(r2["scores"]["stability"], 100)
+
+    def test_stability_middle_lt2_neutral_50(self):
+        # 3 词 → 中间词仅 1 个 → 中性 50（不参与 CV 计算）
+        r = pc.score_pronunciation("Je vais au", words_from(["je", "vais", "au"]))
+        self.assertEqual(r["scores"]["stability"], 50)
+
+    def test_apostrophe_merge_sil(self):
+        # ASR 把 s'il 拆成 s + il 两个 token：合并预处理后应命中 → content 100 无缺失
+        r = pc.score_pronunciation("S'il vous plaît", words_from(["s", "il", "vous", "plait"]))
+        self.assertEqual(r["scores"]["content"], 100)
+        self.assertEqual(r["missing_words"], [])
+        # 已合并单 token 的正常路径不受影响
+        r2 = pc.score_pronunciation("S'il vous plaît", words_from(["s'il", "vous", "plait"]))
+        self.assertEqual(r2["scores"]["content"], 100)
+
+    def test_merge_elision_tokens_helper(self):
+        vocab = {"sil", "vous", "plait"}
+        self.assertEqual(
+            pc._merge_elision_tokens(["s", "il", "vous", "plait"], vocab),
+            ["sil", "vous", "plait"])
+        # 最长命中优先：3 token 拼接（aujourd'hui → aujourdhui）
+        self.assertEqual(
+            pc._merge_elision_tokens(["au", "jour", "dhui"], {"aujourdhui"}),
+            ["aujourdhui"])
+        # 拼接不命中目标词表 → 原样保留（不误伤正常序列）
+        self.assertEqual(
+            pc._merge_elision_tokens(["je", "vais", "au"], {"je", "vais", "au"}),
+            ["je", "vais", "au"])
+        self.assertEqual(pc._merge_elision_tokens([], vocab), [])
+        self.assertEqual(pc._merge_elision_tokens(["s", "il"], set()), ["s", "il"])
+
+
 class TestGopPlaceholder(unittest.TestCase):
     def test_gop_not_implemented(self):
         r = pc.score_gop()

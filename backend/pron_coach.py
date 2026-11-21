@@ -8,6 +8,13 @@
 - 不存音频、不存转写文本（隐私）；纯函数，app.py 只装配路由。
 
 零新增依赖：标准库 json/re/statistics/unicodedata。
+
+阈值校准（2026-11-21，标准 TTS 基线实测，TASK-0084/0085）：
+- 语速舒适带 90–260 wpm：上界由 160 上调——标准 TTS（edge-tts Denise 1.0x）实测
+  178–235 wpm，旧上界把标准发音判「过快」，而 0.75x 慢读反而落带内（「慢读反加分」）。
+- 停顿阈值 gap>0.5s：0.35s 会把 TTS 正常词间隙计为停顿。
+- 稳定度剔除首末词后按 CV×40：ASR 边界词时间戳噪声大，只算中间词时长。
+- 撇号词合并：ASR 常把 s'il 拆成 s + il 两个 token，对齐前按目标词表合并。
 """
 from __future__ import annotations
 
@@ -57,6 +64,35 @@ def _norm_key(word: str) -> str:
 
 
 # ---------------------------------------------------------------- 词级对齐
+
+def _merge_elision_tokens(heard: list[str], target_vocab: set[str]) -> list[str]:
+    """撇号词合并预处理（TASK-0085）：ASR 常把撇号词拆成相邻两个 token（s + il）。
+
+    对 heard 自左向右贪心扫描：把相邻 2~3 个归一 token 拼接（撇号已在归一化时去掉，
+    s'il→sil），若拼接结果命中目标词表（target_vocab）则合并为单 token。
+    取最长命中（先试 3 词再试 2 词）；只合并「恰好等于目标词」的拼接，不误伤正常序列。
+
+    例：['s', 'il', 'vous', 'plait'] + 词表 {sil, vous, plait} → ['sil', 'vous', 'plait']
+    """
+    if not heard or not target_vocab:
+        return list(heard)
+    merged: list[str] = []
+    k = 0
+    n = len(heard)
+    while k < n:
+        hit_span = 0
+        for span in (3, 2):
+            if k + span <= n and "".join(heard[k:k + span]) in target_vocab:
+                hit_span = span
+                break
+        if hit_span:
+            merged.append("".join(heard[k:k + hit_span]))
+            k += hit_span
+        else:
+            merged.append(heard[k])
+            k += 1
+    return merged
+
 
 def align_words(target: list[str], heard: list[str]) -> dict:
     """词级 LCS 对齐：返回命中数、命中位置、目标端缺失词、多余词。
@@ -121,6 +157,13 @@ def score_pronunciation(target_text: str, words: list[dict], low_confidence: boo
       hit_words         目标中命中的原词（按目标顺序）
       missing_words     目标中未命中的原词（中文反馈定位用）
       reason            UNSURE 原因 / 评分说明
+
+    三维公式（2026-11-21 标准 TTS 基线校准，TASK-0084/0085）：
+      content    命中词/目标词；heard token 先做撇号词合并（s + il → sil）再 LCS 对齐
+      fluency    100 − min(40, 停顿数×12) − 语速罚。停顿 = 词间隙 >0.5s；
+                 语速罚：90–260 wpm 带内为 0，<90 每差 3 扣 1、>260 每超 6 扣 1（封顶 30）
+      stability  中间词（剔除首末词——ASR 边界时间戳噪声大）时长 CV：
+                 max(0, 100 − CV×40)；中间词 <2 时给中性 50
     """
     if low_confidence:
         return {
@@ -139,6 +182,10 @@ def score_pronunciation(target_text: str, words: list[dict], low_confidence: boo
             "band": LOW_CONF_BAND, "scores": None, "overall": None,
             "hit_words": [], "missing_words": [], "reason": "empty_text",
         }
+
+    # 撇号词合并预处理（TASK-0085）：ASR 常把 s'il 拆成 s + il 两个 token，
+    # 相邻 token 归一拼接命中目标词表则合并为单 token，再做 LCS 对齐，否则撇号词恒漏命中
+    heard_norm = _merge_elision_tokens(heard_norm, set(target_norm))
 
     alignment = align_words(target_norm, heard_norm)
     matched = alignment["matched"]
@@ -167,22 +214,26 @@ def score_pronunciation(target_text: str, words: list[dict], low_confidence: boo
         speech_span = max(float(timed[-1]["end"]) - float(timed[0]["start"]), 0.001)
         wpm = round(60.0 * len(timed) / speech_span)
 
-        # 流利度：停顿次数（gap>0.35s 记为一次停顿）+ 语速偏离（法语舒适区间 90-160 wpm）
-        pauses = sum(1 for g in gaps if g > 0.35)
+        # 流利度：停顿次数（gap>0.5s 记为一次停顿，TASK-0085：0.35s 会误伤 TTS 正常词间隙）
+        # + 语速偏离（法语舒适区间 90-260 wpm，TASK-0085：上界 160→260，标准 TTS 实测 178-235
+        #   wpm，旧上界判标准发音「过快」且让 0.75x 慢读落带内形成「慢读反加分」）
+        pauses = sum(1 for g in gaps if g > 0.5)
         pause_penalty = min(40, pauses * 12)
-        if 90 <= wpm <= 160:
+        if 90 <= wpm <= 260:
             speed_penalty = 0
         elif wpm < 90:
             speed_penalty = min(30, int((90 - wpm) / 3))
         else:
-            speed_penalty = min(30, int((wpm - 160) / 6))
+            speed_penalty = min(30, int((wpm - 260) / 6))
         fluency = max(0, 100 - pause_penalty - speed_penalty)
 
-        # 稳定度：词时长变异系数（CV=标准差/均值），越小越稳定
-        mean_dur = statistics.fmean(durations) if durations else 0.0
-        if mean_dur > 0 and len(durations) >= 2:
-            cv = statistics.pstdev(durations) / mean_dur
-            stability = max(0, round(100 - cv * 60))
+        # 稳定度：词时长变异系数（CV=标准差/均值），越小越稳定。
+        # TASK-0085 双修：剔除首末词（ASR 边界时间戳噪声大，只算中间词）；系数 60→40
+        middle_durations = durations[1:-1] if len(durations) >= 3 else []
+        mean_mid = statistics.fmean(middle_durations) if middle_durations else 0.0
+        if len(middle_durations) >= 2 and mean_mid > 0:
+            cv = statistics.pstdev(middle_durations) / mean_mid
+            stability = max(0, round(100 - cv * 40))
         else:
             stability = 50
         timing_note = {"wpm": wpm, "pauses": pauses}

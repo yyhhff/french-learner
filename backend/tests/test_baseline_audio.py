@@ -1,4 +1,5 @@
-"""TASK-0084 标准发音基线测试：TTS 标准音频 → faster-whisper tiny → pron_coach 三维评分。
+"""TASK-0084 标准发音基线测试（TASK-0085 于 2026-11-21 按校准后阈值重校断言）：
+TTS 标准音频 → faster-whisper tiny → pron_coach 三维评分。
 
 回答的问题：标准发音喂进评分管线，content / fluency / stability 各得多少分？
 
@@ -19,11 +20,15 @@ condition_on_previous_text=False / temperature=0 / hotwords=目标句 / 默认�
 initial_prompt），词级时间戳 → pron_coach.score_pronunciation 纯函数。
 HF_HUB_OFFLINE=1 强制离线（模型已在 HF 缓存，零网络零计费）。
 
-断言口径（任务书定稿，不因实测迁就）：
-- 锚点（宽松）：content ≥ 85、stability ≥ 85（TTS 节奏极稳）、fluency ≥ 70（语速可能超带）。
-  若实测不满足 → 测试如实失败，报告给出阈值校准建议。
-- 区分度：0.75x 变体 wpm 应低于 1.0x；若 0.75x 语速仍 ≥ 90 wpm（舒适带下界之上），
-  记录「区分度不足」，不断言 fluency 下降。
+断言口径（TASK-0085 校准后定稿，2026-11-21；不因实测迁就）：
+- 锚点：content ≥ 95（撇号合并后 s'il 类词命中，TASK-0084 实测 85 的缺口即撇号漏命中）、
+  stability ≥ 75（新口径：剔首末词 CV×40，实测 80–96）、fluency ≥ 90（178–235 wpm 落
+  新舒适带 90–260 无语速罚，实测 100），且 wpm 本身落在 90–260 带内。
+  若实测不满足 → 测试如实失败，报告给出数据。
+- 区分度（TASK-0085 复测口径）：0.75x wpm < 1.0x 且仍落带内（实测 132–179 ≈ 0.75×wpm10，
+  其中 medium 132 低于设计预估 164–179，但仍 ≥90 带内）→ 两版语速罚均为 0，
+  fluency 差 ≤ 12（至多 1 次停顿噪声）；旧 90–160 带下 1.0x 被罚、0.75x 反落带内的
+  「慢读反加分」消除。
 
 运行（须用 ASR venv，faster-whisper 装在 .venv-asr）：
   cd tools/french-learner/backend
@@ -242,8 +247,9 @@ class TestStandardAudioBaseline(unittest.TestCase):
         get_tiny_model()  # 模型只加载一次
 
     def test_standard_audio_anchor_scores(self):
-        """锚点：标准 1.0x 音频 content≥85 / stability≥85 / fluency≥70。"""
-        print("\n[TASK-0084 基线数据表：标准 1.0x 音频]")
+        """锚点（TASK-0085 校准）：标准 1.0x 音频 content≥95 / stability≥75 / fluency≥90，
+        且 wpm 落新舒适带 90-260（TASK-0084 实测 178-235，旧上界 160 误判过快）。"""
+        print("\n[TASK-0085 基线数据表：标准 1.0x 音频]")
         print(TABLE_HEADER)
         for case in CASES:
             with self.subTest(case=case["case"]):
@@ -259,18 +265,26 @@ class TestStandardAudioBaseline(unittest.TestCase):
                         "低置信门控把标准发音挡在评分之外，属产品发现，须校准"
                     )
                 self.assertGreaterEqual(
-                    row["scores"]["content"], 85,
-                    f"content 锚点未达：{row['target']} → {row['transcript']}")
+                    row["scores"]["content"], 95,
+                    f"content 锚点未达（撇号合并后标准音频应近全命中）："
+                    f"{row['target']} → {row['transcript']}")
                 self.assertGreaterEqual(
-                    row["scores"]["stability"], 85,
-                    f"stability 锚点未达（TTS 节奏应极稳）：wpm={row['wpm']}")
+                    row["scores"]["stability"], 75,
+                    f"stability 锚点未达（新口径剔首末 CV×40）：wpm={row['wpm']}")
                 self.assertGreaterEqual(
-                    row["scores"]["fluency"], 70,
+                    row["scores"]["fluency"], 90,
                     f"fluency 锚点未达：wpm={row['wpm']} pauses={row['pauses']}")
+                self.assertGreaterEqual(
+                    row["wpm"], 90,
+                    f"标准 1.0x 语速跌出舒适带下界：wpm={row['wpm']}")
+                self.assertLessEqual(
+                    row["wpm"], 260,
+                    f"标准 1.0x 语速超出舒适带上界 260：wpm={row['wpm']}")
 
     def test_speed_variant_discrimination(self):
-        """区分度：0.75x 变体 wpm 应下降；若仍 ≥90 则如实记录「区分度不足」。"""
-        print("\n[TASK-0084 区分度：同句 0.75x vs 1.0x]")
+        """区分度（TASK-0085 复测口径）：0.75x wpm 下降且仍落带内 → 两版语速罚均 0，
+        fluency 差 ≤12（至多 1 次停顿噪声）——旧 90-160 带下「慢读反加分」消除。"""
+        print("\n[TASK-0085 区分度：同句 0.75x vs 1.0x]")
         print(TABLE_HEADER)
         for case in CASES:
             with self.subTest(case=case["case"]):
@@ -287,14 +301,19 @@ class TestStandardAudioBaseline(unittest.TestCase):
                     row075["wpm"], row10["wpm"],
                     "0.75x 变速未反映到 wpm——atempo 派生或转写环节异常")
                 wpm075 = row075["wpm"]
-                if wpm075 >= 90:
-                    print(f"    [区分度不足] 0.75x 后 wpm={wpm075} 仍 ≥90（舒适带内），"
-                          f"fluency {row075['scores']['fluency']} vs {row10['scores']['fluency']}——"
-                          "90-160 舒适带过宽，慢速朗读与标准语速同分")
-                else:
-                    self.assertLess(
-                        row075["scores"]["fluency"], row10["scores"]["fluency"],
-                        f"wpm 90→{wpm075} 已低于舒适带下界，fluency 却未下降——语速罚失效")
+                # 新舒适带 90-260：0.75x 慢读（实测 132-179 ≈ 0.75×wpm10）应仍落带内，无语速罚
+                self.assertGreaterEqual(
+                    wpm075, 90,
+                    "0.75x 语速跌出舒适带下界 90——区分度过头或转写环节异常")
+                self.assertLessEqual(
+                    wpm075, 260,
+                    f"0.75x 语速超出舒适带上界 260：wpm={wpm075}——异常")
+                f10 = row10["scores"]["fluency"]
+                f075 = row075["scores"]["fluency"]
+                self.assertLessEqual(
+                    abs(f10 - f075), 12,
+                    f"「慢读反加分」未消除：0.75x fluency={f075} vs 1.0x fluency={f10}，"
+                    "差异超过 1 次停顿噪声（12 分）——语速带或停顿阈值需复查")
 
 
 if __name__ == "__main__":

@@ -291,6 +291,52 @@ window.speakCatAnswer = speakCatAnswer;
 window.speakCatRestart = speakCatRestart;
 window.speakReportReload = speakReportReload;
 
+// ===== TASK-0090 v4.1 轮1 移动端底部导航（.m-nav / #mMorePanel，挂载点见 index.html 末段） =====
+// 只做导航壳：复用四个视图切换函数，不修改任何 views/*.js 逻辑。
+// 兜底：先隐藏全部视图再交给目标 switch 点亮——switchView/switchListenView/switchPronCoachView
+// 均不隐藏 viewSpeaking（桌面靠 speaking.js 捕获监听 .view-tab 兜底，TASK-0068 教训），
+// 移动导航按钮不带 .view-tab 类，绕过了该监听，故在此复刻 switchSpeakingView 的全量隐藏模式。
+const M_VIEW_IDS = ['viewToday','viewChat','viewRead','viewListen','viewAssessment','viewExam',
+  'viewGrowth','viewRoadmap','viewProncoach','viewSpeaking'];
+const M_SWITCH_FNS = {
+  today: switchView, chat: switchView, read: switchView,
+  listen: switchListenView, assessment: switchView, exam: switchView,
+  growth: switchView, roadmap: switchView,
+  proncoach: switchPronCoachView, speaking: switchSpeakingView
+};
+function mGo(view){
+  const fn = M_SWITCH_FNS[view];
+  if(!fn) return;
+  const targetId = 'view'+view.charAt(0).toUpperCase()+view.slice(1);
+  M_VIEW_IDS.forEach(id=>{
+    const v = document.getElementById(id);
+    if(v) v.classList.toggle('hidden', id!==targetId);
+  });
+  fn(view);
+  // 同步移动导航高亮（底部 5 + 抽屉 5；「更多」按钮无 data-view 不参与）
+  document.querySelectorAll('#mNav [data-view], #mMorePanel [data-view]').forEach(b=>{
+    b.classList.toggle('on', b.getAttribute('data-view')===view);
+  });
+  mCloseMore();
+}
+function mToggleMore(){
+  const panel = document.getElementById('mMorePanel');
+  if(!panel) return;
+  panel.classList.toggle('hidden');
+  const btn = document.getElementById('mMoreBtn');
+  if(btn) btn.setAttribute('aria-expanded', panel.classList.contains('hidden') ? 'false' : 'true');
+}
+function mCloseMore(){
+  const panel = document.getElementById('mMorePanel');
+  if(panel) panel.classList.add('hidden');
+  const btn = document.getElementById('mMoreBtn');
+  if(btn) btn.setAttribute('aria-expanded','false');
+}
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') mCloseMore(); });
+window.mGo = mGo;
+window.mToggleMore = mToggleMore;
+window.mCloseMore = mCloseMore;
+
 // 顶层副作用（原 app.js 末尾）
 document.addEventListener('pointerdown', unlockAudio, {once:false});
 document.addEventListener('keydown', unlockAudio, {once:false});

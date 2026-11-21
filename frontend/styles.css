@@ -1164,3 +1164,97 @@
 .speak-hist-row{display:flex;align-items:center;gap:12px;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}
 .speak-hist-row:last-child{border-bottom:none}
 .speak-hist-date{color:var(--muted);font-size:12px}
+
+/* ============================================================
+   TASK-0090 v4.1 轮1 移动端响应式（.m- 前缀分段：只追加，不重排他人段落）
+   - 断点 ≤768px：.wrap 收窄、顶部 .view-tab 条隐藏、底部固定导航 .m-nav
+   - 高频 5 入口（today/chat/read/listen/proncoach）+「⋯ 更多」按钮 →
+     #mMorePanel 全屏抽屉（assessment/exam/growth/roadmap/speaking）
+   - 桌面 >768px 零改动：.m-nav / .m-drawer 基础态 display:none
+   - 触控目标 ≥44px；多列网格单列化；语音/跟读/录音按钮加大；正文字号下限
+   ============================================================ */
+.m-nav{display:none}
+.m-drawer{display:none}
+
+@media(max-width:768px){
+
+  /* ---- 容器：宽度自适应 + 底部让位导航栏（env 不支持时回退到上一条声明） ---- */
+  .wrap{padding:12px 12px 86px;height:100dvh}
+  .wrap{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+  .top{margin-bottom:14px;gap:10px}
+  .view-tabs{display:none}
+
+  /* ---- 底部固定导航：5 高频入口 +「⋯ 更多」 ---- */
+  .m-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;
+    background:var(--surface);border-top:1px solid var(--line);
+    box-shadow:0 -6px 18px rgba(60,50,30,.08);padding:5px 4px}
+  .m-nav{padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+  .m-nav-btn{flex:1;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:2px;border:none;background:none;cursor:pointer;font-family:inherit;
+    color:var(--muted);padding:4px 2px;border-radius:12px}
+  .m-nav-ico{font-size:20px;line-height:1}
+  .m-nav-txt{font-size:10.5px;line-height:1.2;font-weight:600}
+  .m-nav-btn.on{color:var(--brand);background:var(--brand-soft)}
+
+  /* ----「更多」全屏抽屉（zIndex 45：< 50 遮罩层、> 40 底栏） ---- */
+  .m-drawer{display:flex;flex-direction:column;position:fixed;inset:0;z-index:45;
+    background:var(--bg);padding:16px 16px 24px;overflow-y:auto}
+  .m-drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .m-drawer-head b{font-size:16px}
+  .m-drawer-close{min-width:64px;min-height:44px;border:1px solid var(--line);background:var(--surface);
+    color:var(--muted);border-radius:99px;font-size:13px;cursor:pointer;font-family:inherit}
+  .m-drawer-grid{display:flex;flex-direction:column;gap:10px}
+  .m-drawer-btn{display:flex;align-items:center;gap:14px;min-height:56px;padding:10px 16px;
+    border:1px solid var(--line);background:var(--surface);border-radius:16px;cursor:pointer;
+    font-family:inherit;color:var(--ink);text-align:left;box-shadow:var(--shadow)}
+  .m-drawer-btn .m-nav-ico{font-size:24px}
+  .m-drawer-btn .m-drawer-name{font-size:15px;font-weight:700}
+  .m-drawer-btn small{margin-left:auto;font-size:11.5px;color:var(--muted)}
+  .m-drawer-btn.on{border-color:#F3C9B4;background:var(--brand-soft)}
+  .m-drawer-btn.on .m-drawer-name{color:var(--brand)}
+
+  /* ---- 卡片/网格单列化 ---- */
+  .listen-list{grid-template-columns:1fr}
+  .growth-cards{grid-template-columns:1fr}
+  .ex-paper-list{grid-template-columns:1fr}
+  .speak-grid{flex-direction:column}
+  .speak-radar-card{flex:1 1 100%}
+  .speak-dims{flex:1 1 100%}
+
+  /* ---- 触控目标 ≥44px（主要操作；句内小喇叭等行内辅助按钮除外，见任务缺陷清单） ---- */
+  .chip,.lv-chip,.listen-chip,.listen-variant,.listen-speed,.listen-ctrl,.proncoach-chip,.fb-cat,
+  .pron-rule-tab,.chat-reset,.ex-audio .spk,.mini-review{min-height:44px}
+  .rec-btn,.read-audio-btn,.pron-shadow-btn,.pron-listen-btn,.speak-btn{min-height:44px}
+  .listen-finish button{min-height:44px}
+  .ex-record-btn{min-height:44px}
+  .proncoach-rec-btn{min-height:46px}
+
+  /* ---- 语音相关按钮（跟读/录音）移动端加大 ---- */
+  .mic{width:48px;height:48px;font-size:20px}
+  .send-btn{height:48px}
+  .proncoach-play{width:46px;height:46px;font-size:20px}
+  .listen-play{width:44px;height:44px;font-size:16px}
+  .proncoach-rec-btn{font-size:15px}
+
+  /* ---- 正文字号下限（阅读面定向提升，不全局覆盖） ---- */
+  .bubble{font-size:15px}
+  .cn{font-size:12.5px}
+  .v .mean{font-size:13px}
+  .v .v-ex{font-size:12.5px}
+  .tip{font-size:12.5px}
+  .whole-fr p{font-size:14px}
+  .listen-cn{font-size:14.5px}
+  .listen-fr{font-size:14.5px}
+  .proncoach-note{font-size:12px}
+
+  /* ---- 其他移动端细节：头部可换行、toast 抬到导航栏之上 ---- */
+  .chat-h{flex-wrap:wrap}
+  .toast{bottom:78px}
+  .toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+}
+
+/* 桌面保险：底部导航/抽屉只在 ≤768px 存在（resize 残留态兜底） */
+@media(min-width:769px){
+  .m-nav{display:none !important}
+  .m-drawer{display:none !important}
+}

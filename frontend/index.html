@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>呀呀法语 YaYa French — 像婴儿一样，自然地学会法语</title>
-<link rel="stylesheet" href="styles.css?v=36">
+<link rel="stylesheet" href="styles.css?v=37">
 </head>
 <body>
 <div class="wrap">
@@ -250,6 +250,32 @@
       <button class="ob-again" onclick="openFeedback()">💌 说说想法</button>
       <button class="ob-again" onclick="reopenOnboarding()">🌱 重温引导</button>
     </span>
+  </div>
+</div>
+
+<!-- TASK-0090 v4.1 轮1 移动端底部导航：桌面 display:none（styles.css .m- 段控制），≤768px 显示；
+     5 高频入口 +「⋯ 更多」抽屉，切换复用既有 switchXxx（wrapper mGo 见 js/main.js 末段） -->
+<nav class="m-nav" id="mNav" aria-label="底部主导航">
+  <button class="m-nav-btn on" data-view="today" onclick="mGo('today')"><span class="m-nav-ico">🏠</span><span class="m-nav-txt">今日</span></button>
+  <button class="m-nav-btn" data-view="chat" onclick="mGo('chat')"><span class="m-nav-ico">💬</span><span class="m-nav-txt">对话</span></button>
+  <button class="m-nav-btn" data-view="read" onclick="mGo('read')"><span class="m-nav-ico">📖</span><span class="m-nav-txt">阅读</span></button>
+  <button class="m-nav-btn" data-view="listen" onclick="mGo('listen')"><span class="m-nav-ico">🎧</span><span class="m-nav-txt">听力</span></button>
+  <button class="m-nav-btn" data-view="proncoach" onclick="mGo('proncoach')"><span class="m-nav-ico">🎤</span><span class="m-nav-txt">发音</span></button>
+  <button class="m-nav-btn" id="mMoreBtn" aria-expanded="false" aria-controls="mMorePanel" onclick="mToggleMore()"><span class="m-nav-ico">⋯</span><span class="m-nav-txt">更多</span></button>
+</nav>
+
+<!-- TASK-0090 v4.1 轮1「更多」全屏抽屉：定级/考级/成长/路线图/口语体检（移动端二级入口） -->
+<div id="mMorePanel" class="m-drawer hidden" onclick="if(event.target===this)mToggleMore()">
+  <div class="m-drawer-head">
+    <b>全部功能</b>
+    <button class="m-drawer-close" onclick="mToggleMore()">✕ 关闭</button>
+  </div>
+  <div class="m-drawer-grid">
+    <button class="m-drawer-btn" data-view="assessment" onclick="mGo('assessment')"><span class="m-nav-ico">🎯</span><span class="m-drawer-name">定级</span><small>快速测一测</small></button>
+    <button class="m-drawer-btn" data-view="exam" onclick="mGo('exam')"><span class="m-nav-ico">🏆</span><span class="m-drawer-name">考级冲刺</span><small>模拟练习</small></button>
+    <button class="m-drawer-btn" data-view="growth" onclick="mGo('growth')"><span class="m-nav-ico">🌱</span><span class="m-drawer-name">我的成长</span><small>画像与成就</small></button>
+    <button class="m-drawer-btn" data-view="roadmap" onclick="mGo('roadmap')"><span class="m-nav-ico">🗺️</span><span class="m-drawer-name">路线图</span><small>建设里程</small></button>
+    <button class="m-drawer-btn" data-view="speaking" onclick="mGo('speaking')"><span class="m-nav-ico">🗣️</span><span class="m-drawer-name">口语体检</span><small>四维雷达</small></button>
   </div>
 </div>
 

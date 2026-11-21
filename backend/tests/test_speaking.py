@@ -365,6 +365,7 @@ class SpeakingReportEndpointTest(unittest.TestCase):
         self._sql("DELETE FROM dialogue_turns")
         self._sql("DELETE FROM xp_events")
         self._sql("DELETE FROM speaking_reports")
+        self._sql("DELETE FROM pron_score_logs")
 
     # -- helpers
 
@@ -472,6 +473,47 @@ class SpeakingReportEndpointTest(unittest.TestCase):
         self.assertEqual(flu["status"], PENDING)
         self.assertEqual(flu["practice_footprint"],
                          {"attempts_by_band": {"good": 2, "mid": 1}, "total": 3})
+
+    def test_fluency_lit_after_pron_logs(self):
+        """TASK-0086：跟读脱敏数值落库（pron_score_logs）→ 体检流利度接线出分。
+
+        落库结构为纯 {start,end} 数值对（无 word 文本字段）；8 词 / 3.9s ≈ 123 wpm
+        带内、无停顿 → fluency 100，status='ok'（不再"数据积累中"）。
+        """
+        timings = json.dumps([{"start": i * 0.5, "end": i * 0.5 + 0.4} for i in range(8)])
+        self._sql(
+            "INSERT INTO pron_score_logs (user_id, content, fluency, stability, overall, band, "
+            "timings_json, target_word_count, created_at) "
+            "VALUES (1, 90, 100, 80, 88, 'good', ?, 8, '2026-11-21T09:00:00Z')",
+            (timings,),
+        )
+        data = self._get()
+        flu = data["dimensions"]["fluency"]
+        self.assertEqual(flu["status"], "ok")
+        self.assertEqual(flu["score"], 100)
+        self.assertEqual(flu["metrics"]["records"], 1)
+        self.assertEqual(flu["metrics"]["mean_wpm"], 123.1)
+        self.assertEqual(flu["metrics"]["pause_histogram"]["0"], 1)
+        # 报告体任何位置不得回显词级原文（records_detail 只有 wpm/pauses/score 数值）
+        self.assertEqual(flu["metrics"]["records_detail"],
+                         [{"wpm": 123.1, "pauses": 0, "score": 100}])
+
+    def test_fluency_multi_logs_mean(self):
+        """多条跟读记录 → 流利度取均值；坏 timings_json 行按无数据降级不炸报告。"""
+        good = json.dumps([{"start": i * 0.5, "end": i * 0.5 + 0.4} for i in range(8)])
+        slow = json.dumps([{"start": 0, "end": 0.4}, {"start": 5, "end": 5.4}])  # 66 分
+        for tj in (good, slow, "not-json{{{"):
+            self._sql(
+                "INSERT INTO pron_score_logs (user_id, content, fluency, stability, overall, "
+                "band, timings_json, target_word_count, created_at) "
+                "VALUES (1, 80, 90, 70, 80, 'mid', ?, 8, '2026-11-21T09:00:00Z')",
+                (tj,),
+            )
+        data = self._get()
+        flu = data["dimensions"]["fluency"]
+        self.assertEqual(flu["status"], "ok")
+        self.assertEqual(flu["score"], 83)  # round(fmean(100, 66))；坏行不参与
+        self.assertEqual(flu["metrics"]["records"], 2)
 
     def test_db_failure_graceful(self):
         with mock.patch.object(db, "get_conn", side_effect=RuntimeError("db down")):

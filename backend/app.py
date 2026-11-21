@@ -114,6 +114,7 @@ if db.is_empty():
 db.ensure_profile_initialized()  # TASK-0040：演示假值清零迁移（幂等）
 listen.init_tables()  # TASK-0071：listening_logs 幂等建表（模块自建，失败不阻断启动）
 speaking.init_tables()  # TASK-0080：speaking_reports 幂等建表（模块自建，失败不阻断启动）
+pron_coach.init_tables()  # TASK-0086：pron_score_logs 幂等建表（模块自建，失败不阻断启动）
 seed_input.load_input_corpus()  # 新增：每次启动同步语料（幂等，文件缺失不阻断）
 try:  # 定级题库：幂等加载，文件缺失/异常不阻断启动（其余 15 端点正常）
     assessment.load_questions()

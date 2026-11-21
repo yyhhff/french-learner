@@ -9,11 +9,10 @@ MASTER_PLAN §5 v4.0：口语四维体检报告，数据全部来自既有积累
 数据源现状（诚实边界）：
 - 准确度 / 复杂度 / 互动性 ← dialogue_turns 真实对话轮（role='user' 且 created_at IS NOT NULL，
   种子预置行 created_at IS NULL 天然排除）；
-- 流利度 ← 词级时间戳。v3.2 发音教练按隐私红线「不存音频、不存转写」未落库时间戳，
-  故本增量流利度无评分输入 → 诚实降级 status='数据积累中'（不出假分），
-  另给 xp_events(source='shadow') 的练习足迹作积累证据（只展示不计分）。
-  后续增量在跟读链路补脱敏数值落库（只存 wpm/停顿/时长，不存文本音频）后自动点亮，
-  聚合函数 fluency_from_timings 已就绪、已单测。
+- 流利度 ← 词级时间戳。TASK-0086 起跟读评分脱敏数值已落库（pron_score_logs，纯 {start,end}
+  数值对，无音频/转写/法语词文本），本端点读回 → fluency_from_timings 接线出分；
+  无有效记录时仍诚实降级 status='数据积累中'（不出假分），另给 xp_events(source='shadow')
+  的练习足迹作积累证据（只展示不计分）。
 
 车道边界（docs/MASTER_PLAN.md §4）：
 - speaking_reports 快照表在本模块 init_tables() 内自建，不动 db.py 公共区；
@@ -75,8 +74,8 @@ DIM_NAMES = {
 }
 
 SOURCES = {
-    "fluency": "跟读 ASR 词级时间戳（words[].start/end）算语速与停顿；v3.2 隐私口径未落库时间戳，"
-               "当前仅展示发音教练练习足迹（xp_events source=shadow，不计分），落库后自动出分",
+    "fluency": "跟读评分脱敏数值（pron_score_logs 的 {start,end} 数值对，无音频/任何文本）算语速与停顿；"
+               "无有效记录时仅展示发音教练练习足迹（xp_events source=shadow，不计分）",
     "accuracy": "对话重述记录：dialogue_turns 触发纠错的轮数（role='assistant' AND is_correction=1）"
                 "占真实用户发言轮（role='user'）的比例，按 7 天时间窗看趋势",
     "complexity": "用户发言文本（dialogue_turns.role='user' 的 fr）：词汇多样性 unique/total（TTR）"
@@ -477,7 +476,7 @@ async def speaking_report():
 
     - 体检是纯数据聚合（零 GLM/网络调用）；任何数据块失败都按该维无数据诚实降级。
     - GET 但带副作用：每次调用写一条快照（显式动作、量极小）；快照失败不阻断返回。
-    - 流利度当前无词级时间戳输入（v3.2 隐私口径未落库）→ 诚实降级，见模块 docstring。
+    - 流利度读 pron_score_logs 脱敏数值对（TASK-0086）；无有效记录时诚实降级，见模块 docstring。
     """
     init_tables()  # 幂等兜底：启动钩子失败/独立调用端点时快照仍可用
 
@@ -506,11 +505,26 @@ async def speaking_report():
         "GROUP BY detail",
         (uid,),
     )
+    timing_rows = _fetch(
+        conn,
+        "SELECT timings_json FROM pron_score_logs WHERE user_id = ? ORDER BY id ASC",
+        (uid,),
+    )
     if conn is not None:
         conn.close()
 
-    # 词级时间戳当前无落库来源（v3.2 隐私口径），先以空表接入；落库增量只需替换本行
+    # TASK-0086 流利度接线：跟读评分脱敏数值落库（pron_score_logs，纯 {start,end} 数值对）→ 读回出分。
+    # 口径说明：fluency_from_timings 内部（_fluency_of_record）只消费 start/end 数值、从不读
+    # word 文本，故落库结构 [{"start":…,"end":…}] 直接 json.loads 即为所需 [[{start,end},…]]，
+    # 全程零文本（落库侧 routers/pron_coach.py 提取时已丢弃 word 字段）。缺表/坏行按无数据降级。
     timing_records: list = []
+    for row in timing_rows:
+        try:
+            parsed = json.loads(row.get("timings_json") or "[]")
+        except (TypeError, ValueError):
+            continue
+        if isinstance(parsed, list):
+            timing_records.append(parsed)
 
     dimensions = {
         "fluency": fluency_from_timings(timing_records, _shadow_footprint(shadow_rows)),

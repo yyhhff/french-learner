@@ -17,6 +17,7 @@ import { ipaEq, levDistance, pronShadowReset, pronShadowSection, scoreShadow, sh
 import { speakCatAnswer, speakCatBegin, speakCatRestart, speakReportReload, switchSpeakingView } from './views/speaking.js';
 import { closePronPopover, openFullFromPop, openWordPopover, pronPopOutside, toggleLinkingInline } from './views/word-popover.js';
 import { initPronCoach, nextPronCoachSentence, setPronCoachFocus, switchPronCoachView, togglePronCoachRecord } from './views/pron_coach.js';
+import { closeGrammarPop, dismissGrammarBanner, openGrammarPop } from './views/grammar.js';
 import { goTodayTask, initToday } from './views/today.js';
 
 async function init(){
@@ -28,6 +29,7 @@ async function init(){
     closeA1Path();
     closeRetention();
     closeFeedback();
+    closeGrammarPop();
   });
 
   // TASK-0052：阅读完成落库——内容超一屏时，滚动到文末自动标记（幂等）
@@ -278,6 +280,10 @@ window.initPronCoach = initPronCoach;
 window.goTodayTask = goTodayTask;
 window.initToday = initToday;
 
+// v3.3 语法微卡（TASK-0078）：inline onclick 需要的全局出口
+window.openGrammarPop = openGrammarPop;
+window.closeGrammarPop = closeGrammarPop;
+window.dismissGrammarBanner = dismissGrammarBanner;
 // TASK-0080 v4.0 口语体检 handlers（集中一块，便于跨车道合并）
 window.switchSpeakingView = switchSpeakingView;
 window.speakCatBegin = speakCatBegin;

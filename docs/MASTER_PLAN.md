@@ -56,7 +56,7 @@ Wave 4                D: v4.1 移动与部署（全局改前端，必须独占�
 | B | v3.1 听力强化 | 2 | v2.3 已合并 | 已合并点亮（TASK-0071 已归档：真机验收通过 2026-11-21；合并 c17f8e9 解 4 处冲突，集成冒烟 51 路由 0×5xx，变体音频 1072/1072 满就绪） | 本会话（worktree，已清理） | TASK-0071 | feature/v3.1-listen → main（merge c17f8e9） |
 | B | v3.3 语法微卡 | 2 | v2.3 已合并 | 已合并点亮（TASK-0078 已归档：用户真机验收确认 2026-11-21；先分支对齐 main（5d734dd 解 4 处冲突，186 单测绿）→ 主工作区合并干净落地，三车道 53 路由冒烟 0×5xx） | 本会话（worktree，已清理） | TASK-0078 | feature/v3.3-grammar → main（对齐 merge 5d734dd，分支已删） |
 | A | v4.0 口语四维测评 + 自适应定级 | 3 | v3.0 已合并 | 已合并点亮（用户真机验收通过 2026-11-21：8 项清单全过 + D1/D2 修复复测 + P1 流利度落库接线点亮；ROADMAP_DEFS done；worktree 已清理） | 夜班会话（TASK-0080/0086） | TASK-0080/0087 | feature/v4.0-speaking → main（merge e9bc814，分支已删） |
-| D | v4.1 口袋里的呀呀 | 4 | 全部已合并（v4.0 已点亮） | 进行中（2026-11-21 晚用户指示立即开工；含 Mic Check 拍板 A；方案组合 A1+B1+C1+D2+E） | 夜班会话（worktree v4.1-mobile） | TASK-0090 | feature/v4.1-mobile |
+| D | v4.1 口袋里的呀呀 | 4 | 全部已合并（v4.0 已点亮） | 待集成（夜班 TASK-0090 开发+自测完成 2026-11-21 晚：四轮 d75aabc/479cd2e/d7db09a/ae0391e——A1 响应式+启动收敛+lazy ASR+PWA+Mic Check，506 回归绿 + 浏览器冒烟；真机验收待用户；⚠️ worktree 基于 743c526，集成时先对齐 main） | 夜班会话（worktree v4.1-mobile） | TASK-0090 | feature/v4.1-mobile（4 提交待集成） |
 
 ## 4. 多会话协作规范（红线）
 

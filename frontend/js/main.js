@@ -15,6 +15,7 @@ import { applyCollectResult, collectAllWords, collectReadWord, gentleReadNote, l
 import { closeReview, doReview, openReview, readOfflineNote, renderReviewCard, updateReadVocabBadge } from './views/review.js';
 import { ipaEq, levDistance, pronShadowReset, pronShadowSection, scoreShadow, shadowFeedback, shadowSelfAssess, stringSim, toggleShadowRecord, transcribeShadowAudio } from './views/shadow.js';
 import { speakCatAnswer, speakCatBegin, speakCatRestart, speakReportReload, switchSpeakingView } from './views/speaking.js';
+import { micNextSentence, micPlayMine, micRetranscribe, micRetryProbe, micToggleRecord, switchMicCheckView } from './views/miccheck.js';
 import { closePronPopover, openFullFromPop, openWordPopover, pronPopOutside, toggleLinkingInline } from './views/word-popover.js';
 import { initPronCoach, nextPronCoachSentence, setPronCoachFocus, switchPronCoachView, togglePronCoachRecord } from './views/pron_coach.js';
 import { closeGrammarPop, dismissGrammarBanner, openGrammarPop } from './views/grammar.js';
@@ -290,6 +291,13 @@ window.speakCatBegin = speakCatBegin;
 window.speakCatAnswer = speakCatAnswer;
 window.speakCatRestart = speakCatRestart;
 window.speakReportReload = speakReportReload;
+// TASK-0090 v4.1 轮4 麦克风自检 handlers（集中一块；speak 复用上方 window.speak）
+window.switchMicCheckView = switchMicCheckView;
+window.micToggleRecord = micToggleRecord;
+window.micNextSentence = micNextSentence;
+window.micPlayMine = micPlayMine;
+window.micRetryProbe = micRetryProbe;
+window.micRetranscribe = micRetranscribe;
 
 // ===== TASK-0090 v4.1 轮1 移动端底部导航（.m-nav / #mMorePanel，挂载点见 index.html 末段） =====
 // 只做导航壳：复用四个视图切换函数，不修改任何 views/*.js 逻辑。
@@ -297,12 +305,13 @@ window.speakReportReload = speakReportReload;
 // 均不隐藏 viewSpeaking（桌面靠 speaking.js 捕获监听 .view-tab 兜底，TASK-0068 教训），
 // 移动导航按钮不带 .view-tab 类，绕过了该监听，故在此复刻 switchSpeakingView 的全量隐藏模式。
 const M_VIEW_IDS = ['viewToday','viewChat','viewRead','viewListen','viewAssessment','viewExam',
-  'viewGrowth','viewRoadmap','viewProncoach','viewSpeaking'];
+  'viewGrowth','viewRoadmap','viewProncoach','viewSpeaking','viewMicCheck'];
 const M_SWITCH_FNS = {
   today: switchView, chat: switchView, read: switchView,
   listen: switchListenView, assessment: switchView, exam: switchView,
   growth: switchView, roadmap: switchView,
-  proncoach: switchPronCoachView, speaking: switchSpeakingView
+  proncoach: switchPronCoachView, speaking: switchSpeakingView,
+  miccheck: switchMicCheckView
 };
 function mGo(view){
   const fn = M_SWITCH_FNS[view];

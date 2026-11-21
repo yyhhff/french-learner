@@ -14,19 +14,19 @@
  * 非安全上下文（局域网 http://192.168.x.x）下 navigator.serviceWorker 不存在，注册脚本静默降级（见 index.html），
  *   局域网行为与 v4.0 完全一致（诚实降级，不伪造离线功能）。
  */
-const CACHE = 'yaya-cache-v1';
+const CACHE = 'yaya-cache-v2'; /* 轮4 Mic Check：JS 结构变更（main.js import 图 + 新增 miccheck.js + styles v38），按本文件头部契约升版触发全量刷新 */
 
 /* 核心壳：addAll 任一失败会阻断 install，只放最稳的四个入口 */
-const SHELL_CORE = ['/', '/index.html', '/styles.css?v=37', '/js/main.js'];
+const SHELL_CORE = ['/', '/index.html', '/styles.css?v=38', '/js/main.js'];
 
-/* JS 模块图：main.js 静态 import 全量清单（21 个文件里除 main.js 外的 20 个）。
+/* JS 模块图：main.js 静态 import 全量清单（22 个文件里除 main.js 外的 21 个，轮4 +miccheck.js）。
  * 单个失败不阻断 install（Promise.allSettled 兜底）；且首次在线访问时 fetch 拦截的
  * cache-first 也会逐一补缓存——预缓存是快路径，运行时缓存是兜底，双保险。 */
 const SHELL_JS = [
   '/js/api.js', '/js/store.js',
   '/js/views/a1-path.js', '/js/views/assessment.js', '/js/views/audio.js', '/js/views/chat.js',
   '/js/views/exam.js', '/js/views/feedback.js', '/js/views/grammar.js', '/js/views/growth.js',
-  '/js/views/listen.js', '/js/views/onboarding.js', '/js/views/pron.js', '/js/views/pron_coach.js',
+  '/js/views/listen.js', '/js/views/miccheck.js', '/js/views/onboarding.js', '/js/views/pron.js', '/js/views/pron_coach.js',
   '/js/views/reading.js', '/js/views/review.js', '/js/views/shadow.js', '/js/views/speaking.js',
   '/js/views/today.js', '/js/views/word-popover.js'
 ];

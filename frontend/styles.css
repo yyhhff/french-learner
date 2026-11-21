@@ -1258,3 +1258,81 @@
   .m-nav{display:none !important}
   .m-drawer{display:none !important}
 }
+
+/* ============================================================
+   TASK-0090 v4.1 轮4 Mic Check 麦克风自检（.mic- 前缀段，纯追加）
+   结构：mic-wrap 居中 ≤860px；四张步骤卡贴 .speak-card 主题；
+   电平条用 --teal 渐变，录音中转 --brand 橙；三态判定卡三色。
+   ============================================================ */
+.mic-wrap{display:flex;flex-direction:column;gap:16px;max-width:860px;margin:0 auto;padding-bottom:8px}
+.mic-head h2{font-size:18px;font-weight:700;margin-bottom:4px}
+.mic-head p{font-size:13px;color:var(--muted)}
+.mic-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 18px}
+.mic-card-title{font-size:14px;font-weight:700;margin-bottom:10px}
+.mic-dim{opacity:.72}
+
+/* 步骤1：设备检测 + 电平条 */
+.mic-perm{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.mic-perm .ok{color:var(--teal)}
+.mic-perm .bad{color:#C0532B}
+.mic-device{font-size:12.5px;color:var(--muted);margin-top:10px;word-break:break-all}
+.mic-meter-row{display:flex;align-items:center;gap:12px;margin-top:14px}
+.mic-meter{flex:1;height:16px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.mic-meter-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--teal),#5DCAA5);border-radius:99px}
+.mic-meter-fill.hot{background:linear-gradient(90deg,var(--brand),#F0A47E)}
+.mic-heard{font-size:12px;color:var(--muted);white-space:nowrap;min-width:118px;text-align:right}
+.mic-heard.ok{color:var(--teal);font-weight:700}
+.mic-guide{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.9}
+
+/* 步骤2：句子 + 录音 */
+.mic-sentence{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mic-fr{font-size:17px}
+.mic-cn{font-size:12.5px;color:var(--muted)}
+.mic-play{border:none;background:var(--blue-soft);color:var(--blue);font-size:13px;font-weight:600;
+  padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.mic-play:hover{opacity:.88}
+.mic-play.speaking{opacity:.55}
+.mic-next{border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:12.5px;
+  padding:8px 13px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.mic-next:hover{border-color:var(--brand);color:var(--brand)}
+.mic-rec-row{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.mic-rec-btn{border:none;background:var(--brand);color:#fff;font-size:14px;font-weight:700;padding:11px 22px;
+  border-radius:999px;cursor:pointer;box-shadow:0 6px 16px rgba(232,121,74,.25)}
+.mic-rec-btn:hover{opacity:.92}
+.mic-rec-btn.rec{background:#C0532B}
+.mic-rec-btn:disabled{background:var(--line);color:var(--muted);box-shadow:none;cursor:not-allowed}
+.mic-rec-status{font-size:12.5px;color:var(--muted)}
+.mic-hint{font-size:12px;color:var(--amber);margin-top:10px}
+
+/* 步骤3：复听对比 */
+.mic-compare{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.mic-play2{border:none;background:var(--teal-soft);color:var(--teal);font-size:13px;font-weight:600;
+  padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.mic-play2:hover{opacity:.88}
+.mic-play2:disabled{background:var(--bg);color:var(--muted);cursor:not-allowed}
+
+/* 步骤4：识别反馈（三态判定卡） */
+.mic-judge{border-radius:14px;padding:12px 14px;font-size:13.5px;font-weight:700}
+.mic-judge.ok{background:var(--teal-soft);color:var(--teal)}
+.mic-judge.warn{background:var(--amber-soft);color:var(--amber)}
+.mic-judge.fail{background:var(--brand-soft);color:#C0532B}
+.mic-transcript{margin-top:10px;font-size:14px}
+.mic-transcript b{color:var(--brand)}
+.mic-detail{margin-top:8px;font-size:12.5px;color:var(--muted);line-height:1.9}
+.mic-loading{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--blue)}
+.mic-loading .dot{width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none;
+  animation:micPulse 1.2s ease-in-out infinite}
+@keyframes micPulse{0%,100%{opacity:.25}50%{opacity:1}}
+.mic-mini{border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:12.5px;
+  padding:7px 14px;border-radius:999px;cursor:pointer;margin-top:12px}
+.mic-mini:hover{border-color:var(--brand);color:var(--brand)}
+
+/* ---- 移动端（与 .m- 段同断点）：触控 ≥44px、字号下限 ---- */
+@media(max-width:768px){
+  .mic-play,.mic-next,.mic-mini,.mic-play2{min-height:44px}
+  .mic-rec-btn{min-height:46px;font-size:15px;width:100%}
+  .mic-rec-row{flex-direction:column;align-items:stretch}
+  .mic-rec-status{text-align:center}
+  .mic-fr{font-size:16px}
+  .mic-heard{min-width:96px}
+}

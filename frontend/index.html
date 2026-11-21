@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>呀呀法语 YaYa French — 像婴儿一样，自然地学会法语</title>
-<link rel="stylesheet" href="styles.css?v=37">
+<link rel="stylesheet" href="styles.css?v=38">
 <!-- TASK-0090 v4.1 轮3 PWA：清单 + 主题色（取 styles.css --brand/--bg） -->
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#E8794A">
@@ -44,6 +44,7 @@
     <button class="view-tab" id="tabRoadmap" onclick="switchView('roadmap')">🗺️ 路线图</button>
     <button class="view-tab" id="tabProncoach" onclick="switchPronCoachView('proncoach')">🎤 发音教练</button>
     <button class="view-tab" id="tabSpeaking" onclick="switchSpeakingView('speaking')">🗣️ 口语体检</button>
+    <button class="view-tab" id="tabMicCheck" onclick="switchMicCheckView('miccheck')">🧪 麦克风测试</button>
     <span class="read-vocab-badge" id="readVocabBadge">词库 0 词</span>
   </div>
 
@@ -247,6 +248,11 @@
     <div id="speakWrap" class="speak-wrap"></div>
   </div>
 
+  <!-- TASK-0090 v4.1 轮4 Mic Check：四步自检（结构由 miccheck.js 填充，纯设备自检不打分） -->
+  <div id="viewMicCheck" class="view hidden">
+    <div id="micWrap" class="mic-wrap"></div>
+  </div>
+
   <div class="foot">
     呀呀法语 YaYa · 让每一次开口，都变成温柔的进步
     <span class="foot-links">
@@ -279,6 +285,7 @@
     <button class="m-drawer-btn" data-view="growth" onclick="mGo('growth')"><span class="m-nav-ico">🌱</span><span class="m-drawer-name">我的成长</span><small>画像与成就</small></button>
     <button class="m-drawer-btn" data-view="roadmap" onclick="mGo('roadmap')"><span class="m-nav-ico">🗺️</span><span class="m-drawer-name">路线图</span><small>建设里程</small></button>
     <button class="m-drawer-btn" data-view="speaking" onclick="mGo('speaking')"><span class="m-nav-ico">🗣️</span><span class="m-drawer-name">口语体检</span><small>四维雷达</small></button>
+    <button class="m-drawer-btn" data-view="miccheck" onclick="mGo('miccheck')"><span class="m-nav-ico">🧪</span><span class="m-drawer-name">麦克风测试</span><small>收音自检</small></button>
   </div>
 </div>
 

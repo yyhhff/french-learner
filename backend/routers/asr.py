@@ -1,8 +1,13 @@
+import asyncio
 import json
 import logging
 import os
 import re
 import string
+import subprocess
+import sys
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -30,17 +35,262 @@ ASR_SERVICE_URL = os.environ.get(
 ).rstrip("/")
 
 
+# ---------------------------------------------------------------- 语音服务懒加载（TASK-0090 D2）
+# 默认语音服务（.venv-asr，端口 8011）不常驻：首次转发请求前自动拉起，
+# 空闲 10 分钟自动退出。YAYA_ASR_ALWAYS=1 恢复旧常驻习惯（不自动拉起也不自动杀）。
+
+ASR_SPAWN_WAIT_SEC = 45      # 拉起后轮询 /health 的最长等待
+ASR_IDLE_KILL_SEC = 600      # 空闲 10 分钟自动退出
+ASR_IDLE_CHECK_SEC = 60      # 看门狗巡检间隔
+ASR_SPAWN_COOLDOWN_SEC = 60  # 拉起失败后的冷却期（坏环境下不每请求白等 45 秒）
+_CREATE_NO_WINDOW = 0x08000000  # Windows 进程创建标志：后台静默拉起不弹黑窗
+
+ASR_LOG_PATH = Path(__file__).resolve().parents[2] / "data" / "cache" / "logs" / "asr_lazy.log"
+
+_asr_lock = threading.Lock()     # 串行化拉起：并发首请求只 spawn 一次
+_asr_last_use = 0.0              # 最后一次对 8011 的业务调用时刻（monotonic）
+_asr_spawned_pid = None          # 后端自己拉起的进程；外部启动的服务不归看门狗管
+_asr_last_spawn_fail = 0.0
+_asr_watchdog_started = False
+_asr_orig_urlopen = urllib.request.urlopen  # 包装前的原始 urlopen
+
+
+def _asr_always() -> bool:
+    """YAYA_ASR_ALWAYS=1 → 常驻模式：不自动拉起、不自动杀。"""
+    return os.environ.get("YAYA_ASR_ALWAYS", "") == "1"
+
+
+def _asr_loopback() -> bool:
+    """ASR 地址是否指向本机（非本机地址无从拉起）。"""
+    try:
+        host = urllib.parse.urlsplit(ASR_SERVICE_URL).hostname or ""
+    except Exception:  # noqa: BLE001 — 解析失败按不可拉起处理
+        return False
+    return host in ("127.0.0.1", "localhost", "::1")
+
+
+def _asr_roots() -> list:
+    """.venv-asr 候选根目录（优先级从高到低）。
+
+    worktree（tools/_worktrees/<名>）没有实体 .venv-asr（gitignore 目录不随
+    worktree 复制），自动回退主仓 tools/french-learner；YAYA_ASR_ROOT 可显式指定。
+    """
+    root = Path(__file__).resolve().parents[2]  # backend/routers/asr.py → 仓库根
+    roots = [root]
+    if root.parent.name == "_worktrees":
+        roots.append(root.parent.parent / "french-learner")
+    env_root = os.environ.get("YAYA_ASR_ROOT")
+    if env_root:
+        roots.insert(0, Path(env_root))
+    return roots
+
+
+def _resolve_asr_runtime():
+    """返回 (python.exe, server.py) 或 (None, None)。两者必须同一仓库根成对取用，
+    避免 worktree 代码配主仓 venv 的错配。"""
+    for r in _asr_roots():
+        py = r / ".venv-asr" / "Scripts" / "python.exe"
+        server = r / "asr_service" / "server.py"
+        if py.exists() and server.exists():
+            return py, server
+    return None, None
+
+
+def _asr_health(timeout: float = 1.0) -> bool:
+    """快速探测本地 ASR 服务是否健康。"""
+    healthy, _info = _asr_health_info(timeout)
+    return healthy
+
+
+def _asr_health_info(timeout: float = 2.0):
+    """探测 /health，返回 (是否健康, 健康检查 JSON)。用包装前的原始 urlopen。"""
+    try:
+        with _asr_orig_urlopen(ASR_SERVICE_URL + "/health", timeout=timeout) as resp:
+            return resp.getcode() == 200, json.loads(resp.read().decode("utf-8"))
+    except Exception:  # noqa: BLE001 - 服务未起是正常状态
+        return False, {}
+
+
+def _touch_asr_use() -> None:
+    """记录最后业务使用时刻（float 赋值在 GIL 下原子，无需加锁）。"""
+    global _asr_last_use
+    _asr_last_use = time.monotonic()
+
+
+def _kill_pid(pid: int) -> None:
+    """结束 ASR 进程：psutil 可用则优先，否则 taskkill /F /PID。"""
+    try:
+        import psutil
+
+        psutil.Process(pid).kill()
+        return
+    except ImportError:
+        pass
+    except Exception:  # noqa: BLE001 — 进程可能已自行退出
+        pass
+    subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True)
+
+
+def _start_watchdog() -> None:
+    global _asr_watchdog_started
+    if _asr_watchdog_started:
+        return
+    _asr_watchdog_started = True
+    threading.Thread(target=_watchdog_loop, name="yaya-asr-watchdog", daemon=True).start()
+
+
+def _watchdog_loop() -> None:
+    """后台巡检线程：空闲超时即回收自拉起的 ASR 进程（常驻模式不回收）。"""
+    while True:
+        time.sleep(ASR_IDLE_CHECK_SEC)
+        try:
+            _maybe_kill_idle()
+        except Exception:  # noqa: BLE001 — 巡检异常不致命，下轮继续
+            logger.exception("ASR watchdog 巡检异常")
+
+
+def _maybe_kill_idle(now=None) -> bool:
+    """空闲超 ASR_IDLE_KILL_SEC 则退出语音服务。只杀后端自己拉起的进程
+    （用户/旧脚本常驻启动的不动，由 stop.bat 或用户自己管理）。返回是否执行了 kill。"""
+    global _asr_spawned_pid
+    if _asr_always():
+        return False
+    if now is None:
+        now = time.monotonic()
+    if not _asr_lock.acquire(timeout=5):  # 拉起进行中（持锁可达 45 秒），本轮跳过
+        return False
+    try:
+        pid, last = _asr_spawned_pid, _asr_last_use
+    finally:
+        _asr_lock.release()
+    if not pid or now - last < ASR_IDLE_KILL_SEC:
+        return False
+    _kill_pid(pid)
+    with _asr_lock:
+        if _asr_spawned_pid == pid:
+            _asr_spawned_pid = None
+    logger.info("ASR lazy：空闲 %s 秒，已自动退出语音服务（PID %s）", ASR_IDLE_KILL_SEC, pid)
+    return True
+
+
+def _spawn_and_wait() -> bool:
+    """拉起 .venv-asr 语音服务并轮询 /health 至就绪。应在 _asr_lock 内调用。"""
+    global _asr_spawned_pid, _asr_last_spawn_fail
+    if "unittest" in sys.modules and not os.environ.get("YAYA_ASR_TEST_ALLOW_SPAWN"):
+        # 测试进程守卫：禁止真实 spawn（拉起分支由 mock 覆盖；失败快返回）
+        _asr_last_spawn_fail = time.monotonic()
+        return False
+    py, server = _resolve_asr_runtime()
+    if not py:
+        logger.warning("ASR lazy：未找到 .venv-asr，已探测目录：%s", [str(r) for r in _asr_roots()])
+        _asr_last_spawn_fail = time.monotonic()
+        return False
+    try:
+        ASR_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        # 父进程句柄随 with 关闭；子进程持有继承句柄继续写日志（Windows 标准做法）
+        with open(ASR_LOG_PATH, "ab") as log_fh:
+            proc = subprocess.Popen(
+                [str(py), str(server)],
+                cwd=str(server.parent.parent),
+                stdout=log_fh,
+                stderr=subprocess.STDOUT,
+                creationflags=_CREATE_NO_WINDOW,
+            )
+    except Exception as exc:  # noqa: BLE001 — 拉起失败要给明确中文提示
+        logger.warning("ASR lazy：拉起失败：%s", exc)
+        _asr_last_spawn_fail = time.monotonic()
+        return False
+    _asr_spawned_pid = proc.pid
+    _touch_asr_use()
+    _start_watchdog()
+    deadline = time.monotonic() + ASR_SPAWN_WAIT_SEC
+    while time.monotonic() < deadline:
+        if _asr_health():
+            logger.info("ASR lazy：语音服务已就绪（PID %s）", proc.pid)
+            return True
+        if proc.poll() is not None:
+            break  # 进程秒退（端口冲突/依赖损坏），不干等 45 秒
+        time.sleep(1.0)
+    logger.warning(
+        "ASR lazy：语音服务 %s 秒内未就绪，请查看日志 %s", ASR_SPAWN_WAIT_SEC, ASR_LOG_PATH
+    )
+    _asr_last_spawn_fail = time.monotonic()
+    return False
+
+
+def _ensure_asr():
+    """确保本地语音服务可用；不通则拉起并等待就绪。返回 (ok, 失败中文提示)。
+
+    常驻模式（YAYA_ASR_ALWAYS=1）直接放行：不探测不拉起，转发失败走原有降级。
+    """
+    global _asr_last_spawn_fail
+    if _asr_always():
+        return True, ""
+    if _asr_health():
+        _touch_asr_use()
+        return True, ""
+    if time.monotonic() - _asr_last_spawn_fail < ASR_SPAWN_COOLDOWN_SEC:
+        return False, "语音服务启动失败，请查看日志"
+    with _asr_lock:
+        if _asr_health():  # 等锁期间其他请求已拉起，直接复用
+            _touch_asr_use()
+            return True, ""
+        if _spawn_and_wait():
+            return True, ""
+    _asr_last_spawn_fail = time.monotonic()
+    return False, "语音服务启动失败，请查看日志（data/cache/logs/asr_lazy.log）"
+
+
+def _yaya_urlopen(url, *args, **kwargs):
+    """urllib.request.urlopen 包装：只对本地 ASR 服务的调用叠加懒加载行为——
+
+    - 记录业务使用时间戳（空闲回收的依据）；
+    - 连接被拒（服务未起 / 刚被空闲回收）时自动拉起并重试一次；
+    - HTTPError（服务有响应）与超时不重试，避免同一音频双份转写；
+    - 其余 URL（GLM API 等）原样透传，零感知。
+    """
+    target = getattr(url, "full_url", None) or url
+    if not str(target).startswith(ASR_SERVICE_URL) or _asr_always() or not _asr_loopback():
+        return _asr_orig_urlopen(url, *args, **kwargs)
+    _touch_asr_use()
+    try:
+        return _asr_orig_urlopen(url, *args, **kwargs)
+    except urllib.error.HTTPError:
+        raise
+    except (urllib.error.URLError, ConnectionError) as exc:
+        reason = getattr(exc, "reason", exc)
+        if not isinstance(reason, ConnectionError):
+            raise
+        spawned, _msg = _ensure_asr()
+        if not spawned:
+            raise
+        return _asr_orig_urlopen(url, *args, **kwargs)
+
+
+if getattr(_asr_orig_urlopen, "_yaya_wrapped", None) is None:
+    # 幂等安装；测试 patch("urllib.request.urlopen") 会整体替换本包装，退出后恢复。
+    _yaya_urlopen._yaya_wrapped = True
+    urllib.request.urlopen = _yaya_urlopen
+
+
 @router.get("/api/asr/status")
 async def asr_status():
-    """前端启动时探测本地 ASR 服务是否可用，决定是否显示麦克风。"""
-    try:
-        with urllib.request.urlopen(ASR_SERVICE_URL + "/health", timeout=2) as resp:
-            import json
+    """前端启动时探测本地 ASR 服务是否可用，决定是否显示麦克风。
 
-            info = json.loads(resp.read().decode("utf-8"))
+    D2 lazy：服务未常驻 ≠ 不可用。只要具备拉起条件就报 available=True 并附
+    lazy 标记——否则前端 checkAsr() 缓存 false 后语音入口永久降级为打字，
+    懒加载永远没有触发机会（audio.js/shadow.js/pron_coach.js 均以本端点为准）。
+    真正的拉起发生在首次转写/合成转发时；本端点只探测，不触发 spawn。
+    """
+    healthy, info = _asr_health_info(timeout=2)
+    if healthy:
         return ok({"available": True, **info})
-    except Exception:  # noqa: BLE001 - 服务未起是正常状态
-        return ok({"available": False})
+    if _asr_always() or not _asr_loopback():
+        return ok({"available": False, **info})
+    py, _server = _resolve_asr_runtime()
+    if not py:
+        return ok({"available": False, **info})
+    return ok({"available": True, "lazy": True})
 
 @router.post("/api/asr/transcribe")
 async def asr_transcribe(request: Request):
@@ -68,6 +318,13 @@ async def asr_transcribe(request: Request):
         context = ctx_m.group(1).strip()[:200]
     if not audio:
         raise ApiError(40001, 400, "空音频文件")
+
+    # D2 lazy：转发前确保本地语音服务可用（未起则自动拉起，最长等 45 秒）。
+    # 同步轮询放进线程池，避免阻塞事件循环；失败给明确中文提示，前端降级为打字。
+    ensure_ok, ensure_msg = await asyncio.to_thread(_ensure_asr)
+    if not ensure_ok:
+        logger.warning("ASR lazy：语音服务拉起失败，转写请求降级为打字提示")
+        raise ApiError(40001, 400, ensure_msg)
 
     boundary = "----yayaAsrBoundary"
 

@@ -5,13 +5,15 @@ title 呀呀法语 - 一键启动
 
 REM ============================================================
 REM 呀呀法语 一键启动脚本
-REM 功能：启动前自检 -> 拉起 语音服务(8011) + 后端(8000，被占自动回退) -> 健康检查 -> 打开浏览器
+REM 功能：启动前自检 -> 拉起 后端(8000，被占自动回退) -> 健康检查 -> 打开浏览器
+REM   （语音服务 8011 默认不随启动拉起，由后端按需自动启动，首次使用等 10-40 秒）
 REM 可选环境变量（不设则用默认值）：
 REM   YAYA_PYTHON       后端 Python 解释器全路径（默认自动探测：WorkBuddy 3.13 -> 系统 Python）
 REM   YAYA_ASR_MODEL    语音识别模型 tiny/small（默认 small，详见 asr_service\start_asr.bat）
 REM   YAYA_KEY_REG_PATH API key 注册表查询路径（默认 HKCU\Environment，仅测试用）
 REM   YAYA_DOTENV       .env 文件路径（默认 backend\.env，仅测试用）
 REM   YAYA_NO_BROWSER   设为 1 则启动完成后不自动打开浏览器
+REM   YAYA_ASR_ALWAYS   设为 1 则按旧习惯常驻启动语音服务（最小化窗口；默认懒加载）
 REM   YAYA_BACKEND_PORT 后端端口（默认 8000；被其他程序占用时自动改用 8001-8019 空闲端口；手动指定则不回退）
 REM ============================================================
 
@@ -52,16 +54,22 @@ if defined PY (
 REM ---------- [2/5] 语音服务环境 ----------
 echo [2/5] 检查语音服务环境 ...
 set "ASR_PY=%~dp0.venv-asr\Scripts\python.exe"
+if not exist "%ASR_PY%" set "ASR_PY=%~dp0..\..\french-learner\.venv-asr\Scripts\python.exe"
 if exist "%ASR_PY%" (
   "%ASR_PY%" -c "import faster_whisper, edge_tts" >nul 2>nul
   if errorlevel 1 (
     echo   [FAIL] .venv-asr 存在但依赖缺失，请参考 README「语音服务安装」重建。
     set /a FAILS+=1
   ) else (
-    echo   [OK] 语音环境就绪：.venv-asr
+    echo   [OK] 语音环境就绪：!ASR_PY!
+    if "%YAYA_ASR_ALWAYS%"=="1" (
+      echo        模式：常驻（YAYA_ASR_ALWAYS=1，随启动拉起最小化窗口）
+    ) else (
+      echo        模式：懒加载，首次使用语音时自动启动（约 10-40 秒）
+    )
   )
 ) else (
-  echo   [FAIL] 未找到 .venv-asr 虚拟环境，请参考 README「语音服务安装」。
+  echo   [FAIL] 未找到 .venv-asr 虚拟环境（已探测本仓库根与主仓），请参考 README「语音服务安装」。
   set /a FAILS+=1
 )
 
@@ -110,7 +118,7 @@ if defined YAYA_BACKEND_PORT (
   set "BACKEND_PORT=8000"
 )
 call :check_backend_port
-call :check_port 8011 "http://127.0.0.1:8011/health" ASR_ACTION
+call :check_asr_port
 
 REM ---------- [5/5] 文件齐全性 ----------
 echo [5/5] 检查前端与语料文件 ...
@@ -138,10 +146,11 @@ if "%BACKEND_ACTION%"=="quit" goto user_quit
 if "%ASR_ACTION%"=="quit" goto user_quit
 
 REM ---------- 启动 ----------
-if not "%ASR_ACTION%"=="reuse" (
-  echo 正在启动语音服务（窗口 YaYa-ASR，首次加载模型需几十秒）...
-  start "YaYa-ASR" /D "%~dp0" cmd /k ""%ASR_PY%" asr_service\server.py"
+if "%ASR_ACTION%"=="launch" (
+  echo 正在启动语音服务（最小化窗口 YaYa-ASR，首次加载模型需几十秒）...
+  start "YaYa-ASR" /min /D "%~dp0" cmd /k ""%ASR_PY%" asr_service\server.py"
 )
+if "%ASR_ACTION%"=="lazy" echo 语音服务：懒加载模式，首次使用语音时自动启动（约 10-40 秒）
 if not "%BACKEND_ACTION%"=="reuse" (
   echo 正在启动后端（窗口 YaYa-Backend）...
   start "YaYa-Backend" /D "%~dp0backend" cmd /k ""%PY%" -m uvicorn app:app --host 0.0.0.0 --port !BACKEND_PORT!"
@@ -153,7 +162,7 @@ echo 等待服务就绪（最多约 90 秒）...
 set "BACKEND_UP=0"
 set "ASR_UP=0"
 call :wait_http "后端 !BACKEND_PORT!" "http://127.0.0.1:!BACKEND_PORT!/api/health" 30 && set "BACKEND_UP=1"
-call :wait_http "语音 8011" "http://127.0.0.1:8011/health" 45 && set "ASR_UP=1"
+if "%ASR_ACTION%"=="launch" call :wait_http "语音 8011" "http://127.0.0.1:8011/health" 45 && set "ASR_UP=1"
 
 if "%BACKEND_UP%"=="1" if not defined YAYA_NO_BROWSER start "" http://localhost:!BACKEND_PORT!/
 
@@ -166,8 +175,13 @@ if defined KEYSRC (
 ) else (
   echo   AI 重述：本地规则降级模式（缺 API key）
 )
-if "%ASR_UP%"=="0" echo   [WARN] 语音服务未就绪：语音识别/合成暂不可用，其余功能正常
-echo   停止方式：关闭 YaYa-Backend 与 YaYa-ASR 两个窗口
+if "%ASR_ACTION%"=="lazy" (
+  echo   语音服务：将按需自动启动（首次使用语音等 10-40 秒）
+) else (
+  if "%ASR_UP%"=="0" echo   [WARN] 语音服务未就绪：语音识别/合成暂不可用，其余功能正常
+)
+echo   停止方式：运行 stop.bat
+if not "%ASR_ACTION%"=="lazy" echo        （也可直接关闭 YaYa-Backend 与 YaYa-ASR 窗口）
 echo ============================================
 echo.
 exit /b 0
@@ -180,6 +194,31 @@ exit /b 0
 REM ============================================================
 REM 子过程
 REM ============================================================
+
+:check_asr_port
+REM 语音端口 8011 检查（TASK-0090 C1/D2）
+REM   常驻（YAYA_ASR_ALWAYS=1）：保留原 R/K/Q 交互，委托 :check_port
+REM   懒加载（默认）：空闲→首次用语音时后端自动拉起；已有呀呀语音服务→直接复用；被其他程序占用→FAIL
+if "%YAYA_ASR_ALWAYS%"=="1" (
+  call :check_port 8011 "http://127.0.0.1:8011/health" ASR_ACTION
+  exit /b 0
+)
+set "ASR_ACTION=lazy"
+netstat -ano | findstr /r /c:":8011 .*LISTENING" >nul 2>nul
+if errorlevel 1 (
+  echo   [OK] 语音端口 8011 空闲（首次使用语音时后端自动拉起，约 10-40 秒）
+  exit /b 0
+)
+set "CODE="
+for /f %%c in ('curl -s -o nul -w "%%{http_code}" --max-time 3 "http://127.0.0.1:8011/health"') do set "CODE=%%c"
+if "%CODE%"=="200" (
+  echo   [OK] 端口 8011 已有呀呀语音服务在运行，将直接复用
+  exit /b 0
+)
+echo   [FAIL] 语音端口 8011 被其他程序占用（HTTP 状态 %CODE%），语音功能将不可用。
+for /f "tokens=5" %%p in ('netstat -ano ^| findstr /r /c:":8011 .*LISTENING"') do echo        占用 PID：%%p，可用 taskkill /f /pid %%p 处理
+set /a FAILS+=1
+exit /b 0
 
 :check_port
 REM %1=端口 %2=健康检查 URL %3=动作变量名 launch/reuse/quit

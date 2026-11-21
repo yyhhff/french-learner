@@ -16,6 +16,7 @@ import logging
 import os
 import re
 import socket
+import threading
 import time
 import unicodedata
 import urllib.error
@@ -140,17 +141,25 @@ RULES = [
 
 GENERIC_REPLY = "Ah, je vois ! Raconte-moi encore un peu."
 
+# 话术池轮转游标（scene_id -> 下次发放下标）；读-改-写必须持 _CURSOR_LOCK（TASK-0098）。
 _reply_cursor: dict[str, int] = {}
+_CURSOR_LOCK = threading.Lock()
 
 
 def _next_reply(scene_id: str) -> str:
+    """场景话术池轮转接话；游标读-改-写全程持 _CURSOR_LOCK，多线程并发安全。
+
+    仅并发互斥（TASK-0098）：轮转顺序与单线程逐字一致（同一场景按下标
+    0,1,2,... 循环发放），锁内完成读旧/算新/写回，杜绝丢失更新与下标越界。
+    """
     scene = seed_data.get_scene_seed(scene_id)
     pool = list(scene["reply_pool"]) if scene else []
     if not pool:
         return GENERIC_REPLY
-    i = _reply_cursor.get(scene_id, 0)
-    reply = pool[i % len(pool)]
-    _reply_cursor[scene_id] = i + 1
+    with _CURSOR_LOCK:
+        i = _reply_cursor.get(scene_id, 0)
+        reply = pool[i % len(pool)]
+        _reply_cursor[scene_id] = i + 1
     return reply
 
 

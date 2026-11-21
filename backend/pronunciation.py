@@ -107,7 +107,7 @@ def load_rules() -> list:
             payload = json.load(fh)
     except FileNotFoundError:
         logger.warning("读音规则文件不存在：%s，规则降级为空", INPUT_FILE)
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         logger.warning("读音规则加载失败：%s，规则降级为空", exc)
     else:
         raw = payload.get("rules") if isinstance(payload, dict) else None

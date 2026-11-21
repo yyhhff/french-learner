@@ -4,6 +4,7 @@
 > **上游约束**：`docs/EXAM_BASELINE.md` v1.0（总指挥冻结的不可变决策基线）与 `docs/EXAM_CHARTER.md`（PM 产品章程）。本文**只做字段与实现级细化**，基线所有【锁定】项（定位、2 套卷、题数分布、分值 100、题型枚举、等级区间、端点路径/语义、请求体骨架、降级语义、幂等策略、零回归）**一律不重新定义、不改动**。若本文与基线冲突，以基线为准；温和中文文案以 PM 章程为准。
 > 本文是 `ARCHITECTURE_PLACEMENT.md` v1.1（波一）的**同级增量**：波一已建 `attempts` 表（CHECK 含 `'exam'`）与 `db.add_attempt()`，波二**直接复用、不改表、不加表**。
 > 日期：2026-11-18　读者：后端工程师、前端工程师、内容工程师、测试工程师、PM。
+> **修订 2026-11-22（TASK-0098）**：对齐实现——TASK-0082 证实两处描述偏差，本文修订：① §1 函数命名 `public_papers()`/`public_paper()` 更正为实际实现 `list_papers()`/`get_public_paper()`；② §4.4 伪码注释「build_result 并写 attempts」更正为：`build_result` 仅组装 ExamResult，`attempts(kind='exam')` 落库实际在 `routers/exam.py::exam_submit`。仅文档描述对齐，契约语义/验收条款不变。
 
 ---
 
@@ -26,7 +27,7 @@
 
 | 文件 | 改动类型 | 具体内容 | 备注 |
 |------|----------|----------|------|
-| `backend/exam.py` | **新增** | 试卷加载缓存 `load_papers()`、列表视图 `public_papers()`、详情脱敏 `public_paper()`、客观题判分 `grade_choice()`、主观题 GLM 评分 `grade_subjective()`、严格解析 `_parse_glm_result()`、报告组装 `grade()`/`build_result()`；GLM rubric prompt 常量、降级常量、等级区间常量 | 逻辑集中、可单测；`app.py` 只做路由/校验 |
+| `backend/exam.py` | **新增** | 试卷加载缓存 `load_papers()`、列表视图 `list_papers()`、详情脱敏 `get_public_paper()`、客观题判分 `grade_choice()`、主观题 GLM 评分 `grade_subjective()`、严格解析 `_parse_glm_result()`、报告组装 `grade()`/`build_result()`；GLM rubric prompt 常量、降级常量、等级区间常量 | 逻辑集中、可单测；`app.py` 只做路由/校验 |
 | `backend/app.py` | 改 | ① 路由区（`app.mount("/")` 之前）新增 3 端点：`GET /api/exam/papers`、`GET /api/exam/papers/{paper_id}`、`POST /api/exam/submit`；② `import exam`；③ 启动流程末尾追加 `exam.load_papers()`（幂等，try/except 包裹，文件缺失不阻断启动） | 现有 18 路由不变；新路由必须在第 638 行 `app.mount("/", ...)` **之前**声明，否则被静态接管 |
 | `backend/db.py` | **不改** | 复用 `attempts` 表（CHECK 已含 `'exam'`）、`db.add_attempt()`、`db.now_iso()`、`db.row_to_attempt()` | **表结构与字段一字不改**；`users` 表不增列 |
 | `backend/ai.py` | **不改** | 复用 `ai._glm_post(messages, max_tokens, temperature)`、`ai.GLM_API_KEY`（判无 key） | 不新增 GLM 客户端、不改函数签名 |
@@ -463,7 +464,7 @@ def build_result(paper, items) -> dict:
     unscored_count  = len(unscored_items)
     level_hint = level_hint_from(total_score)                                    # §4.4 区间
     summary_zh = build_summary(total_score, unscored_count, level_hint)          # §4.5
-    return { ... }   # 组装 ExamResult（§3.3）并写 attempts(kind='exam')
+    return { ... }   # 仅组装 ExamResult（§3.3）；落库 attempts(kind='exam') 在 routers/exam.py::exam_submit（2026-11-22 对齐实现，见文件头修订注）
 ```
 
 **等级参考区间【锁定·基线 §3】** —— 仅鼓励性表述，非 CEFR 判定、非达标判定。`level_hint` 取值 = PM 章程 §3.3 温和中文文案（逐字）：

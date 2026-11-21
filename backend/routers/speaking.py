@@ -22,7 +22,8 @@ MASTER_PLAN §5 v4.0：口语四维体检报告，数据全部来自既有积累
 - B1 内部判据与阈值依据：docs/SPEAKING_B1_CRITERIA.md（与本模块同增量产出）。
 
 阈值常量说明：WPM/停顿口径镜像 pron_coach.score_pronunciation 的维度 2
-（舒适语速 90–160 wpm、gap>0.35s 计停顿），保证「体检报告」与「跟读即时分」不互相矛盾。
+（舒适语速 90–260 wpm、gap>0.5s 计停顿——2026-11-21 TASK-0085 阈值校准后口径），
+保证「体检报告」与「跟读即时分」不互相矛盾。
 """
 from __future__ import annotations
 
@@ -43,8 +44,8 @@ router = APIRouter()
 STATUS_PENDING = "数据积累中"
 
 WPM_COMFORT_LOW = 90      # 法语舒适语速下限（同 pron_coach 维度2口径）
-WPM_COMFORT_HIGH = 160    # 上限
-PAUSE_GAP_SEC = 0.35      # 词间隙超过该值计一次停顿（同 pron_coach）
+WPM_COMFORT_HIGH = 260    # 上限（TASK-0085 校准：覆盖标准 TTS 实测 178-235，法语母语 ~200wpm）
+PAUSE_GAP_SEC = 0.5       # 词间隙超过该值计一次停顿（TASK-0085 校准：容忍 TTS 呼吸间隙）
 PAUSE_PENALTY_EACH = 12   # 每次停顿扣分
 PAUSE_PENALTY_CAP = 40    # 停顿扣分封顶
 SPEED_PENALTY_CAP = 30    # 语速偏离扣分封顶
@@ -134,8 +135,8 @@ def _window_label(idx: int) -> str:
 def _fluency_of_record(words: list) -> dict | None:
     """单条词级时间戳记录 → {wpm, pauses, span_sec, words, score}；时间戳不足返回 None。
 
-    口径与 pron_coach.score_pronunciation 维度 2 一致：语速落 90–160 wpm 不扣分，
-    偏离按 (差值/3 或 /6) 扣（封顶 30）；gap>0.35s 计停顿，每次扣 12（封顶 40）。
+    口径与 pron_coach.score_pronunciation 维度 2 一致：语速落 90–260 wpm 不扣分，
+    偏离按 (差值/3 或 /6) 扣（封顶 30）；gap>0.5s 计停顿，每次扣 12（封顶 40）。
     """
     timed = []
     for w in words or []:
@@ -542,4 +543,22 @@ async def speaking_report():
         logger.warning("speaking 快照落库失败（报告照常返回）：%s", exc)
 
     payload["snapshot_id"] = snapshot_id
+
+    # 历史快照列表（最近 10 条，倒序）：验收项「快照累积，历史可见」（TASK-0080 D2）
+    try:
+        conn3 = db.get_conn()
+        try:
+            rows = conn3.execute(
+                "SELECT overall_score, cefr_ref, created_at FROM speaking_reports "
+                "WHERE user_id = ? ORDER BY id DESC LIMIT 10",
+                (uid,),
+            ).fetchall()
+        finally:
+            conn3.close()
+        payload["history"] = [
+            {"overall_score": r[0], "cefr_ref": r[1], "created_at": r[2]} for r in rows
+        ]
+    except Exception as exc:  # noqa: BLE001 — 历史是增益功能，失败不阻断报告
+        logger.warning("speaking 历史快照读取失败（报告照常返回）：%s", exc)
+
     return ok(payload)

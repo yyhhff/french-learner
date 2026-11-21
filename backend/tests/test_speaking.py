@@ -79,12 +79,12 @@ class TestFluency(unittest.TestCase):
         self.assertEqual(dim["metrics"]["pause_histogram"]["3-5"], 1)  # 4 次 → 3-5 桶
 
     def test_pause_gap_boundary_buckets(self):
-        # gap 0.3s（< 0.35）不计停顿、gap 0.4s（> 0.35）计一次；浮点边界不可靠，
-        # 判据口径只保证「>0.35 计停顿」的语义（与 pron_coach 一致）
-        rec = [_w("a", 0, 0.4), _w("b", 0.7, 1.0), _w("c", 1.4, 1.6)]
+        # gap 0.3s（< 0.5）不计停顿、gap 0.4s（< 0.5）也不计、gap 0.55s（> 0.5）计一次
+        # TASK-0085 阈值校准：0.35→0.5（容忍 TTS 呼吸间隙），口径与 pron_coach 一致
+        rec = [_w("a", 0, 0.4), _w("b", 0.95, 1.3), _w("c", 1.5, 1.9)]
         dim = fluency_from_timings([rec])
-        self.assertEqual(dim["metrics"]["pause_histogram"]["1-2"], 1)
-        self.assertEqual(dim["score"], 88)  # wpm=112.5 在舒适带，仅扣 1 次停顿
+        self.assertEqual(dim["metrics"]["pause_histogram"]["1-2"], 1)  # gap=0.55（0.95−0.4）计 1 次；gap=0.2 不计
+        self.assertEqual(dim["score"], 88)  # wpm≈94.7 在舒适带（新上界 260），仅扣 1 次停顿
 
     def test_malformed_rows_tolerated(self):
         dim = fluency_from_timings([[{"word": "a"}], [{"start": "x", "end": 1}],

@@ -64,6 +64,8 @@ function switchView(name){
   if(view==='growth') renderGrowth();
   // 切到路线图：每次进入都拉最新（后端常量），点亮状态随维护即时反映
   if(view==='roadmap') renderRoadmap();
+  // 为你推荐：任何入口切页都拉对应顶部推荐卡（含今日任务卡/引导/定级推荐等内部深链）
+  if(typeof window.refreshRec==='function') window.refreshRec(view);
 }
 
 /* ============================================================

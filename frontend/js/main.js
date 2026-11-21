@@ -299,6 +299,109 @@ window.micPlayMine = micPlayMine;
 window.micRetryProbe = micRetryProbe;
 window.micRetranscribe = micRetranscribe;
 
+// ===== 为你推荐：对话/听力/阅读页顶部卡（各页独立容器，失败静默温和降级） =====
+// 切页 hook 覆盖两条路径：桌面 tab 走 window.switchView / window.switchListenView（下面包装）；
+// 移动底栏走 mGo（mGo 内部用模块原始 fn，包装拦不到，故在 mGo 内直接调 refreshRec）。
+const REC_SEQ = { chat:0, listen:0, read:0 };
+const recListenSeen = new Set(); // 本会话开过的听力 id → /api/listen/recommend 的 exclude_ids
+
+function recPlaceholder(el, msg){
+  if(!el) return;
+  el.innerHTML = '<div class="rec-hero-card rec-hero-muted"><span class="rec-hero-kicker">✨ 为你推荐</span>'+
+    '<span class="rec-hero-sub">'+esc(msg)+'</span></div>';
+}
+function recFallbackMsg(){
+  return state.online ? '暂时没有更合适的推荐，先看看下面的内容吧 🌱' : '离线中，先看看下面的内容吧 🌱';
+}
+function recWhy(res, lv, hint){
+  const r = res && res.reason;
+  if(r==='level_only_fallback') return '先从这个难度开始，慢慢来 🌱';
+  if(r && r!=='no_candidate') return esc(r);
+  return hint || ('按你现在的 '+esc(lv||'A2')+'，这个最合适 ✨');
+}
+
+async function loadChatRec(){
+  const el = document.getElementById('chatRec');
+  if(!el) return;
+  const seq = ++REC_SEQ.chat;
+  recPlaceholder(el, '正在为你挑一个…');
+  if(!state.online){ recPlaceholder(el, recFallbackMsg()); return; }
+  const url = '/api/scenes/recommend' +
+    (state.currentSceneId ? '?exclude_id='+encodeURIComponent(state.currentSceneId) : '');
+  let res = null;
+  try{ res = await apiRequest(url); }catch(e){ res = null; }
+  if(seq!==REC_SEQ.chat || !document.getElementById('chatRec')) return;
+  const s = res && res.scene;
+  if(!res || res.reason==='no_candidate' || !s || !s.id){ recPlaceholder(el, recFallbackMsg()); return; }
+  const lv = res.target_level || s.cefr_level || (state.profile && state.profile.cefr_level) || 'A2';
+  const why = recWhy(res, lv, '按你现在的 '+esc(lv)+'，这个场景最合适 ✨');
+  el.innerHTML = '<div class="rec-hero-card">'+
+    '<div class="rec-hero-ico" style="background:'+esc(s.color||'var(--brand-soft)')+'">'+esc(s.emoji||'💬')+'</div>'+
+    '<div class="rec-hero-copy"><span class="rec-hero-kicker">✨ 为你推荐 · 对话场景</span>'+
+    '<b>'+esc(s.title||'新场景')+'</b><span class="rec-hero-sub">'+why+'</span></div>'+
+    '<button class="rec-hero-btn" onclick="selectScene(\''+esc(s.id)+'\')">开始聊 →</button></div>';
+}
+
+async function loadListenRec(){
+  const el = document.getElementById('listenRec');
+  if(!el) return;
+  const seq = ++REC_SEQ.listen;
+  recPlaceholder(el, '正在为你挑一个…');
+  if(!state.online){ recPlaceholder(el, recFallbackMsg()); return; }
+  const ids = recListenSeen.size ? Array.from(recListenSeen).join(',') : '';
+  const url = '/api/listen/recommend' + (ids ? '?exclude_ids='+encodeURIComponent(ids) : '');
+  let res = null;
+  try{ res = await apiRequest(url); }catch(e){ res = null; }
+  if(seq!==REC_SEQ.listen || !document.getElementById('listenRec')) return;
+  const t = res && res.text;
+  if(!res || res.reason==='no_candidate' || !t || !t.id){ recPlaceholder(el, recFallbackMsg()); return; }
+  const lv = res.target_level || t.cefr_level || (state.profile && state.profile.cefr_level) || 'A2';
+  const badge = esc(t.cefr_level || lv);
+  const why = recWhy(res, lv, '按你现在的 '+esc(lv)+'，这篇听力刚刚好 🎧');
+  el.innerHTML = '<div class="rec-hero-card">'+
+    '<div class="rec-hero-ico" style="background:var(--blue-soft)">🎧</div>'+
+    '<div class="rec-hero-copy"><span class="rec-hero-kicker">✨ 为你推荐 · 听力素材</span>'+
+    '<b>'+esc(t.title||'听一篇')+' <span class="listen-badge lv-'+badge+'">'+badge+'</span></b>'+
+    '<span class="rec-hero-sub">'+why+'</span></div>'+
+    '<button class="rec-hero-btn" onclick="listenOpen(\''+esc(t.id)+'\')">开始听 →</button></div>';
+}
+
+async function loadReadRec(){
+  const el = document.getElementById('readRec');
+  if(!el) return;
+  const seq = ++REC_SEQ.read;
+  recPlaceholder(el, '正在为你挑一个…');
+  if(!state.online){ recPlaceholder(el, recFallbackMsg()); return; }
+  let url = '/api/input/recommend?limit=1';
+  if(state.read.readIds.length) url += '&exclude_ids='+encodeURIComponent(state.read.readIds.join(','));
+  let res = null;
+  try{ res = await apiRequest(url); }catch(e){ res = null; }
+  if(seq!==REC_SEQ.read || !document.getElementById('readRec')) return;
+  const t = res && res.text;
+  if(!res || res.reason==='no_candidate' || !t || !t.id){ recPlaceholder(el, recFallbackMsg()); return; }
+  const lv = res.target_level || t.cefr_level || (state.profile && state.profile.cefr_level) || 'A2';
+  const badge = esc(t.cefr_level || lv);
+  const why = recWhy(res, lv, '按你现在的 '+esc(lv)+'，这篇短文刚刚好 ✨');
+  el.innerHTML = '<div class="rec-hero-card">'+
+    '<div class="rec-hero-ico" style="background:var(--teal-soft)">📖</div>'+
+    '<div class="rec-hero-copy"><span class="rec-hero-kicker">✨ 为你推荐 · 分级阅读</span>'+
+    '<b>'+esc(t.title||'读一篇')+' <span class="listen-badge lv-'+badge+'">'+badge+'</span></b>'+
+    '<span class="rec-hero-sub">'+why+'</span></div>'+
+    '<button class="rec-hero-btn" onclick="openReadText(\''+esc(t.id)+'\')">开始读 →</button></div>';
+}
+
+const REC_LOADERS = { chat:loadChatRec, listen:loadListenRec, read:loadReadRec };
+function refreshRec(view){ const fn = REC_LOADERS[view]; if(fn) fn(); }
+// 切页 hook 已下沉到 growth.js switchView / listen.js switchListenView 本体，
+// 覆盖桌面 tab、移动底栏、内部深链所有入口；此处只导出 loader 供本体间接调用。
+// 顺带记住本会话开过的听力 id，供 exclude_ids 用（listen.js 内部调用不走 window，不重复记账）
+const _listenOpen = listenOpen;
+window.listenOpen = function(id){ if(id) recListenSeen.add(String(id)); return _listenOpen(id); };
+window.loadChatRec = loadChatRec;
+window.loadListenRec = loadListenRec;
+window.loadReadRec = loadReadRec;
+window.refreshRec = refreshRec;
+
 // ===== TASK-0090 v4.1 轮1 移动端底部导航（.m-nav / #mMorePanel，挂载点见 index.html 末段） =====
 // 只做导航壳：复用四个视图切换函数，不修改任何 views/*.js 逻辑。
 // 兜底：先隐藏全部视图再交给目标 switch 点亮——switchView/switchListenView/switchPronCoachView

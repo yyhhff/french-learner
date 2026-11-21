@@ -35,6 +35,58 @@ async def scenes():
     return ok(db.list_scenes())
 
 
+# ---- 画像难度自适应场景推荐（场景无覆盖率概念，只按 CEFR level 打分）
+
+def _scene_level_score(level, current: str, target: str) -> int:
+    """target 级 3 / current 级 1 / 超纲 -2 / 低于 current -1（与 input.py 同口径）。"""
+    if level == target:
+        return 3
+    if level == current:
+        return 1
+    li = db.CEFR_ORDER.index(level) if level in db.CEFR_ORDER else 0
+    ti = db.CEFR_ORDER.index(target) if target in db.CEFR_ORDER else 0
+    ci = db.CEFR_ORDER.index(current) if current in db.CEFR_ORDER else 0
+    if li > ti:
+        return -2
+    if li < ci:
+        return -1
+    return 0
+
+
+def _scene_current_and_target() -> tuple[str, str]:
+    """画像等级 → (current, target)；A1 留 A1，其余升一级。"""
+    profile = db.get_profile() or {}
+    current = profile.get("cefr_level")
+    if current not in db.CEFR_ORDER:
+        current = "A1"
+    idx = max(0, db.CEFR_ORDER.index(current))
+    target = "A1" if current == "A1" else db.CEFR_ORDER[min(idx + 1, len(db.CEFR_ORDER) - 1)]
+    return current, target
+
+
+# 注意：必须声明在 /api/scenes/{scene_id} 之前，否则 "recommend" 会被动态段吞掉
+@router.get("/api/scenes/recommend")
+async def scene_recommend(exclude_id: str | None = None):
+    """对话推荐卡：按画像 CEFR 挑下一级场景直接开聊；无覆盖率概念，reason 如实写 level_based。"""
+    excluded = (exclude_id or "").strip()
+    current, target = _scene_current_and_target()
+
+    scenes = [s for s in db.list_scenes() if s["id"] != excluded]
+    if not scenes:
+        return ok({"scene": None, "target_level": target, "reason": "no_candidate"})
+
+    scenes.sort(key=lambda s: (
+        -_scene_level_score(s["cefr_level"], current, target),
+        s["sort_order"], s["id"],
+    ))
+    s = scenes[0]
+    scene = {
+        "id": s["id"], "title": s["title"], "description": s["description"],
+        "emoji": s["emoji"], "color": s["color"], "cefr_level": s["cefr_level"],
+    }
+    return ok({"scene": scene, "target_level": target, "reason": "level_based"})
+
+
 @router.get("/api/scenes/{scene_id}")
 async def scene_detail(scene_id: str):
     scene = db.get_scene(scene_id)

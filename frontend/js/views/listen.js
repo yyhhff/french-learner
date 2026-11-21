@@ -25,7 +25,11 @@ function switchListenView(name) {
     .forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', id !== 'viewListen'); });
   ['tabChat', 'tabRead', 'tabAssessment', 'tabExam', 'tabGrowth', 'tabRoadmap', 'tabProncoach', 'tabListen']
     .forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('on', on && id === 'tabListen'); });
-  if (on) initListen();
+  if (on) {
+    initListen();
+    // 为你推荐：任何入口切到听力页都拉顶部推荐卡（含移动底栏/内部深链）
+    if (typeof window.refreshRec==='function') window.refreshRec('listen');
+  }
 }
 
 /* ---------------------------------------------------------------- 素材列表 */

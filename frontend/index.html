@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>呀呀法语 YaYa French — 像婴儿一样，自然地学会法语</title>
-<link rel="stylesheet" href="styles.css?v=38">
+<link rel="stylesheet" href="styles.css?v=39">
 <!-- TASK-0090 v4.1 轮3 PWA：清单 + 主题色（取 styles.css --brand/--bg） -->
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#E8794A">
@@ -54,6 +54,7 @@
   </div>
 
   <div id="viewChat" class="view hidden">
+  <div id="chatRec" class="rec-hero"></div>
   <div class="grid">
 
     <!-- left -->
@@ -118,6 +119,7 @@
 
   <!-- 输入流：分级阅读 -->
   <div id="viewRead" class="view hidden">
+    <div id="readRec" class="rec-hero"></div>
     <div class="read-grid">
       <aside class="card side read-side">
         <div class="card-h"><h2>分级浏览</h2><span id="readLevelSub">—</span></div>
@@ -165,6 +167,7 @@
   <div id="viewListen" class="view hidden">
     <div class="listen-wrap">
       <div id="listenHome">
+        <div id="listenRec" class="rec-hero"></div>
         <div class="card-h"><h2>🎧 听力磨耳</h2><span>耳朵先开口</span></div>
         <div class="listen-lead">慢慢听、逐句听，直到耳朵跟得上真实语速。先调 0.75x 慢速，听懂了再加速。</div>
         <div id="listenChips" class="listen-chips"></div>

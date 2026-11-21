@@ -148,7 +148,99 @@ def init_tables() -> None:
         logger.warning("listening_logs 建表异常（听力记录将不可用）：%s", exc)
 
 
+# ---------------------------------------------------------------- 画像难度自适应推荐（与 input_recommend 同口径）
+
+def _parse_limit(raw) -> int:
+    """limit 仅作参数校验（1~10）；推荐结果固定取排序第一篇。"""
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return 1
+    try:
+        value = int(raw)
+    except (ValueError, TypeError):
+        raise ApiError(40001, 400, "limit 必须是整数")
+    if value < 1 or value > 10:
+        raise ApiError(40001, 400, "limit 超出允许范围")
+    return value
+
+
+def _level_score(level, current: str, target: str) -> int:
+    """target 级 3 / current 级 1 / 超纲 -2 / 低于 current -1（与 input.py 同口径）。"""
+    if level == target:
+        return 3
+    if level == current:
+        return 1
+    li = db.CEFR_ORDER.index(level) if level in db.CEFR_ORDER else 0
+    ti = db.CEFR_ORDER.index(target) if target in db.CEFR_ORDER else 0
+    ci = db.CEFR_ORDER.index(current) if current in db.CEFR_ORDER else 0
+    if li > ti:
+        return -2
+    if li < ci:
+        return -1
+    return 0
+
+
+def _coverage_score(coverage) -> int:
+    """生词覆盖率：0.7~0.9 最佳，越低越扣分（与 input.py 同口径）。"""
+    if coverage is None:
+        return 0
+    if 0.7 <= coverage <= 0.9:
+        return 3
+    if 0.5 <= coverage < 0.7:
+        return 1
+    if 0.9 < coverage <= 1.0:
+        return 0
+    if coverage < 0.5:
+        return -2
+    return 0
+
+
+def _current_and_target() -> tuple[str, str]:
+    """画像等级 → (current, target)；A1 零基础原地留 A1，不跳级。"""
+    profile = db.get_profile() or {}
+    current = profile.get("cefr_level")
+    if current not in db.CEFR_ORDER:
+        current = "A1"
+    idx = max(0, db.CEFR_ORDER.index(current))
+    target = "A1" if current == "A1" else db.CEFR_ORDER[min(idx + 1, len(db.CEFR_ORDER) - 1)]
+    return current, target
+
+
 # ---------------------------------------------------------------- 端点
+
+@router.get("/api/listen/recommend")
+async def listen_recommend(exclude_ids: str | None = None, limit: str | None = None):
+    """听力推荐卡：素材池与阅读同源（input_texts），按画像 CEFR + 覆盖率挑「刚刚好」一篇。"""
+    _parse_limit(limit)  # 仅参数校验，前端固定 limit=1
+    excluded = {s.strip() for s in (exclude_ids or "").split(",") if s.strip()}
+    current, target = _current_and_target()
+
+    candidates = [t for t in db.get_all_input_texts() if t["id"] not in excluded]
+    if not candidates:
+        return ok({"text": None, "target_level": target, "reason": "no_candidate"})
+
+    mastered = db.get_mastered_words()
+    scored = []
+    for text in candidates:
+        words = db.get_input_words(text["id"])
+        coverage = None
+        if words:
+            known = sum(1 for w in words if w.get("word") in mastered)
+            coverage = known / len(words)
+        score = _level_score(text["cefr_level"], current, target) + _coverage_score(coverage)
+        scored.append((score, text, coverage))
+
+    has_coverage = any(c is not None for _, _, c in scored)
+    pool = [x for x in scored if x[2] is not None] if has_coverage else scored
+    pool.sort(key=lambda x: (-x[0], x[1]["sort_order"], x[1]["id"]))
+    chosen = pool[0][1]
+    # 最小出参：前端 listenOpen 会重拉详情，不下发正文与音频标志
+    text = {
+        "id": chosen["id"], "title": chosen["title"], "topic": chosen["topic"],
+        "cefr_level": chosen["cefr_level"], "format": chosen["format"],
+    }
+    reason = "level_and_coverage" if has_coverage else "level_only_fallback"
+    return ok({"text": text, "target_level": target, "reason": reason})
+
 
 @router.get("/api/listen/levels")
 async def listen_levels():

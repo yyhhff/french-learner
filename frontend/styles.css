@@ -297,6 +297,23 @@
   .read-audio-btn.speaking{color:var(--blue);background:var(--blue-soft);animation:spkPulse .8s ease-in-out infinite}
   .rec-btn{background:var(--teal-soft);border-color:#BFE6D6;color:#0F6E56}
   .rec-btn:hover{background:#D3EEE2}
+  /* ===== 为你推荐：对话/听力/阅读页顶部卡（各页独立，DOM 见 index.html .rec-hero） ===== */
+  .rec-hero{flex:0 0 auto;margin-bottom:14px}
+  .rec-hero-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;
+    border:1px solid #F3C9B4;background:linear-gradient(100deg,var(--brand-soft),var(--surface) 62%);
+    box-shadow:var(--shadow)}
+  .rec-hero-ico{width:46px;height:46px;flex:none;border-radius:13px;display:flex;align-items:center;
+    justify-content:center;font-size:23px}
+  .rec-hero-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .rec-hero-kicker{font-size:11px;font-weight:700;color:var(--brand);letter-spacing:.3px}
+  .rec-hero-copy b{font-size:15px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rec-hero-sub{font-size:12.5px;color:var(--muted);line-height:1.5}
+  .rec-hero-btn{margin-left:auto;flex:none;border:none;border-radius:12px;background:var(--brand);
+    color:#fff;font-size:13px;font-weight:700;font-family:inherit;padding:0 18px;min-height:44px;
+    cursor:pointer;box-shadow:0 5px 14px rgba(232,121,74,.24);transition:.15s}
+  .rec-hero-btn:hover{background:#D9693C}
+  .rec-hero-muted{background:var(--bg);border-color:var(--line);box-shadow:none}
+  .rec-hero-muted .rec-hero-kicker{color:var(--muted)}
   .read-body{padding:22px 20px;flex:1;min-height:0;overflow-y:auto;
     background:linear-gradient(180deg,#FDFDFB,#FBFBF8)}
   .read-placeholder{color:var(--muted);font-size:12.5px;text-align:center;padding:64px 16px;line-height:1.8}
@@ -1225,6 +1242,10 @@
   .chip,.lv-chip,.listen-chip,.listen-variant,.listen-speed,.listen-ctrl,.proncoach-chip,.fb-cat,
   .pron-rule-tab,.chat-reset,.ex-audio .spk,.mini-review{min-height:44px}
   .rec-btn,.read-audio-btn,.pron-shadow-btn,.pron-listen-btn,.speak-btn{min-height:44px}
+  .rec-hero-card{flex-wrap:wrap;padding:12px 13px;gap:9px}
+  .rec-hero-ico{width:40px;height:40px;font-size:20px}
+  .rec-hero-btn{width:100%;margin-left:0}
+  .rec-hero-copy b{white-space:normal}
   .listen-finish button{min-height:44px}
   .ex-record-btn{min-height:44px}
   .proncoach-rec-btn{min-height:46px}

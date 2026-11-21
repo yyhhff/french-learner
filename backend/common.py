@@ -94,7 +94,7 @@ ROADMAP_DEFS = [
     },
     {
         "version": "v4.0", "title": "说得出口", "theme": "口语四维测评",
-        "status": "planned", "date": None,
+        "status": "done", "date": "2026-11-21",
         "desc": "用你说过的每一句话，画一张口语体检报告。",
         "features": ["流利/准确/复杂/互动四维报告", "自适应定级", "定期重测提醒"],
     },

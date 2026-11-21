@@ -1,0 +1,16 @@
+{
+  "name": "呀呀法语 YaYa French",
+  "short_name": "呀呀法语",
+  "description": "像婴儿一样，自然地学会法语——对话陪练、分级阅读、听力磨耳、发音教练",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F6F2",
+  "theme_color": "#E8794A",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>呀呀法语 YaYa French — 像婴儿一样，自然地学会法语</title>
 <link rel="stylesheet" href="styles.css?v=37">
+<!-- TASK-0090 v4.1 轮3 PWA：清单 + 主题色（取 styles.css --brand/--bg） -->
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#E8794A">
 </head>
 <body>
 <div class="wrap">
@@ -341,5 +344,18 @@
 <div id="toast" class="toast"></div>
 
 <script type="module" src="js/main.js"></script>
+<!-- TASK-0090 v4.1 轮3 PWA：SW 注册——secure context（https/localhost）才生效；
+     局域网 http 下 navigator.serviceWorker 不存在 → 静默降级，行为与 v4.0 一致 -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js')
+      .then(function (r) { console.info('PWA: SW 已注册，scope=' + r.scope); })
+      .catch(function (e) { console.info('PWA: SW 注册失败，离线能力降级', e); });
+  });
+} else {
+  console.info('PWA: 非安全上下文（局域网 http），离线能力在非安全上下文不可用，已静默降级');
+}
+</script>
 </body>
 </html>

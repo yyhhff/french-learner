@@ -55,7 +55,7 @@ Wave 4                D: v4.1 移动与部署（全局改前端，必须独占�
 | A | v3.0 每日路径 + 游戏化内核 | 2 | v2.2+v2.3 已合并 | 已合并点亮（含真猫贴纸形象迭代 31714fb；TASK-0079 已归档） | 本会话（worktree v3.0-daily，已清理） | TASK-0079 | feature/v3.0-daily → main（merge dfd1832） |
 | B | v3.1 听力强化 | 2 | v2.3 已合并 | 已合并点亮（TASK-0071 已归档：真机验收通过 2026-11-21；合并 c17f8e9 解 4 处冲突，集成冒烟 51 路由 0×5xx，变体音频 1072/1072 满就绪） | 本会话（worktree，已清理） | TASK-0071 | feature/v3.1-listen → main（merge c17f8e9） |
 | B | v3.3 语法微卡 | 2 | v2.3 已合并 | 已合并点亮（TASK-0078 已归档：用户真机验收确认 2026-11-21；先分支对齐 main（5d734dd 解 4 处冲突，186 单测绿）→ 主工作区合并干净落地，三车道 53 路由冒烟 0×5xx） | 本会话（worktree，已清理） | TASK-0078 | feature/v3.3-grammar → main（对齐 merge 5d734dd，分支已删） |
-| A | v4.0 口语四维测评 + 自适应定级 | 3 | v3.0 已合并 | 已合并 main（e9bc814 对齐 merge 解 2 处冲突 + 集成合并；452 回归绿 + 装配冒烟 56 端点，speaking/grammar 共存），**待用户真机验收**（8 项清单见 tool_box 夜报 2026-11-20）；P1 缺陷：pron_coach 词级时间戳不落库致流利度降级 | 夜班会话（TASK-0080） | TASK-0080 | feature/v4.0-speaking → main（已合并，验收通过后点亮 ROADMAP_DEFS） |
+| A | v4.0 口语四维测评 + 自适应定级 | 3 | v3.0 已合并 | 已合并点亮（用户真机验收通过 2026-11-21：8 项清单全过 + D1/D2 修复复测 + P1 流利度落库接线点亮；ROADMAP_DEFS done；worktree 已清理） | 夜班会话（TASK-0080/0086） | TASK-0080/0087 | feature/v4.0-speaking → main（merge e9bc814，分支已删） |
 | D | v4.1 移动与部署形态 | 4 | 全部已合并 | 未认领 | | | |
 
 ## 4. 多会话协作规范（红线）

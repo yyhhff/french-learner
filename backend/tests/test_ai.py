@@ -24,6 +24,7 @@
 import json
 import socket
 import sys
+import threading
 import unittest
 import urllib.error
 from unittest import mock
@@ -427,6 +428,55 @@ class TestRecastMainPath(AiTestBase):
         self.assertEqual(set(d), {"ai_text", "recast_of", "explanation", "new_words"},
                          "契约 §3.8：to_dict 仅 v1 四字段，前端无感")
         self.assertNotIn("llm_new_words", d)
+
+
+class TestReplyCursorConcurrency(AiTestBase):
+    """TASK-0098：_reply_cursor 读-改-写加 _CURSOR_LOCK 后的并发回归。
+
+    无 key（零网络，GLM 即 mock 掉）→ recast 走本地话术池；20 线程真并发、
+    Barrier 对齐后各调 1 次 recast，断言：① 零异常零死锁（游标不越界、话术
+    池发放不出界）；② 游标恰好前进 20（读-改-写全程持锁，无丢失更新）；
+    ③ 回复多重集合与「自游标起点连续轮转 20 步」完全一致——加锁后轮转
+    序列与单线程逐字一致，无跳号、无重发。
+    """
+
+    def test_concurrent_recast_rotation_legal(self):
+        pool = list(ai.seed_data.get_scene_seed("cafe")["reply_pool"])
+        pool_len = len(pool)
+        before = ai._reply_cursor.get("cafe", 0)
+        workers = 20
+        barrier = threading.Barrier(workers)
+        results: list = []
+        errors: list = []
+
+        def worker():
+            try:
+                barrier.wait(timeout=5)
+                results.append(ai.recast("cafe", "Bonjour Madame.", []))
+            except Exception as exc:  # noqa: BLE001 - 并发下任何异常都记为失败
+                errors.append(exc)
+
+        threads = [threading.Thread(target=worker) for _ in range(workers)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=10)
+        for t in threads:
+            self.assertFalse(t.is_alive(), "线程须在 10s 内完成（锁不得引入死锁）")
+        self.assertEqual(errors, [], "并发 recast 零异常（加锁保证游标不越界）")
+        self.assertEqual(len(results), workers, "20 线程各完成 1 次 recast")
+
+        expected = [pool[(before + k) % pool_len] for k in range(workers)]
+        self.assertEqual(
+            sorted(r.ai_text for r in results),
+            sorted(expected),
+            "加锁后轮转序列与单线程逐字一致：恰好自游标起点连续轮转 20 步发放",
+        )
+        self.assertEqual(
+            ai._reply_cursor.get("cafe", 0),
+            before + workers,
+            "游标恰好前进 20：无丢失更新（读-改-写全程持 _CURSOR_LOCK）",
+        )
 
 
 class TestParseLlmContent(unittest.TestCase):

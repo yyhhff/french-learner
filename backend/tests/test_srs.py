@@ -10,6 +10,8 @@
 - next_due：ISO8601 UTC+Z 格式、now+interval 偏移
 - 契约固化：schedule 为纯函数不改入参 state；缺 state key / rating 越界的当前行为
   （产品不做入参兜底，docstring 声明由 API 层校验——测试固化现状，若后续加兜底需连同用例一起评审）。
+- TASK-0097：rating 范围校验定稿在 API 层且已在位（routers/cards.py 40001），
+  端点用例见 tests/test_cards.py；纯函数越界行为保持现状不改（接口隔离，便于换 FSRS）。
 """
 import re
 import sys
@@ -174,7 +176,8 @@ class TestContract(unittest.TestCase):
             srs.schedule(4, {"repetitions": 0})
 
     def test_rating0_treated_as_forget(self):
-        # rating 范围校验在 API 层；0 进入忘记分支且 EF 大幅衰减（固化当前行为）。
+        # rating 范围校验在 API 层（TASK-0097 定稿，端点用例见 tests/test_cards.py）；
+        # 纯函数 0 进入忘记分支且 EF 大幅衰减（固化当前行为）。
         new_state, _, interval = srs.schedule(0, state())
         self.assertEqual(new_state["repetitions"], 0)
         self.assertEqual(interval, 1)

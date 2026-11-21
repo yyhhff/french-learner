@@ -461,7 +461,10 @@ def translate_to_zh(texts: list) -> list[Optional[str]]:
     cursor = 0
     for t in texts:
         if isinstance(t, str) and t.strip():
-            out.append(parsed[cursor] if cursor < len(parsed) else None)
+            # _parse_translation_content 保证 len(parsed) == len(items)（长度不足抛
+            # ValueError 整体降级为全 None），cursor 不会越界——TASK-0076 证实，
+            # TASK-0097 删除 `cursor < len(parsed)` 不可达防御分支（无行为变化）。
+            out.append(parsed[cursor])
             cursor += 1
         else:
             out.append(None)

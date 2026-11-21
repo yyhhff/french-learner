@@ -503,6 +503,22 @@ class TestTranslateToZh(AiTestBase):
                          "translations 按非空白项顺序对位，空白项补 None")
         self.assertEqual(self.urlopen.call_count, 1)
 
+    def test_cursor_mapping_unchanged_after_dead_branch_removal(self):
+        """TASK-0097 卫生清理：cursor < len(parsed) 不可达防御分支删除后行为不变。
+
+        _parse_translation_content 保证 len(parsed)==len(items)（长度不足抛
+        ValueError 整体降级为全 None），本用例固化混合空白/多段输入的
+        对位映射（跳空白、按序补位）与清理前逐值一致。
+        """
+        self.set_key()
+        self.urlopen.side_effect = [
+            glm_ok('{"translations": ["你好", "谢谢", "再见"]}'),
+        ]
+        result = ai.translate_to_zh(["Bonjour", "", "Merci", "  ", "Salut"])
+        self.assertEqual(result, ["你好", None, "谢谢", None, "再见"],
+                         "非空白项按序取 parsed[cursor]，空白项原位补 None")
+        self.assertEqual(self.urlopen.call_count, 1)
+
     def test_short_answer_all_none(self):
         """translations 长度不足 → ValueError → 全 None，绝不抛给调用方。"""
         self.set_key()

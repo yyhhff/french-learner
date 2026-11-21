@@ -146,10 +146,18 @@ def level_from_counts(c_a1: int, c_a2: int, c_b1: int, c_b2: int, per_level: int
 
 
 def weak_skill(flags: list) -> str:
-    """§4.2：按 skill 正确率取最低；并列按 词汇 < 语法 < 理解。"""
+    """§4.2：按 skill 正确率取最低；并列按 词汇 < 语法 < 理解。
+
+    TASK-0097：scored=false（未作答）与 skill 无法归属（未知题号）的明细不计入
+    分母；cat_evaluate 轨迹无 scored 字段按已计分处理（get 默认 True），行为不变。
+    """
     acc = {skill: [0, 0] for skill in SKILL_ORDER}  # [答对数, 题数]
     for flag in flags:
-        pair = acc[flag["skill"]]
+        if not flag.get("scored", True):
+            continue  # 未计分（未作答）明细不进薄弱维度统计（对齐 exam scored=false 口径）
+        pair = acc.get(flag["skill"])
+        if pair is None:
+            continue  # 未知题号等无技能归属的明细跳过
         pair[1] += 1
         if flag["correct"]:
             pair[0] += 1
@@ -160,21 +168,59 @@ def weak_skill(flags: list) -> str:
 
 
 def grade(answers: list, questions: list) -> dict:
-    """§4.2 判分伪码：按 id 匹配（不信顺序），产出算分结果与逐题明细。"""
+    """§4.2 判分伪码：按 id 匹配（不信顺序），产出算分结果与逐题明细。
+
+    TASK-0097 纯函数级容错兜底（API 层入参校验保持不变，HTTP 行为无变化，纵深防御）：
+    - 未知 id：计为答错（correct=false，只可能拉低得分），correct_flags 该题标注
+      note="未知题号"（level/skill 无法归属，weak_skill 跳过）；
+    - 缺 answer_idx 键：按未作答计（scored=false，不计对错、不进 weak_skill 分母）；
+    - 同一 id 重复提交：取最后一次（后写覆盖），明细按去重后答案生成，rate 恒 ≤ 1。
+    """
     index = {q["id"]: q for q in questions}
     total = len(questions)
 
-    correct_flags = []
+    # TASK-0097 去重：同 id 后写覆盖（dict 保留首次出现位置、内容取最后一次）
+    submitted: dict = {}
     for answer in answers:
-        q = index[answer["id"]]
+        submitted[answer.get("id")] = answer
+
+    correct_flags = []
+    for answer_id, answer in submitted.items():
+        q = index.get(answer_id)
+        if q is None:  # 未知 id：计为答错并标注，不抛 KeyError
+            correct_flags.append(
+                {
+                    "id": answer_id,
+                    "level": None,
+                    "skill": None,
+                    "answer_idx": answer.get("answer_idx"),
+                    "correct": False,
+                    "scored": True,
+                    "note": "未知题号",
+                }
+            )
+            continue
+        if "answer_idx" not in answer:  # 缺 answer_idx：按未作答计（scored=false）
+            correct_flags.append(
+                {
+                    "id": answer_id,
+                    "level": q["level"],
+                    "skill": q["skill"],
+                    "answer_idx": None,
+                    "correct": False,
+                    "scored": False,
+                }
+            )
+            continue
         correct = answer["answer_idx"] == q["answer_idx"]
         correct_flags.append(
             {
-                "id": answer["id"],
+                "id": answer_id,
                 "level": q["level"],
                 "skill": q["skill"],
                 "answer_idx": answer["answer_idx"],
                 "correct": bool(correct),
+                "scored": True,
             }
         )
 

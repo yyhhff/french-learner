@@ -9,8 +9,10 @@
   对真实题库的结构断言固定为 60 题口径。
 - 加载降级类用例通过 mock.patch.object 替换 INPUT_FILE 与 _QUESTIONS_CACHE，
   合成 JSON 写入系统临时目录（tempfile 自动清理），不在仓库内落盘。
-- 判分容错类用例固化当前行为（grade 对未知 id / 缺 answer_idx 直接 KeyError，
-  入参校验在 API 层）；若后续产品加兜底，需连同用例一起评审。
+- 判分容错类用例已按 TASK-0097 兜底行为改写（未知 id 计错并标注"未知题号"、
+  缺 answer_idx 按未作答计 scored=false、重复 id 取最后一次，均不抛 KeyError）；
+  API 层入参校验（routers/assessment.py /submit 40001）保持不变，
+  纯函数兜底为纵深防御，HTTP 行为无变化。
 - TASK-0080 起判分门槛随每档题数自适应（ceil(n×2/3)，下限 4）：15 题/档 → 10，
   6 题/档 → 4（与 v1.2 历史口径逐值一致）。CAT 自适应定级另见 tests/test_adaptive.py。
 """
@@ -333,28 +335,113 @@ class TestGrade(unittest.TestCase):
                 self.assertEqual(result["score"], 0)
                 self.assertFalse(result["correct_flags"][0]["correct"])
 
-    def test_unknown_answer_id_raises_keyerror(self):
-        # 产品现状：未知 id 直接 KeyError（题库换版后前端提交陈旧 id 会 500，
-        # 依赖 API 层校验兜底）；此处固化当前行为。
+    def test_unknown_answer_id_counted_wrong_with_note(self):
+        # TASK-0097 行为变更（原固化 KeyError）：未知 id 计为答错并在明细标注
+        # "未知题号"，不抛异常；level/skill 无法归属（None），由 weak_skill 跳过。
         bank = make_bank(per_level=2)
-        with self.assertRaises(KeyError):
-            assessment.grade([{"id": "ghost", "answer_idx": 0}], bank)
+        result = assessment.grade([{"id": "ghost", "answer_idx": 0}], bank)
+        self.assertEqual(result["score"], 0)
+        self.assertEqual(len(result["correct_flags"]), 1)
+        f = result["correct_flags"][0]
+        self.assertEqual(f["id"], "ghost")
+        self.assertFalse(f["correct"])
+        self.assertEqual(f["note"], "未知题号")
+        self.assertIsNone(f["level"])
+        self.assertIsNone(f["skill"])
+        self.assertTrue(f["scored"])
 
-    def test_missing_answer_idx_raises_keyerror(self):
-        # 产品现状：缺 answer_idx 直接 KeyError（入参校验在 API 层）。
+    def test_unknown_id_mixed_with_known(self):
+        # TASK-0097：未知 id 计错不加分，不影响已知题判分；rate 分母仍为题库题数；
+        # weak_skill 只统计可归属技能的计分明细（未知题被跳过）。
         bank = make_bank(per_level=2)
-        with self.assertRaises(KeyError):
-            assessment.grade([{"id": bank[0]["id"]}], bank)
+        answers = [
+            {"id": bank[0]["id"], "answer_idx": bank[0]["answer_idx"]},
+            {"id": "ghost", "answer_idx": 1},
+        ]
+        result = assessment.grade(answers, bank)
+        self.assertEqual(result["score"], 1)
+        self.assertEqual(result["rate"], round(1 / len(bank), 4))
+        self.assertEqual(len(result["correct_flags"]), 2)
+        self.assertEqual(result["weak_skill"], "词汇")  # 词汇 1/1，其余技能无计分明细
+
+    def test_missing_answer_idx_unanswered_scored_false(self):
+        # TASK-0097 行为变更（原固化 KeyError）：缺 answer_idx 键按未作答计——
+        # 不计对错（scored=false）、不进 weak_skill 分母，不抛异常。
+        bank = make_bank(per_level=2)
+        result = assessment.grade([{"id": bank[0]["id"]}], bank)
+        self.assertEqual(result["score"], 0)
+        self.assertEqual(len(result["correct_flags"]), 1)
+        f = result["correct_flags"][0]
+        self.assertEqual(f["id"], bank[0]["id"])
+        self.assertFalse(f["correct"])
+        self.assertFalse(f["scored"])
+        self.assertIsNone(f["answer_idx"])
+        self.assertEqual(result["weak_skill"], "词汇")  # 无计分明细时并列保底取首技能
+
+    def test_unanswered_not_in_weak_skill_denominator(self):
+        # TASK-0097：未作答（scored=false）不计入薄弱维度分母——语法 1 错 1 未答时
+        # 语法正确率 0%（分母只含计分题）；若未作答混入分母则 词汇 0/1 与语法并列
+        # 会按顺序取"词汇"，本用例即失败。
+        bank = [
+            make_question("ut_w1", "A1", skill="词汇", answer_idx=0),
+            make_question("ut_g1", "A1", skill="语法", answer_idx=1),
+        ]
+        grammar_q = bank[1]
+        answers = [
+            {"id": grammar_q["id"], "answer_idx": (grammar_q["answer_idx"] + 1) % 4},
+            {"id": bank[0]["id"]},  # 缺 answer_idx → 未作答（scored=false）
+        ]
+        result = assessment.grade(answers, bank)
+        self.assertEqual(result["weak_skill"], "语法")
+
+    def test_duplicate_id_last_write_wins(self):
+        # TASK-0097 新增兜底：同一 id 重复提交取最后一次（后写覆盖），
+        # 明细按去重后答案生成（每 id 恰一条），rate 恒 ≤ 1。
+        bank = make_bank(per_level=2)
+        q = bank[0]
+        wrong = {"id": q["id"], "answer_idx": (q["answer_idx"] + 1) % 4}
+        right = {"id": q["id"], "answer_idx": q["answer_idx"]}
+        result = assessment.grade([wrong, right], bank)
+        self.assertEqual(result["score"], 1)
+        self.assertEqual(len(result["correct_flags"]), 1)
+        f = result["correct_flags"][0]
+        self.assertTrue(f["correct"])
+        self.assertEqual(f["answer_idx"], q["answer_idx"])
+        self.assertEqual(result["rate"], round(1 / len(bank), 4))
+
+    def test_duplicate_id_last_write_wins_wrong_override(self):
+        # 后写覆盖方向：先对后错 → 取错（后写优先于先写，不保护更好成绩）。
+        bank = make_bank(per_level=2)
+        q = bank[0]
+        right = {"id": q["id"], "answer_idx": q["answer_idx"]}
+        wrong = {"id": q["id"], "answer_idx": (q["answer_idx"] + 1) % 4}
+        result = assessment.grade([right, wrong], bank)
+        self.assertEqual(result["score"], 0)
+        f = result["correct_flags"][0]
+        self.assertFalse(f["correct"])
+        self.assertEqual(f["answer_idx"], wrong["answer_idx"])
+
+    def test_duplicate_full_submission_rate_never_exceeds_one(self):
+        # 全题答对 + 全部再重复提交一遍 → 分数不翻倍、明细不翻倍，rate 恒 = 1。
+        bank = make_bank(per_level=2)
+        answers = [{"id": q["id"], "answer_idx": q["answer_idx"]} for q in bank]
+        answers += [{"id": q["id"], "answer_idx": q["answer_idx"]} for q in bank]
+        result = assessment.grade(answers, bank)
+        self.assertEqual(result["score"], len(bank))
+        self.assertEqual(result["rate"], 1.0)
+        self.assertEqual(len(result["correct_flags"]), len(bank))
 
     def test_flags_detail_fields(self):
         bank = make_bank(per_level=2)
         result = assessment.grade([self._correct(bank[0])], bank)
         self.assertEqual(len(result["correct_flags"]), 1)
         f = result["correct_flags"][0]
-        self.assertEqual(set(f), {"id", "level", "skill", "answer_idx", "correct"})
+        # TASK-0097：明细统一携带 scored 字段（未作答计 scored=false，见上方兜底用例）
+        self.assertEqual(set(f), {"id", "level", "skill", "answer_idx", "correct", "scored"})
         self.assertEqual(f["level"], bank[0]["level"])
         self.assertEqual(f["skill"], bank[0]["skill"])
         self.assertTrue(f["correct"])
+        self.assertTrue(f["scored"])
 
     def test_empty_answers_contract(self):
         bank = make_bank(per_level=2)

@@ -55,7 +55,10 @@ function switchSpeakingView(name){
   ['tabToday','tabChat','tabRead','tabListen','tabAssessment','tabExam',
    'tabGrowth','tabRoadmap','tabProncoach','tabSpeaking']
     .forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('on', on && id === 'tabSpeaking'); });
-  if (on) initSpeakReport(true);  // TASK-0080 验收修复 D1：体检报告反映当前状态，每次切进强制重拉（原 false 只在首进拉一次，之后永远渲染缓存）
+  if (on) {
+    const vv = document.getElementById('viewSpeaking'); if(vv) vv.scrollTop=0;
+    initSpeakReport(true);  // TASK-0080 验收修复 D1：体检报告反映当前状态，每次切进强制重拉（原 false 只在首进拉一次，之后永远渲染缓存）
+  }
 }
 
 // 反向兜底：growth.js/listen.js 的 switch 不认识本视图，从本页点其他 tab 时由这里先隐藏

@@ -62,7 +62,10 @@ function switchMicCheckView(name){
   // 先隐藏全部 11 视图再点亮自己：不依赖 switchView/switchPronCoachView 认识本视图
   MIC_VIEW_IDS.forEach(id => { const v = el(id); if (v) v.classList.toggle('hidden', id !== 'viewMicCheck'); });
   MIC_TAB_IDS.forEach(id => { const t = el(id); if (t) t.classList.toggle('on', on && id === 'tabMicCheck'); });
-  if (on) micCheckEnter(); else micLeave();
+  if (on) {
+    const vv = document.getElementById('viewMicCheck'); if(vv) vv.scrollTop=0;
+    micCheckEnter();
+  } else micLeave();
 }
 
 // 反向兜底：别的 switch 不认识本视图，桌面从本页点其他 .view-tab 时由这里先隐藏（TASK-0068 教训）。

@@ -26,6 +26,11 @@ function switchListenView(name) {
   ['tabChat', 'tabRead', 'tabAssessment', 'tabExam', 'tabGrowth', 'tabRoadmap', 'tabProncoach', 'tabListen']
     .forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('on', on && id === 'tabListen'); });
   if (on) {
+    // 复位详情态：底栏切走再切回时若停在 #listenDetail，统一回到听力首页（双态仅用 hidden 切换，DOM 未卸载）
+    const lh=document.getElementById('listenHome'), ld=document.getElementById('listenDetail');
+    if(lh) lh.classList.remove('hidden');
+    if(ld) ld.classList.add('hidden');
+    const lv=document.getElementById('viewListen'); if(lv) lv.scrollTop=0;
     initListen();
     // 为你推荐：任何入口切到听力页都拉顶部推荐卡（含移动底栏/内部深链）
     if (typeof window.refreshRec==='function') window.refreshRec('listen');
@@ -113,6 +118,7 @@ async function listenOpen(tid) {
   detail.playingSeq = null;
   document.getElementById('listenHome').classList.add('hidden');
   document.getElementById('listenDetail').classList.remove('hidden');
+  const vl=document.getElementById('viewListen'); if(vl) vl.scrollTop=0;
   document.getElementById('listenTitle').textContent = d.title;
   document.getElementById('listenMeta').textContent =
     `${d.cefr_level} · ${d.format === 'dialogue' ? '对话' : '独白'} · ${d.lines.length} 句 · ${d.topic || ''}`;
@@ -126,6 +132,7 @@ function listenBack() {
   document.getElementById('listenHome').classList.remove('hidden');
   home.loaded = false; // 返回时刷新就绪数
   initListen();
+  const vl=document.getElementById('viewListen'); if(vl) vl.scrollTop=0;
 }
 
 function renderVariantBtns() {

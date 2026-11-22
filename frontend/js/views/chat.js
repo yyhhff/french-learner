@@ -23,7 +23,7 @@ function renderScenes(){
   const el = document.getElementById('scenarios');
   document.getElementById('scnCount').textContent = state.scenes.length+' 个';
   el.innerHTML = state.scenes.map(s=>`
-    <div class="scn ${s.id===state.currentSceneId?'on':''}" onclick="selectScene('${esc(s.id)}')">
+    <div class="scn ${s.id===state.currentSceneId?'on':''}" onclick="selectScene('${esc(s.id)}',{focusChat:1})">
       <div class="ico" style="background:${esc(s.color)}">${esc(s.emoji)}</div>
       <div class="meta"><b>${esc(s.title)}</b><small>${esc(s.description)}</small></div>
     </div>`).join('');
@@ -219,6 +219,10 @@ async function selectScene(id, opts){
     }catch(e){ /* 离线/失败时仅显示开场 */ }
   }
   renderChat();
+  if(opts && opts.focusChat && window.matchMedia('(max-width:980px)').matches){
+    const c=document.querySelector('#viewChat .chat-card');
+    if(c && typeof c.scrollIntoView==='function') c.scrollIntoView({behavior:'smooth',block:'start'});
+  }
 }
 
 function detailFromFallback(id){

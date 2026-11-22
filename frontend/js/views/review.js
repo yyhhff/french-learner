@@ -27,6 +27,8 @@ async function openReview(){
             <p>都记得挺好的，随时想复习再来看看就好～</p>
             <button class="review-entry" onclick="closeReview()">好呀</button></div>`;
         overlay.classList.remove('hidden');
+        overlay.scrollTop=0;
+        const rc=document.getElementById('reviewContent'); if(rc) rc.scrollTop=0;
         return;
       }
     }catch(e){
@@ -39,6 +41,8 @@ async function openReview(){
   if(!reviewQueue.length){ notify('还没有生词卡可以复习'); return; }
   reviewIdx = 0;
   overlay.classList.remove('hidden');
+  overlay.scrollTop=0;
+  const rc=document.getElementById('reviewContent'); if(rc) rc.scrollTop=0;
   renderReviewCard();
   refreshGrammarBanner(); // TASK-0078：复习入口按 recast 错误画像温和推语法卡（异步、静默失败）
 }

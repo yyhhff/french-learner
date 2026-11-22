@@ -27,6 +27,8 @@ function switchPronCoachView(name){
     const t = el('tab'+v.charAt(0).toUpperCase()+v.slice(1));
     if(t) t.classList.toggle('on', v===view);
   });
+  const vv = el('view'+view.charAt(0).toUpperCase()+view.slice(1));
+  if(vv) vv.scrollTop = 0;
   if(view==='proncoach') initPronCoach();
 }
 

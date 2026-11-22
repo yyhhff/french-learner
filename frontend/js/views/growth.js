@@ -64,6 +64,13 @@ function switchView(name){
   if(view==='growth') renderGrowth();
   // 切到路线图：每次进入都拉最新（后端常量），点亮状态随维护即时反映
   if(view==='roadmap') renderRoadmap();
+  // 目标视图滚动复位（tv 已被 viewToday 占用，此处用 targetV）
+  const targetV = document.getElementById('view'+view.charAt(0).toUpperCase()+view.slice(1));
+  if(targetV) targetV.scrollTop = 0;
+  // 阅读详情态复位：底栏/tab/深链再进阅读页一律回到分级浏览列表，保证顶部推荐卡可见。
+  // 深链（引导/A1路径）是先 switchView 再 openReadText，不受影响；推荐卡点击不经过 switchView。
+  const readV = document.getElementById('viewRead');
+  if(readV) readV.classList.remove('read-detail');
   // 为你推荐：任何入口切页都拉对应顶部推荐卡（含今日任务卡/引导/定级推荐等内部深链）
   if(typeof window.refreshRec==='function') window.refreshRec(view);
 }

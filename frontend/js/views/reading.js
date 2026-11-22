@@ -105,6 +105,16 @@ function showReadDetail(detail){
   renderReadLines(detail);
   renderReadWords(detail);
   renderReadTexts();
+  const vr = document.getElementById('viewRead');
+  if(vr){ vr.classList.add('read-detail'); vr.scrollTop = 0; }
+}
+
+// 移动端详情态返回分级浏览：仅移除状态类，分级栏 DOM 未卸载，chips/列表高亮/滚动位置天然保留
+function readBack(){
+  const vr=document.getElementById('viewRead');
+  if(!vr) return;
+  vr.classList.remove('read-detail');
+  vr.scrollTop=0;
 }
 
 // TASK-0052：阅读完成落库——幂等上报，成功且首次时温和提示
@@ -278,4 +288,4 @@ function setOffline(){
 
 /* ---------- 初始化 ---------- */
 
-export { applyCollectResult, collectAllWords, collectReadWord, gentleReadNote, loadReadLevels, markReadComplete, openReadText, postCollect, recommendNext, renderReadLevels, renderReadLines, renderReadTexts, renderReadWords, selectReadLevel, setOffline, showReadDetail };
+export { applyCollectResult, collectAllWords, collectReadWord, gentleReadNote, loadReadLevels, markReadComplete, openReadText, postCollect, readBack, recommendNext, renderReadLevels, renderReadLines, renderReadTexts, renderReadWords, selectReadLevel, setOffline, showReadDetail };

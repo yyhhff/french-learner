@@ -1026,6 +1026,14 @@
 .today-yaya-img-wrap:hover .today-yaya-img{transform:scale(1.05) rotate(-2deg)}
 .today-yaya-heart{position:absolute;top:-10px;right:2px;color:#F27FA5;font-size:16px;transform:rotate(14deg);text-shadow:0 1px 3px rgba(242,127,165,.4)}
 .today-yaya--oldfriend .today-yaya-img,.today-yaya--soulmate .today-yaya-img{max-width:132px}
+/* v3 今日 hero 移动端：猫咪+文字同行、火苗卡换行独占（修竖排回归）
+   txt 用 flex-basis 保底宽度，绕开 flex:1(basis:0) 在 118px 猫咪+124px streak 挤压下只剩几十 px 的问题 */
+@media(max-width:768px){
+  .today-hero{flex-wrap:wrap;gap:12px}
+  .today-hero-txt{flex:1 1 calc(100% - 130px)}
+  .today-streak{flex:1 1 100%;flex-direction:row;justify-content:center;gap:8px;min-width:0}
+  .today-streak span{max-width:none;text-align:left}
+}
   /* ============================================================
      TASK-0071 v3.1 听力磨耳（.listen- 前缀分段，不重排他人段落）
      ============================================================ */

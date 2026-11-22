@@ -266,6 +266,74 @@ def init_db() -> None:
         conn.close()
 
 
+# ---------------------------------------------------------------- 账号系统 DDL（幂等）
+# ARCHITECTURE_AUTH.md §4。SQLite 的 ADD COLUMN 不能加 NOT NULL/UNIQUE，故全部带默认值。
+
+_AUTH_DDL = """
+CREATE TABLE IF NOT EXISTS families (
+    family_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT NOT NULL,
+    invite_code TEXT NOT NULL UNIQUE,
+    created_by  INTEGER NOT NULL REFERENCES users(id) ON DELETE SET NULL,
+    created_at  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash   TEXT PRIMARY KEY,
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at   TEXT NOT NULL,
+    expires_at   TEXT NOT NULL,
+    last_seen_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_exp  ON sessions(expires_at);
+CREATE TABLE IF NOT EXISTS auth_tokens (
+    token_hash TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type       TEXT NOT NULL CHECK(type IN ('email_verify','password_reset')),
+    expires_at TEXT NOT NULL,
+    used_at    TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_authtokens_user ON auth_tokens(user_id, type);
+"""
+
+# (列名, 列定义) —— ADD COLUMN 前一律查 PRAGMA table_info，避免重复加列
+_AUTH_USER_COLUMNS = (
+    ("email", "TEXT"),
+    ("password_hash", "TEXT"),
+    ("email_verified", "INTEGER NOT NULL DEFAULT 0"),
+    ("family_id", "INTEGER REFERENCES families(family_id) ON DELETE SET NULL"),
+    ("role", "TEXT NOT NULL DEFAULT 'user'"),
+    ("must_change_password", "INTEGER NOT NULL DEFAULT 0"),
+    ("provider", "TEXT NOT NULL DEFAULT 'local'"),
+    ("openid", "TEXT"),
+    ("unionid", "TEXT"),
+    # 与 ensure_profile_initialized 共用；这里先建列，reset_user_progress 才不会因旧库缺列报错
+    ("profile_initialized", "INTEGER NOT NULL DEFAULT 0"),
+)
+
+_AUTH_USER_INDEXES = """
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider_openid ON users(provider, openid) WHERE openid IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_users_family ON users(family_id);
+"""
+
+
+def init_auth_schema() -> None:
+    """账号系统一次性幂等初始化；app.py 启动与 migrate_auth.py 都调它。"""
+    conn = get_conn()
+    try:
+        conn.executescript(_AUTH_DDL)
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+        for name, definition in _AUTH_USER_COLUMNS:
+            if name not in cols:
+                conn.execute(f"ALTER TABLE users ADD COLUMN {name} {definition}")
+        conn.executescript(_AUTH_USER_INDEXES)
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def is_empty() -> bool:
     conn = get_conn()
     try:
@@ -420,23 +488,25 @@ def add_dialogue_turn(
 # ---------------------------------------------------------------- 用户
 
 def ensure_profile_initialized(user_id: int = DEFAULT_USER_ID) -> None:
-    """TASK-0040 假值清零迁移（幂等）：users 补 profile_initialized 列；未初始化行清零演示假值。"""
+    """TASK-0040 假值清零迁移（幂等）：users 补 profile_initialized 列；逐个清零未初始化用户。
+
+    账号系统后新注册用户也需要翻转引导标志，故遍历全体未初始化行（签名保留兼容旧调用）。
+    """
     conn = get_conn()
     try:
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
         if "profile_initialized" not in cols:
             conn.execute("ALTER TABLE users ADD COLUMN profile_initialized INTEGER DEFAULT 0")
             conn.commit()
-        row = conn.execute(
-            "SELECT profile_initialized FROM users WHERE id = ?", (user_id,)
-        ).fetchone()
-        if row is None or row["profile_initialized"]:
-            return
-        conn.execute(
-            "UPDATE users SET xp = 0, streak_days = 0, last_active_date = NULL, "
-            "profile_initialized = 1 WHERE id = ?",
-            (user_id,),
-        )
+        rows = conn.execute(
+            "SELECT id FROM users WHERE profile_initialized IS NULL OR profile_initialized = 0"
+        ).fetchall()
+        for row in rows:
+            conn.execute(
+                "UPDATE users SET xp = 0, streak_days = 0, last_active_date = NULL, "
+                "profile_initialized = 1 WHERE id = ?",
+                (row["id"],),
+            )
         conn.commit()
     finally:
         conn.close()
@@ -718,17 +788,18 @@ def list_due_reviews(
 
 
 def get_review_state(card_id: int, user_id: int = DEFAULT_USER_ID):
-    """取该卡当前的 review_logs 状态；卡片不存在返回 None。"""
+    """取该卡当前的 review_logs 状态；卡片不存在或不属于该用户返回 None。"""
     conn = get_conn()
     try:
         card = conn.execute(
-            "SELECT 1 FROM word_cards WHERE id = ?", (card_id,)
+            "SELECT 1 FROM word_cards WHERE id = ? AND user_id = ?", (card_id, user_id)
         ).fetchone()
         if card is None:
             return None
         row = conn.execute(
-            "SELECT * FROM review_logs WHERE card_id = ? ORDER BY id DESC LIMIT 1",
-            (card_id,),
+            "SELECT * FROM review_logs WHERE card_id = ? AND user_id = ? "
+            "ORDER BY id DESC LIMIT 1",
+            (card_id, user_id),
         ).fetchone()
         if row is None:
             # 理论上建卡时必插；兜底防御，返回初始状态
@@ -755,13 +826,15 @@ def update_review(
     new_state: dict,
     next_due: str,
     user_id: int = DEFAULT_USER_ID,
-) -> None:
+) -> int:
+    """只更新本用户的复习记录；卡片不属于该用户时影响 0 行（返回 rowcount）。"""
     conn = get_conn()
     try:
-        conn.execute(
+        cur = conn.execute(
             "UPDATE review_logs SET repetitions = ?, ease_factor = ?, interval_days = ?, "
             "next_due = ?, last_reviewed_at = ?, total_reviews = total_reviews + 1 "
-            "WHERE card_id = ?",
+            "WHERE card_id = ? AND user_id = ? "
+            "AND EXISTS (SELECT 1 FROM word_cards WHERE id = ? AND user_id = ?)",
             (
                 new_state["repetitions"],
                 new_state["ease_factor"],
@@ -769,9 +842,13 @@ def update_review(
                 next_due,
                 now_iso(),
                 card_id,
+                user_id,
+                card_id,
+                user_id,
             ),
         )
         conn.commit()
+        return cur.rowcount
     finally:
         conn.close()
 
@@ -1626,5 +1703,269 @@ def upsert_progress(
             (user_id, rule_id),
         ).fetchone()
         return _row_to_progress_item(row)
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------- 账号系统：用户 / 家庭 CRUD
+# 只新增，不改上面任何业务函数的 user_id 逻辑（数据隔离由第三个角色完成）。
+
+def row_to_auth_user(row: sqlite3.Row) -> dict:
+    """账号出参：带认证字段，但绝不含 password_hash。"""
+    data = row_to_user(row)
+    data.update({
+        "email": row["email"],
+        "email_verified": bool(row["email_verified"]),
+        "family_id": row["family_id"],
+        "role": row["role"],
+        "must_change_password": bool(row["must_change_password"]),
+        "provider": row["provider"],
+    })
+    return data
+
+
+def list_users() -> list:
+    conn = get_conn()
+    try:
+        rows = conn.execute("SELECT * FROM users ORDER BY id ASC").fetchall()
+        return [row_to_auth_user(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def get_user_auth(user_id: int = DEFAULT_USER_ID) -> dict | None:
+    """按 uid 取账号视图（/api/auth/me、families/switch 用）。"""
+    conn = get_conn()
+    try:
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        return row_to_auth_user(row) if row else None
+    finally:
+        conn.close()
+
+
+def get_user_by_email(email: str) -> dict | None:
+    """内部用：返回整行（含 password_hash）；禁止把结果直接序列化给前端。"""
+    conn = get_conn()
+    try:
+        row = conn.execute(
+            "SELECT * FROM users WHERE email = ?", (email.strip().lower(),)
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def create_user(
+    email: str,
+    password_hash: str,
+    username: str | None = None,
+    cefr: str | None = None,
+    target: str | None = None,
+) -> int:
+    """新用户从 id=2 起；email 已 lower。重复邮箱抛 sqlite3.IntegrityError。"""
+    conn = get_conn()
+    try:
+        cur = conn.execute(
+            "INSERT INTO users "
+            "(username, cefr_level, target_level, xp, streak_days, created_at, "
+            " email, password_hash, email_verified, role, must_change_password, "
+            " provider, profile_initialized) "
+            "VALUES (?, ?, ?, 0, 0, ?, ?, ?, 0, 'user', 0, 'local', 1)",
+            (
+                (username or email.split("@")[0]).strip(),
+                cefr or "A2",
+                target or "B2",
+                now_iso(),
+                email.strip().lower(),
+                password_hash,
+            ),
+        )
+        conn.commit()
+        return int(cur.lastrowid)
+    finally:
+        conn.close()
+
+
+def rename_user(uid: int, name: str) -> None:
+    conn = get_conn()
+    try:
+        conn.execute("UPDATE users SET username = ? WHERE id = ?", (name, uid))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def set_user_password(uid: int, password_hash: str) -> None:
+    """改密/重置统一入口：写新哈希并清 must_change_password。
+
+    migrate_auth.py 用直 SQL 写入初始哈希并保留 must_change_password=1（不走这里）。
+    """
+    conn = get_conn()
+    try:
+        conn.execute(
+            "UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?",
+            (password_hash, uid),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def set_email_verified(uid: int) -> None:
+    conn = get_conn()
+    try:
+        conn.execute("UPDATE users SET email_verified = 1 WHERE id = ?", (uid,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def list_family_members(family_id: int | None) -> list:
+    if family_id is None:
+        return []
+    conn = get_conn()
+    try:
+        rows = conn.execute(
+            "SELECT * FROM users WHERE family_id = ? ORDER BY id ASC", (family_id,)
+        ).fetchall()
+        return [row_to_auth_user(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def create_family(uid: int, name: str, invite_code: str) -> int:
+    conn = get_conn()
+    try:
+        with conn:
+            cur = conn.execute(
+                "INSERT INTO families (name, invite_code, created_by, created_at) "
+                "VALUES (?, ?, ?, ?)",
+                (name, invite_code, uid, now_iso()),
+            )
+            family_id = int(cur.lastrowid)
+            conn.execute("UPDATE users SET family_id = ? WHERE id = ?", (family_id, uid))
+        return family_id
+    finally:
+        conn.close()
+
+
+def join_family(uid: int, invite_code: str) -> bool:
+    """邀请码有效则加入并返回 True；无效返回 False。"""
+    conn = get_conn()
+    try:
+        with conn:
+            row = conn.execute(
+                "SELECT family_id FROM families WHERE invite_code = ?", (invite_code,)
+            ).fetchone()
+            if row is None:
+                return False
+            conn.execute(
+                "UPDATE users SET family_id = ? WHERE id = ?", (row["family_id"], uid)
+            )
+        return True
+    finally:
+        conn.close()
+
+
+def leave_family(uid: int) -> bool:
+    conn = get_conn()
+    try:
+        with conn:
+            cur = conn.execute(
+                "UPDATE users SET family_id = NULL WHERE id = ? AND family_id IS NOT NULL",
+                (uid,),
+            )
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+def get_family(uid: int) -> dict | None:
+    """当前用户所在家庭组；未加入返回 None。"""
+    conn = get_conn()
+    try:
+        row = conn.execute(
+            "SELECT f.* FROM families f JOIN users u ON u.family_id = f.family_id "
+            "WHERE u.id = ?",
+            (uid,),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+# 全库无 FOREIGN KEY 声明，PRAGMA 形同虚设；以下级联全部手写，单事务。
+_DETAIL_TABLES = (
+    "dialogue_turns", "word_cards", "review_logs", "reading_logs",
+    "attempts", "pronunciation_progress", "skill_events", "skill_profile",
+    "achievements", "feedback", "xp_events", "grammar_error_log",
+    "listening_logs", "pron_score_logs", "speaking_reports",
+)
+
+
+def _clear_user_details(conn: sqlite3.Connection, uid: int, existing: set[str]) -> None:
+    """清 15 张明细表；模块自建表可能尚未建，跳过缺失表。"""
+    for table in _DETAIL_TABLES:
+        if table in existing:
+            conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (uid,))
+
+
+def delete_user_cascade(uid: int) -> bool:
+    """删除用户及其全部数据；拒绝 uid==1（ValueError）。
+
+    顺序：input_words.word_card_id 置 NULL → 15 明细表 → 家庭组 created_by 交接给
+    主账号 → sessions/auth_tokens → users。任一步失败整事务回滚。
+    """
+    if uid == DEFAULT_USER_ID:
+        raise ValueError("主账号（id=1）不可删除")
+    conn = get_conn()
+    try:
+        with conn:
+            existing = {
+                r["name"]
+                for r in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                ).fetchall()
+            }
+            if "word_cards" in existing and "input_words" in existing:
+                conn.execute(
+                    "UPDATE input_words SET word_card_id = NULL "
+                    "WHERE word_card_id IN (SELECT id FROM word_cards WHERE user_id = ?)",
+                    (uid,),
+                )
+            _clear_user_details(conn, uid, existing)
+            if "families" in existing:
+                conn.execute(
+                    "UPDATE families SET created_by = ? WHERE created_by = ?",
+                    (DEFAULT_USER_ID, uid),
+                )
+            if "sessions" in existing:
+                conn.execute("DELETE FROM sessions WHERE user_id = ?", (uid,))
+            if "auth_tokens" in existing:
+                conn.execute("DELETE FROM auth_tokens WHERE user_id = ?", (uid,))
+            cur = conn.execute("DELETE FROM users WHERE id = ?", (uid,))
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+def reset_user_progress(uid: int) -> bool:
+    """清 15 张明细表 + xp/streak/last_active/profile_initialized 归零；保留档案字段。"""
+    conn = get_conn()
+    try:
+        with conn:
+            existing = {
+                r["name"]
+                for r in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                ).fetchall()
+            }
+            _clear_user_details(conn, uid, existing)
+            cur = conn.execute(
+                "UPDATE users SET xp = 0, streak_days = 0, last_active_date = NULL, "
+                "profile_initialized = 0 WHERE id = ?",
+                (uid,),
+            )
+        return cur.rowcount > 0
     finally:
         conn.close()

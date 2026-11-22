@@ -129,6 +129,27 @@ async def json_body(request: Request) -> dict:
     return body
 
 
+def current_uid(request: Request) -> int:
+    """业务端点身份依赖：有会话 cookie 时严格走 deps.current_user_id。
+
+    无 cookie 时回落 db.DEFAULT_USER_ID，兼容既有 TestClient/直接协程调用与本地
+    单人用法（与「保留默认参数」同一兼容基石）。设 YAYA_REQUIRE_AUTH=1 后，
+    无会话一律 40103；公网部署应打开该开关。
+    """
+    import deps  # 延迟导入：deps 顶层依赖 common.ApiError，避免模块级循环
+
+    if not request.cookies.get(deps.SESSION_COOKIE) and not os.environ.get(
+        "YAYA_REQUIRE_AUTH", ""
+    ).strip():
+        return db.DEFAULT_USER_ID
+    return deps.current_user_id(request)
+
+
+def resolve_uid(uid) -> int:
+    """直接协程调用（单测/内部）未注入依赖时，把 Depends 占位回落为默认用户。"""
+    return uid if isinstance(uid, int) and not isinstance(uid, bool) else db.DEFAULT_USER_ID
+
+
 _TRIM_CHARS = string.punctuation + "«»„“”…¿¡·°\t\n\r "
 
 
@@ -160,10 +181,13 @@ def _parse_multipart(body: bytes, content_type: str) -> tuple[bytes, str, str]:
         )
     raise ApiError(40001, 400, "multipart 中没有找到音频文件字段")
 
-def _record_skill_events(events: list) -> None:
-    """TASK-0055：画像事件只写流水不更新画像（懒计算）；失败不阻塞主流程。"""
+def _record_skill_events(events: list, user_id: int | None = None) -> None:
+    """TASK-0055：画像事件只写流水不更新画像（懒计算）；失败不阻塞主流程。
+
+    user_id 缺省回落 DEFAULT_USER_ID 保护旧测试；所有业务端点必须显式传当前 uid。
+    """
     try:
-        db.record_skill_events(db.DEFAULT_USER_ID, events)
+        db.record_skill_events(user_id or db.DEFAULT_USER_ID, events)
     except Exception:  # noqa: BLE001 — 画像是增益功能，任何异常都不影响提交本身
         pass
 
@@ -206,6 +230,8 @@ __all__ = [
     "ApiError",
     "ok",
     "json_body",
+    "current_uid",
+    "resolve_uid",
     "normalize_user_text",
     "_parse_multipart",
     "_record_skill_events",

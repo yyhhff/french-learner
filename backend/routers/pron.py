@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse, Response
 
 import ai
@@ -47,9 +47,9 @@ async def pronunciation_rule_detail(rule_id: str):
 
 
 @router.get("/api/pronunciation/progress")
-async def pronunciation_progress_get():
+async def pronunciation_progress_get(uid: int = Depends(current_uid)):
     """当前用户掌握度：统计 + 明细；total_rules 动态取规则缓存长度，不硬编码。"""
-    data = db.get_progress(db.DEFAULT_USER_ID)
+    data = db.get_progress(uid)
     view = {
         "user_id": data["user_id"],
         "total_rules": len(pronunciation.load_rules()),
@@ -63,7 +63,7 @@ async def pronunciation_progress_get():
 
 
 @router.post("/api/pronunciation/progress")
-async def pronunciation_progress_update(request: Request):
+async def pronunciation_progress_update(request: Request, uid: int = Depends(current_uid)):
     """更新某规则掌握状态（幂等 upsert）；practice_count 一律忽略并服务端 +1（裁决④）。"""
     body = await json_body(request)
     rule_id = body.get("rule_id")
@@ -89,7 +89,7 @@ async def pronunciation_progress_update(request: Request):
             raise ApiError(40001, 400, "self_assessed 必须是 0/1 或 bool")
 
     item = db.upsert_progress(
-        db.DEFAULT_USER_ID, rule_id, stage=stage, self_assessed=self_assessed
+        uid, rule_id, stage=stage, self_assessed=self_assessed
     )
     return ok(item)
 

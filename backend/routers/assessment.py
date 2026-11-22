@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse, Response
 
 import ai
@@ -34,7 +34,7 @@ async def assessment_questions():
 
 
 @router.post("/api/assessment/submit")
-async def assessment_submit(request: Request):
+async def assessment_submit(request: Request, uid: int = Depends(current_uid)):
     """交卷判分：先校验 → 判分定级 → 幂等写回 → 返回 PlacementResult。"""
     questions = assessment.load_questions()
     if not questions:  # §6.1.3 先判题库，题库空返回 50001 而非答案数量错
@@ -74,7 +74,7 @@ async def assessment_submit(request: Request):
         result["level"], result["weak_skill"], result["score"], total, result["rate"]
     )
 
-    user_id = db.DEFAULT_USER_ID
+    user_id = uid
     if db.get_latest_attempt(user_id, "placement") is not None:
         persisted = False  # §6.4 已定级：不写库、不更新 cefr_level，仍返回本次算分
     else:
@@ -94,7 +94,7 @@ async def assessment_submit(request: Request):
         _record_skill_events([
             (dim, round(result["rate"] * 100, 1), "placement", f"attempt:{result['level']}")
             for dim in db.SKILL_DIMS
-        ])
+        ], uid)
 
     return ok({
         "score": result["score"],
@@ -112,7 +112,7 @@ async def assessment_submit(request: Request):
 # （include_router 已覆盖本模块全部路由，无需新增装配）。
 
 @router.post("/api/assessment/adaptive/step")
-async def assessment_adaptive_step(request: Request):
+async def assessment_adaptive_step(request: Request, uid: int = Depends(current_uid)):
     """CAT 自适应定级步进：answers 为空 = 开始；随答案逐步出题；轨迹完整则返回定档结果。
 
     - 请求体 {"answers": [{"id", "answer_idx"}, ...]}；作答顺序必须与服务端出题一致。
@@ -163,7 +163,7 @@ async def assessment_adaptive_step(request: Request):
     interpretation = assessment.interpretation_zh(
         level, state["weak_skill"], state["correct"], state["asked"], state["rate"]
     )
-    user_id = db.DEFAULT_USER_ID
+    user_id = uid
     last = db.get_latest_attempt(user_id, "placement")
     last_taken_at = last["created_at"] if last else None
     if last is not None:
@@ -186,7 +186,7 @@ async def assessment_adaptive_step(request: Request):
         _record_skill_events([
             (dim, round(state["rate"] * 100, 1), "placement", f"attempt:{level}")
             for dim in db.SKILL_DIMS
-        ])
+        ], uid)
 
     return ok({
         "finished": True,

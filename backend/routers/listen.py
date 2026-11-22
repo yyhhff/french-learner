@@ -24,11 +24,14 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Depends
 from fastapi.responses import Response
 
 import db
-from common import ASR_SERVICE_URL, ApiError, _record_skill_events, json_body, logger, ok
+from common import (
+    ASR_SERVICE_URL, ApiError, _record_skill_events, current_uid,
+    json_body, logger, ok, resolve_uid,
+)
 
 router = APIRouter()
 
@@ -194,9 +197,9 @@ def _coverage_score(coverage) -> int:
     return 0
 
 
-def _current_and_target() -> tuple[str, str]:
+def _current_and_target(user_id: int = db.DEFAULT_USER_ID) -> tuple[str, str]:
     """画像等级 → (current, target)；A1 零基础原地留 A1，不跳级。"""
-    profile = db.get_profile() or {}
+    profile = db.get_profile(user_id) or {}
     current = profile.get("cefr_level")
     if current not in db.CEFR_ORDER:
         current = "A1"
@@ -208,17 +211,22 @@ def _current_and_target() -> tuple[str, str]:
 # ---------------------------------------------------------------- 端点
 
 @router.get("/api/listen/recommend")
-async def listen_recommend(exclude_ids: str | None = None, limit: str | None = None):
+async def listen_recommend(
+    exclude_ids: str | None = None,
+    limit: str | None = None,
+    uid: int = Depends(current_uid),
+):
     """听力推荐卡：素材池与阅读同源（input_texts），按画像 CEFR + 覆盖率挑「刚刚好」一篇。"""
+    uid = resolve_uid(uid)
     _parse_limit(limit)  # 仅参数校验，前端固定 limit=1
     excluded = {s.strip() for s in (exclude_ids or "").split(",") if s.strip()}
-    current, target = _current_and_target()
+    current, target = _current_and_target(uid)
 
     candidates = [t for t in db.get_all_input_texts() if t["id"] not in excluded]
     if not candidates:
         return ok({"text": None, "target_level": target, "reason": "no_candidate"})
 
-    mastered = db.get_mastered_words()
+    mastered = db.get_mastered_words(uid)
     scored = []
     for text in candidates:
         words = db.get_input_words(text["id"])
@@ -286,7 +294,7 @@ async def listen_texts(level: str = ""):
 
 
 @router.get("/api/listen/texts/{text_id}")
-async def listen_text_detail(text_id: str):
+async def listen_text_detail(text_id: str, uid: int = Depends(current_uid)):
     """篇详情：逐句挖空版词序列（答案词位以 null 下发，原句不下发）+ 中文提示。
 
     tokens 中挖空位为 null（其余词可见，供精听填空的上下文），
@@ -307,7 +315,7 @@ async def listen_text_detail(text_id: str):
         ).fetchall()
         attempted_seqs = [r["seq"] for r in conn.execute(
             "SELECT DISTINCT seq FROM listening_logs WHERE user_id = ? AND text_id = ?",
-            (db.DEFAULT_USER_ID, text_id),
+            (uid, text_id),
         ).fetchall()]
     finally:
         conn.close()
@@ -371,7 +379,7 @@ async def listen_line_audio(text_id: str, seq: int, variant: str = ""):
 
 
 @router.post("/api/listen/answer")
-async def listen_answer(request: Request):
+async def listen_answer(request: Request, uid: int = Depends(current_uid)):
     """精听单句提交：服务端复算挖空位并判分，落 listening_logs 后回显原句对照。"""
     body = await json_body(request)
     text_id = str(body.get("text_id") or "").strip()
@@ -410,7 +418,7 @@ async def listen_answer(request: Request):
             conn.execute(
                 "INSERT INTO listening_logs (user_id, text_id, seq, mode, typed, correct, created_at) "
                 "VALUES (?, ?, ?, 'dictation', ?, ?, ?)",
-                (db.DEFAULT_USER_ID, text_id, seq, "|".join(typed), correct, db.now_iso()),
+                (uid, text_id, seq, "|".join(typed), correct, db.now_iso()),
             )
             conn.commit()
         finally:
@@ -429,7 +437,7 @@ async def listen_answer(request: Request):
 
 
 @router.post("/api/listen/finish")
-async def listen_finish(request: Request):
+async def listen_finish(request: Request, uid: int = Depends(current_uid)):
     """精听整篇收口：按 listening_logs 汇总正确率，写一条 listening 画像事件。"""
     body = await json_body(request)
     text_id = str(body.get("text_id") or "").strip()
@@ -448,19 +456,19 @@ async def listen_finish(request: Request):
         attempted = conn.execute(
             "SELECT COUNT(DISTINCT seq) AS n FROM listening_logs "
             "WHERE user_id = ? AND text_id = ?",
-            (db.DEFAULT_USER_ID, text_id),
+            (uid, text_id),
         ).fetchone()["n"]
         correct_seqs = conn.execute(
             "SELECT COUNT(DISTINCT seq) AS n FROM listening_logs "
             "WHERE user_id = ? AND text_id = ? AND correct = 1",
-            (db.DEFAULT_USER_ID, text_id),
+            (uid, text_id),
         ).fetchone()["n"]
     finally:
         conn.close()
     if attempted == 0:
         raise ApiError(40002, 400, "本篇还没有精听记录")
     score = round(correct_seqs / lines_total * 100) if lines_total else 0
-    _record_skill_events([("listening", score, "input", text_id)])
+    _record_skill_events([("listening", score, "input", text_id)], uid)
     return ok({
         "title": t["title"], "cefr_level": t["cefr_level"],
         "lines_total": lines_total, "attempted": attempted,
@@ -469,27 +477,27 @@ async def listen_finish(request: Request):
 
 
 @router.get("/api/listen/profile")
-async def listen_profile():
+async def listen_profile(uid: int = Depends(current_uid)):
     """听力画像聚合：累计答题 / 正确率 / 练过篇数 / 近 7 天 / 画像维度快照。"""
     conn = db.get_conn()
     try:
         row = conn.execute(
             "SELECT COUNT(*) AS total, COALESCE(SUM(correct), 0) AS correct "
             "FROM listening_logs WHERE user_id = ?",
-            (db.DEFAULT_USER_ID,),
+            (uid,),
         ).fetchone()
         texts_practiced = conn.execute(
             "SELECT COUNT(DISTINCT text_id) AS n FROM listening_logs WHERE user_id = ?",
-            (db.DEFAULT_USER_ID,),
+            (uid,),
         ).fetchone()["n"]
         week = conn.execute(
             "SELECT COUNT(*) AS n FROM listening_logs WHERE user_id = ? AND created_at >= ?",
-            (db.DEFAULT_USER_ID, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 7 * 86400))),
+            (uid, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 7 * 86400))),
         ).fetchone()["n"]
         skill = conn.execute(
             "SELECT score, trend, level_estimate, updated_at FROM skill_profile "
             "WHERE user_id = ? AND skill = 'listening'",
-            (db.DEFAULT_USER_ID,),
+            (uid,),
         ).fetchone()
     finally:
         conn.close()

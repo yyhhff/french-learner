@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse, Response
 
 import ai
@@ -82,7 +82,9 @@ async def input_text_detail(text_id: str):
 
 
 @router.post("/api/input/texts/{text_id}/collect")
-async def input_text_collect(text_id: str, request: Request):
+async def input_text_collect(
+    text_id: str, request: Request, uid: int = Depends(current_uid)
+):
     body = await _optional_json_body(request)
     words = body.get("words")
     if words is not None:
@@ -96,20 +98,20 @@ async def input_text_collect(text_id: str, request: Request):
             if word:
                 cleaned.append(word)
         words = cleaned  # 空数组 → db 层按“收全部”处理
-    result = db.collect_input_words(text_id, words=words)
+    result = db.collect_input_words(text_id, words=words, user_id=uid)
     if result is None:
         raise ApiError(40401, 404, f"语料不存在：{text_id}")
     return ok(result)
 
 
 @router.post("/api/input/texts/{text_id}/complete")
-async def input_text_complete(text_id: str):
+async def input_text_complete(text_id: str, uid: int = Depends(current_uid)):
     """TASK-0052：阅读完成落库（幂等）。滚动到文末时由前端调用，一篇只记一次。"""
     detail = db.get_input_text_detail(text_id)
     if detail is None:
         raise ApiError(40401, 404, f"语料不存在：{text_id}")
     first_time = db.mark_text_read(
-        user_id=db.DEFAULT_USER_ID,
+        user_id=uid,
         text_id=text_id,
         cefr_level=detail.get("cefr_level"),
         title=detail.get("title"),
@@ -122,12 +124,12 @@ async def input_text_complete(text_id: str):
         _record_skill_events([
             ("reading", rscore, "input", text_id),
             ("vocabulary", max(40, rscore - 8), "input", text_id),
-        ])
+        ], uid)
         # TASK-0070 v3.0：首读 +15xp（幂等 reading_logs 已保证只触发一次）
-        gamify.award("read", 15, detail=text_id)
+        gamify.award("read", 15, detail=text_id, user_id=uid)
     return ok({
         "first_time": first_time,
-        "read_count": db.count_read_texts(db.DEFAULT_USER_ID),
+        "read_count": db.count_read_texts(uid),
     })
 
 
@@ -164,6 +166,7 @@ def _coverage_score(coverage) -> int:
 async def input_recommend(
     exclude_ids: str | None = None,
     limit: str | None = None,
+    uid: int = Depends(current_uid),
 ):
     # §6 limit 仅作参数校验（1~10）；data.text 是单个 InputTextDetail，取排序第一篇。
     _parse_int_param(limit, "limit", 1, 1, 10)
@@ -171,7 +174,7 @@ async def input_recommend(
     if exclude_ids and exclude_ids.strip():
         excluded = {s.strip() for s in exclude_ids.split(",") if s.strip()}
 
-    profile = db.get_profile() or {}
+    profile = db.get_profile(uid) or {}
     current = profile.get("cefr_level")
     if current not in db.CEFR_ORDER:
         current = "A1"
@@ -183,7 +186,7 @@ async def input_recommend(
     if not candidates:
         return ok({"text": None, "target_level": target, "reason": "no_candidate"})
 
-    mastered = db.get_mastered_words()
+    mastered = db.get_mastered_words(uid)
     scored = []
     for text in candidates:
         words = db.get_input_words(text["id"])

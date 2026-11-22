@@ -1,5 +1,6 @@
 import { apiRequest } from '../api.js';
 import { esc, notify, state } from '../store.js';
+import { currentUid, uidKey } from '../auth.js';
 import { speak, unlockAudio } from './audio.js';
 import { renderVocab } from './chat.js';
 import { pronShadowReset, pronShadowSection } from './shadow.js';
@@ -184,14 +185,14 @@ function maybeShowPronTip(){
   const tip = document.getElementById('pronFirstTip');
   if(!tip || !state.pron.available) return;
   let shown = false;
-  try{ shown = localStorage.getItem(PRON_TIP_KEY)==='1'; }catch(e){}
+  try{ shown = localStorage.getItem(uidKey(PRON_TIP_KEY, currentUid()))==='1'; }catch(e){}
   if(!shown) tip.classList.remove('hidden');
 }
 
 function dismissPronTip(){
   const tip = document.getElementById('pronFirstTip');
   if(tip) tip.classList.add('hidden');
-  try{ localStorage.setItem(PRON_TIP_KEY,'1'); }catch(e){}
+  try{ localStorage.setItem(uidKey(PRON_TIP_KEY, currentUid()),'1'); }catch(e){}
 }
 
 /* ---------- 掌握微标 ---------- */

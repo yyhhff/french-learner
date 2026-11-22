@@ -9,6 +9,7 @@
    localStorage 仅存"是否已完成路径"的 UI 标志，不写学习进度。
    ============================================================ */
 import { esc, notify } from '../store.js';
+import { currentUid, uidKey } from '../auth.js';
 import { switchView } from './growth.js';
 import { openPronBook } from './pron.js';
 import { selectReadLevel, openReadText } from './reading.js';
@@ -16,7 +17,7 @@ import { selectReadLevel, openReadText } from './reading.js';
 const A1_PATH_KEY = 'yaya_a1_path_done';
 
 function a1PathDone(){
-  try{ return localStorage.getItem(A1_PATH_KEY)==='1'; }catch(e){ return false; }
+  try{ return localStorage.getItem(uidKey(A1_PATH_KEY, currentUid()))==='1'; }catch(e){ return false; }
 }
 
 const STEPS = [
@@ -76,7 +77,7 @@ function a1PathGo(step){
 
 function a1PathFinish(){
   closeA1Path();
-  try{ localStorage.setItem(A1_PATH_KEY,'1'); }catch(e){}
+  try{ localStorage.setItem(uidKey(A1_PATH_KEY, currentUid()),'1'); }catch(e){}
   notify('太棒啦，你已经说出第一句法语了 🌱');
 }
 

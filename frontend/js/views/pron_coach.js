@@ -2,6 +2,7 @@
 // 独立链路，复用 audio.js 的 checkAsr/pickMimeType/speak，绝不进聊天流。
 import { apiRequest } from '../api.js';
 import { esc, notify, state } from '../store.js';
+import { getCsrf } from '../auth.js';
 import { checkAsr, pickMimeType, speak } from './audio.js';
 
 const pcState = {
@@ -179,7 +180,10 @@ async function evaluatePronCoach(blob, sentence){
     fd.append('file', blob, 'proncoach'+ext);
     fd.append('target_text', sentence.fr);
     fd.append('sentence_id', sentence.id);
-    const resp = await fetch('/api/pron-coach/evaluate', {method:'POST', body:fd});
+    const resp = await fetch('/api/pron-coach/evaluate', {
+      method:'POST', body:fd, credentials:'include',
+      headers:{'X-CSRF-Token':getCsrf()}
+    });
     data = await resp.json();
   }catch(e){ data = null; }
 

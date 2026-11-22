@@ -1,10 +1,11 @@
 import { esc, state } from '../store.js';
+import { currentUid, uidKey } from '../auth.js';
 import { speak } from './audio.js';
 import { switchView } from './growth.js';
 import { openReadText } from './reading.js';
 
 function onboardingSeen(){
-  try{ return localStorage.getItem(ONBOARDING_KEY)==='1'; }catch(e){ return false; }
+  try{ return localStorage.getItem(uidKey(ONBOARDING_KEY, currentUid()))==='1'; }catch(e){ return false; }
 }
 
 /* ============================================================
@@ -15,7 +16,7 @@ function onboardingSeen(){
 const ONBOARDING_KEY = 'yaya_onboarding_seen';
 
 function maybeShowOnboarding(){
-  try{ if(localStorage.getItem(ONBOARDING_KEY)==='1') return; }catch(e){}
+  try{ if(localStorage.getItem(uidKey(ONBOARDING_KEY, currentUid()))==='1') return; }catch(e){}
   showOnboardingStep(1);
 }
 
@@ -64,7 +65,7 @@ function closeOnboarding(){
   // 任何关闭路径（完成/跳过/点背景）都标记 seen：引导只出现一次，跳过也算看过
   const ov = document.getElementById('obOverlay');
   if(ov) ov.classList.add('hidden');
-  try{ localStorage.setItem(ONBOARDING_KEY,'1'); }catch(e){}
+  try{ localStorage.setItem(uidKey(ONBOARDING_KEY, currentUid()),'1'); }catch(e){}
 }
 
 // TASK-0054：手动重温引导（页脚入口）——直接从第 1 步重新走；关闭时会重新标记 seen，与自动弹出逻辑互不影响
@@ -75,7 +76,7 @@ function reopenOnboarding(){
 
 function goOnboardingTarget(view){
   // 去定级即视为走完引导；定级页随时可以切到其他入口
-  try{ localStorage.setItem(ONBOARDING_KEY,'1'); }catch(e){}
+  try{ localStorage.setItem(uidKey(ONBOARDING_KEY, currentUid()),'1'); }catch(e){}
   const ov = document.getElementById('obOverlay');
   if(ov) ov.classList.add('hidden');
   switchView(view);
@@ -94,7 +95,7 @@ function maybeShowRetention(){
   if(!rt || !rt.continue_last) return;
   // 当天已关闭过 → 不再弹（按 UTC 日期，与后端 now_iso 一致）
   const today = new Date().toISOString().slice(0,10);
-  try{ if(localStorage.getItem(RETENTION_KEY)===today) return; }catch(e){}
+  try{ if(localStorage.getItem(uidKey(RETENTION_KEY, currentUid()))===today) return; }catch(e){}
   const ov = document.getElementById('rtOverlay');
   const c = document.getElementById('rtContent');
   if(!ov || !c) return;
@@ -116,7 +117,7 @@ function closeRetention(){
   const ov = document.getElementById('rtOverlay');
   if(ov) ov.classList.add('hidden');
   const today = new Date().toISOString().slice(0,10);
-  try{ localStorage.setItem(RETENTION_KEY, today); }catch(e){}
+  try{ localStorage.setItem(uidKey(RETENTION_KEY, currentUid()), today); }catch(e){}
 }
 
 function retentionContinue(){

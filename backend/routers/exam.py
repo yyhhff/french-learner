@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse, Response
 
 import ai
@@ -42,8 +42,9 @@ async def exam_paper_detail(paper_id: str):
 
 
 @router.post("/api/exam/submit")
-async def exam_submit(request: Request):
+async def exam_submit(request: Request, uid: int = Depends(current_uid)):
     """交卷：校验 → 判分（GLM 失败仅降级该题）→ 每次写一条 attempts(kind='exam')。"""
+    uid = resolve_uid(uid)
     papers = exam.load_papers()
     if not papers:  # §5.1 先判缓存，试卷不可用返回 50001 而非答案数量错
         raise ApiError(50001, 500, "试卷暂不可用，无法判分")
@@ -110,7 +111,7 @@ async def exam_submit(request: Request):
         "items": result["items"],
     }
     # 允许重复交卷：每次都写一条新的 attempts(kind='exam')，无判重跳过
-    db.add_attempt(db.DEFAULT_USER_ID, "exam", result["total_score"], detail)
+    db.add_attempt(uid, "exam", result["total_score"], detail)
 
     # TASK-0055 考级信号（较强 α=0.60）：按试卷 section 聚合得分率映射维度（只算 scored 题）
     _EXAM_SECTION_DIMS = {
@@ -139,7 +140,7 @@ async def exam_submit(request: Request):
         pct = round(agg["s"] / agg["m"] * 100, 1)
         for dim in _EXAM_SECTION_DIMS[sec]:
             exam_events.append((dim, pct, "exam", paper_id))
-    _record_skill_events(exam_events)
+    _record_skill_events(exam_events, uid)
 
     return ok(result)
 

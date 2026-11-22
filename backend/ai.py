@@ -186,9 +186,11 @@ def recast_local(scene_id: str, user_text: str) -> ChatResult:
 
 # ---------------------------------------------------------------- §3.3 LLM 请求体
 
-def _build_llm_messages(scene_id: str, user_text: str, history: list) -> list:
+def _build_llm_messages(
+    scene_id: str, user_text: str, history: list, user_id: int = DEFAULT_USER_ID
+) -> list:
     scene = seed_data.get_scene_seed(scene_id) or {}
-    profile = db.get_profile() or {}
+    profile = db.get_profile(user_id) or {}
     context = {
         "scene": {
             "id": scene_id,
@@ -328,16 +330,19 @@ def _glm_post(messages: list, max_tokens: int = 512, temperature: float = 0.7) -
     raise RuntimeError("LLM 调用失败")  # 逻辑不可达，防御性兜底
 
 
-def recast_llm(scene_id: str, user_text: str, history: list) -> ChatResult:
+def recast_llm(
+    scene_id: str, user_text: str, history: list, user_id: int = DEFAULT_USER_ID
+) -> ChatResult:
     """调用智谱 OpenAI 兼容 /chat/completions；可重试异常仅 #2/#3/#4。"""
-    content = _glm_post(_build_llm_messages(scene_id, user_text, history))
+    content = _glm_post(_build_llm_messages(scene_id, user_text, history, user_id))
     return _parse_llm_content(content)
 
 
 # ---------------------------------------------------------------- §3.8 收词合并去重
 
 def _extract_new_words(
-    scene_id: str, ai_text: str, llm_new_words: list | None
+    scene_id: str, ai_text: str, llm_new_words: list | None,
+    user_id: int = DEFAULT_USER_ID,
 ) -> list:
     """来源 A（LLM 建议）+ 来源 B（本地场景词表）合并按 word 去重后建卡。"""
     lower = ai_text.lower()
@@ -409,7 +414,7 @@ def _extract_new_words(
         # create_card 内部按 (user_id, word) 查重；重复词/重复调用都天然幂等。
         created.append(
             db.create_card(
-                user_id=DEFAULT_USER_ID,
+                user_id=user_id,
                 word=c["word"],
                 meaning=c["meaning"],
                 pos=c["pos"],
@@ -628,14 +633,16 @@ def _validate_recast_relevance(result: ChatResult) -> None:
 
 # ---------------------------------------------------------------- 统一入口
 
-def recast(scene_id: str, user_text: str, history: list) -> ChatResult:
+def recast(
+    scene_id: str, user_text: str, history: list, user_id: int = DEFAULT_USER_ID
+) -> ChatResult:
     """契约唯一对外入口。无 key 或任何 LLM 失败都降级本地规则，不抛 500。"""
     history = history[-10:] if isinstance(history, list) else []
 
     llm_new_words: list = []
     if GLM_API_KEY:
         try:
-            result = recast_llm(scene_id, user_text, history)
+            result = recast_llm(scene_id, user_text, history, user_id)
             llm_new_words = result.llm_new_words
         except Exception as exc:  # 网络/超时/额度/格式/其他任意异常 → 降级（#1~#9）
             logger.warning("LLM 重述失败，回退本地规则：%s", exc)
@@ -651,5 +658,5 @@ def recast(scene_id: str, user_text: str, history: list) -> ChatResult:
     _validate_recast_relevance(result)  # 伪重述兜底：无词汇锚降级为普通回应（D2）
     _validate_explanation_order(result)  # 「正确形式在前」校验，颠倒自动交换（D1）
     result.llm_new_words = llm_new_words
-    result.new_words = _extract_new_words(scene_id, result.ai_text, llm_new_words)
+    result.new_words = _extract_new_words(scene_id, result.ai_text, llm_new_words, user_id)
     return result

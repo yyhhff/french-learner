@@ -30,11 +30,11 @@ import json
 import statistics
 from datetime import datetime, timezone
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 import db
 import pron_coach
-from common import logger, ok
+from common import current_uid, logger, ok
 
 router = APIRouter()
 
@@ -471,7 +471,7 @@ def _fetch(conn, sql: str, params: tuple) -> list[dict]:
 
 
 @router.get("/api/speaking/report")
-async def speaking_report():
+async def speaking_report(uid: int = Depends(current_uid)):
     """GET 口语四维体检报告：聚合既有数据 → 四维分 + CEFR 参考档，并落快照 speaking_reports。
 
     - 体检是纯数据聚合（零 GLM/网络调用）；任何数据块失败都按该维无数据诚实降级。
@@ -486,7 +486,6 @@ async def speaking_report():
     except Exception as exc:  # noqa: BLE001 — DB 断连时全维降级
         logger.warning("speaking 报告：DB 连接失败，全维降级：%s", exc)
 
-    uid = db.DEFAULT_USER_ID
     user_turns = _fetch(
         conn,
         "SELECT scene_id, fr, created_at FROM dialogue_turns "

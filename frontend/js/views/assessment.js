@@ -1,5 +1,6 @@
 import { apiRequest } from '../api.js';
 import { FALLBACK_PROFILE, esc, notify, state } from '../store.js';
+import { currentUid, uidKey } from '../auth.js';
 import { renderTop } from './chat.js';
 import { switchView } from './growth.js';
 import { recommendNext } from './reading.js';
@@ -35,8 +36,8 @@ function showAssessmentPane(which){
 function initAssessment(){
   let cached = null;
   try{
-    if(localStorage.getItem('placement_done')==='1'){
-      cached = JSON.parse(localStorage.getItem(ASSESS_RESULT_KEY)||'null');
+    if(localStorage.getItem(uidKey('placement_done', currentUid()))==='1'){
+      cached = JSON.parse(localStorage.getItem(uidKey(ASSESS_RESULT_KEY, currentUid()))||'null');
     }
   }catch(e){ cached = null; }
   if(cached && cached.level){
@@ -169,8 +170,8 @@ async function submitAssessment(){
   else state.profile = Object.assign({}, FALLBACK_PROFILE, {cefr_level:level});
   renderTop(); // 顶部等级即时刷新
   try{
-    localStorage.setItem('placement_done','1');
-    localStorage.setItem(ASSESS_RESULT_KEY, JSON.stringify(data));
+    localStorage.setItem(uidKey('placement_done', currentUid()),'1');
+    localStorage.setItem(uidKey(ASSESS_RESULT_KEY, currentUid()), JSON.stringify(data));
   }catch(e){}
   showAssessmentPane('result');
   renderAssessmentResult(data);

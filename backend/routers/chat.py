@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse, Response
 
 import ai
@@ -53,9 +53,9 @@ def _scene_level_score(level, current: str, target: str) -> int:
     return 0
 
 
-def _scene_current_and_target() -> tuple[str, str]:
+def _scene_current_and_target(user_id: int = db.DEFAULT_USER_ID) -> tuple[str, str]:
     """画像等级 → (current, target)；A1 留 A1，其余升一级。"""
-    profile = db.get_profile() or {}
+    profile = db.get_profile(user_id) or {}
     current = profile.get("cefr_level")
     if current not in db.CEFR_ORDER:
         current = "A1"
@@ -66,10 +66,13 @@ def _scene_current_and_target() -> tuple[str, str]:
 
 # 注意：必须声明在 /api/scenes/{scene_id} 之前，否则 "recommend" 会被动态段吞掉
 @router.get("/api/scenes/recommend")
-async def scene_recommend(exclude_id: str | None = None):
+async def scene_recommend(
+    exclude_id: str | None = None, uid: int = Depends(current_uid)
+):
     """对话推荐卡：按画像 CEFR 挑下一级场景直接开聊；无覆盖率概念，reason 如实写 level_based。"""
+    uid = resolve_uid(uid)
     excluded = (exclude_id or "").strip()
-    current, target = _scene_current_and_target()
+    current, target = _scene_current_and_target(uid)
 
     scenes = [s for s in db.list_scenes() if s["id"] != excluded]
     if not scenes:
@@ -96,16 +99,16 @@ async def scene_detail(scene_id: str):
     data["start_dialogue"] = db.get_start_dialogue(scene_id)
     return ok(data)
 
-def _record_skill_events(events: list) -> None:
+def _record_skill_events(events: list, user_id: int | None = None) -> None:
     """TASK-0055：画像事件只写流水不更新画像（懒计算）；失败不阻塞主流程。"""
     try:
-        db.record_skill_events(db.DEFAULT_USER_ID, events)
+        db.record_skill_events(user_id or db.DEFAULT_USER_ID, events)
     except Exception:  # noqa: BLE001 — 画像是增益功能，任何异常都不影响提交本身
         pass
 
 
 @router.post("/api/chat")
-async def chat(request: Request):
+async def chat(request: Request, uid: int = Depends(current_uid)):
     body = await json_body(request)
 
     scene_id = body.get("scene_id")
@@ -132,9 +135,9 @@ async def chat(request: Request):
     history = history[-10:]
 
     # 重述（纠错永远不是错误；recast 内部已对 LLM 失败做降级）
-    result = ai.recast(scene_id, user_text, history)
+    result = ai.recast(scene_id, user_text, history, uid)
 
-    user_id = db.DEFAULT_USER_ID
+    user_id = uid
     db.add_dialogue_turn(
         user_id=user_id,
         scene_id=scene_id,
@@ -161,7 +164,7 @@ async def chat(request: Request):
         ("speaking", 70 if not is_correction else 55, "chat", scene_id),
         ("fluency", 65, "chat", scene_id),
         ("grammar", 65 if not is_correction else 45, "chat", scene_id),
-    ])
+    ], uid)
 
     # TASK-0078 v3.3：recast 纠错轮落语法错误画像；同类第 3 次 → 响应附 grammar_card
     # （on_recast 内部吞异常永不抛，画像失败不影响对话主流程）
@@ -174,22 +177,28 @@ async def chat(request: Request):
 
 
 @router.get("/api/chat/history")
-async def chat_history(scene_id: str | None = None, limit: str | None = None):
+async def chat_history(
+    scene_id: str | None = None,
+    limit: str | None = None,
+    uid: int = Depends(current_uid),
+):
     """TASK-0040：读回真实对话历史（排除种子预置行），供前端进入场景时恢复。"""
     scene_id = (scene_id or "").strip() or None
     if scene_id and db.get_scene(scene_id) is None:
         raise ApiError(40401, 404, f"场景不存在：{scene_id}")
     n = _parse_int_param(limit, "limit", 50, 1, 200)
-    items = db.list_dialogue_history(scene_id=scene_id, limit=n)
+    items = db.list_dialogue_history(user_id=uid, scene_id=scene_id, limit=n)
     return ok({"items": items, "has_more": len(items) == n})
 
 
 @router.delete("/api/chat/history")
-async def chat_history_clear(scene_id: str | None = None):
+async def chat_history_clear(
+    scene_id: str | None = None, uid: int = Depends(current_uid)
+):
     """重置对话：清除该场景的持久化对话轮（保留种子开场白）。scene_id 缺省时清全部场景。"""
     scene_id = (scene_id or "").strip() or None
     if scene_id and db.get_scene(scene_id) is None:
         raise ApiError(40401, 404, f"场景不存在：{scene_id}")
-    deleted = db.clear_dialogue_history(user_id=db.DEFAULT_USER_ID, scene_id=scene_id)
+    deleted = db.clear_dialogue_history(user_id=uid, scene_id=scene_id)
     return ok({"deleted": deleted})
 

@@ -15,12 +15,12 @@ import re
 import urllib.error
 import urllib.request
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Depends
 
 import db
 import gamify
 import pron_coach
-from common import ApiError, _parse_multipart, logger, ok
+from common import ApiError, _parse_multipart, current_uid, logger, ok
 
 router = APIRouter()
 
@@ -117,6 +117,7 @@ async def proncoach_sentences(
     level: str | None = None,
     focus: str | None = None,
     exclude: str | None = None,
+    uid: int = Depends(current_uid),
 ):
     """按等级/发音难点选一句；exclude 为逗号分隔的已练 id。
 
@@ -124,7 +125,7 @@ async def proncoach_sentences(
     """
     exclude_ids = [x.strip() for x in (exclude or "").split(",") if x.strip()]
     try:
-        cards = db.list_cards()
+        cards = db.list_cards(user_id=uid)
     except Exception as exc:  # noqa: BLE001 - 词卡池是补充池，失败不阻断
         cards = []
     sentence = pron_coach.select_sentence(
@@ -155,7 +156,7 @@ async def proncoach_focus_tags():
 
 
 @router.post("/api/pron-coach/evaluate")
-async def proncoach_evaluate(request: Request):
+async def proncoach_evaluate(request: Request, uid: int = Depends(current_uid)):
     """跟读打分：音频 → ASR（word_ts=1 词级时间戳）→ 三维评分 → 中文反馈。
 
     multipart 字段：
@@ -241,10 +242,10 @@ async def proncoach_evaluate(request: Request):
     # init_tables 幂等兜底（参照 speaking_report 先例）：启动钩子失败时数据不静默丢失。
     if score.get("scores") is not None:
         init_tables()
-        _log_score(db.DEFAULT_USER_ID, target_text, score, _numeric_timings(asr.get("words")))
+        _log_score(uid, target_text, score, _numeric_timings(asr.get("words")))
 
     # TASK-0070 v3.0：跟读 +5xp（只记 band 不记文本/音频，隐私红线不变）
-    gamify.award("shadow", 5, detail=str(score.get("band", "")))
+    gamify.award("shadow", 5, detail=str(score.get("band", "")), user_id=uid)
 
     return ok({
         "band": score["band"],

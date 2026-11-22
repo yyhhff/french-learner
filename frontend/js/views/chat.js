@@ -11,7 +11,7 @@ function renderTop(){
   document.getElementById('lvNow').textContent = p.cefr_level||'A2';
   document.getElementById('lvTarget').textContent = p.target_level||'B2';
   document.getElementById('topStreak').textContent = p.streak_days||0;
-  document.getElementById('avatar').textContent = p.username||'YU';
+  document.getElementById('avatar').textContent = (state.me && state.me.username) || p.username || 'YU';
   const order = ['A1','A2','B1','B2','C1','C2'];
   const cur = Math.max(0, order.indexOf(p.cefr_level));
   const tgt = Math.max(1, order.indexOf(p.target_level));

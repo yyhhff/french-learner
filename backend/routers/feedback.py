@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse, Response
 
 import ai
@@ -32,7 +32,7 @@ async def feedback_categories():
 
 
 @router.post("/api/feedback")
-async def post_feedback(request: Request):
+async def post_feedback(request: Request, uid: int = Depends(current_uid)):
     """TASK-0062 提交一条使用反馈：预设方向 + 文字建议（+ 可选联系方式）。
 
     category 必须是 FEEDBACK_CATEGORIES 的 key；content 去空白后非空、≤1000 字。
@@ -51,12 +51,12 @@ async def post_feedback(request: Request):
         raise ApiError(40001, 400, "联系方式格式无效")
     if isinstance(contact, str) and len(contact.strip()) > 200:
         raise ApiError(40001, 400, "联系方式不能超过 200 字")
-    result = db.submit_feedback(category, content, contact, db.DEFAULT_USER_ID)
+    result = db.submit_feedback(category, content, contact, uid)
     return ok(result)
 
 
 @router.get("/api/feedback/summary")
-async def feedback_summary():
+async def feedback_summary(uid: int = Depends(current_uid)):
     """TASK-0062 反馈汇总（版本优化决策依据）：按方向计数 + 最近原文。"""
-    return ok(db.get_feedback_summary(db.DEFAULT_USER_ID))
+    return ok(db.get_feedback_summary(uid))
 

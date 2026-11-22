@@ -7,11 +7,10 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-import db
 import grammar as grammar_engine
-from common import ok
+from common import current_uid, ok, resolve_uid
 
 logger = logging.getLogger("yaya.grammar")
 
@@ -33,6 +32,7 @@ async def grammar_cards():
 
 
 @router.get("/api/grammar/profile")
-async def grammar_profile():
+async def grammar_profile(uid: int = Depends(current_uid)):
     """错误画像 + 同类 ≥3 次的建议卡（review 页 banner / 今日提示消费）。"""
-    return ok(grammar_engine.profile(db.DEFAULT_USER_ID))
+    uid = resolve_uid(uid)
+    return ok(grammar_engine.profile(uid))

@@ -14,12 +14,12 @@
  * 非安全上下文（局域网 http://192.168.x.x）下 navigator.serviceWorker 不存在，注册脚本静默降级（见 index.html），
  *   局域网行为与 v4.0 完全一致（诚实降级，不伪造离线功能）。
  */
-const CACHE = 'yaya-cache-v4'; /* 轮6：修今日首页竖排（猫咪贴纸挤压 hero 文字），styles v41，按头部契约升版触发全量刷新 */
+const CACHE = 'yaya-cache-v5'; /* 账号系统：styles v42 + login.html + js/auth.js，升版触发全量刷新 */
 
-/* 核心壳：addAll 任一失败会阻断 install，只放最稳的四个入口 */
-const SHELL_CORE = ['/', '/index.html', '/styles.css?v=41', '/js/main.js'];
+/* 核心壳：addAll 任一失败会阻断 install，只放最稳的六个入口（auth.js 放这里保证强预缓存） */
+const SHELL_CORE = ['/', '/index.html', '/login.html', '/styles.css?v=42', '/js/main.js', '/js/auth.js'];
 
-/* JS 模块图：main.js 静态 import 全量清单（22 个文件里除 main.js 外的 21 个，轮4 +miccheck.js）。
+/* JS 模块图：main.js 静态 import 的视图模块清单（auth.js 属核心壳，放在上面的 SHELL_CORE 里）。
  * 单个失败不阻断 install（Promise.allSettled 兜底）；且首次在线访问时 fetch 拦截的
  * cache-first 也会逐一补缓存——预缓存是快路径，运行时缓存是兜底，双保险。 */
 const SHELL_JS = [

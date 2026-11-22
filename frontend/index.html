@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>呀呀法语 YaYa French — 像婴儿一样，自然地学会法语</title>
-<link rel="stylesheet" href="styles.css?v=41">
+<link rel="stylesheet" href="styles.css?v=42">
 <!-- TASK-0090 v4.1 轮3 PWA：清单 + 主题色（取 styles.css --brand/--bg） -->
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#E8794A">
@@ -27,7 +27,7 @@
         <div class="bar"><i id="lvBar"></i></div>
       </div>
       <div class="streak-pill">🔥 连续 <b id="topStreak">0</b> 天</div>
-      <div class="avatar" id="avatar">YU</div>
+      <div class="avatar account-entry" id="avatar" onclick="openAccountPanel()" title="账号与家庭" role="button" tabindex="0">YU</div>
     </div>
   </div>
 
@@ -290,6 +290,7 @@
     <button class="m-drawer-btn" data-view="roadmap" onclick="mGo('roadmap')"><span class="m-nav-ico">🗺️</span><span class="m-drawer-name">路线图</span><small>建设里程</small></button>
     <button class="m-drawer-btn" data-view="speaking" onclick="mGo('speaking')"><span class="m-nav-ico">🗣️</span><span class="m-drawer-name">口语体检</span><small>四维雷达</small></button>
     <button class="m-drawer-btn" data-view="miccheck" onclick="mGo('miccheck')"><span class="m-nav-ico">🧪</span><span class="m-drawer-name">麦克风测试</span><small>收音自检</small></button>
+    <button class="m-drawer-btn" onclick="mToggleMore();openAccountPanel()"><span class="m-nav-ico">👤</span><span class="m-drawer-name">账号与家庭</span><small>登录信息与成员互切</small></button>
   </div>
 </div>
 
@@ -348,6 +349,27 @@
     <div class="pron-book-head" id="pronBookHead">📖 读音小册子</div>
     <div class="pron-book-scroll" id="pronBookContent"></div>
     <div class="pron-book-foot">从最常用的 ai / au 开始，三条就好～ 🌱</div>
+  </div>
+</div>
+
+<!-- 账号与家庭组面板（顶栏头像 / 更多抽屉入口，复用 .overlay） -->
+<div id="accountOverlay" class="overlay hidden" onclick="if(event.target===this)closeAccountPanel()">
+  <div class="ac-box">
+    <button class="ac-close" onclick="closeAccountPanel()" title="关闭">×</button>
+    <div id="accountContent"></div>
+  </div>
+</div>
+
+<!-- 40301 未验证/无权限时的温柔引导（不跳登录，避免死循环） -->
+<div id="authPromptOverlay" class="overlay hidden" onclick="if(event.target===this)closeAuthPrompt()">
+  <div class="ap-box">
+    <div class="ap-emoji">📮</div>
+    <h2>验证邮箱后就能用这个功能啦～</h2>
+    <p>现在学习完全不受影响，只是家庭组和改密码需要先确认收件箱。慢慢来，不着急 🌱</p>
+    <div class="ap-actions">
+      <button class="ap-primary" onclick="authPromptResend()">重新发一封验证信</button>
+      <button class="ap-ghost" onclick="closeAuthPrompt()">好，先这样</button>
+    </div>
   </div>
 </div>
 

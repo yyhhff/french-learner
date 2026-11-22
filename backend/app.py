@@ -7,6 +7,7 @@ app.py 只保留装配职责；共享件（ApiError/ok/ROADMAP_DEFS 等）在 ba
 """
 from __future__ import annotations
 
+import hmac
 import logging
 import os
 from pathlib import Path
@@ -28,10 +29,12 @@ from common import ApiError, logger
 from routers import (
     asr,
     assessment as assessment_router,
+    auth as auth_router,
     cards,
     chat,
     content_review,
     exam as exam_router,
+    families,
     feedback,
     grammar as grammar_router,
     input as input_router,
@@ -48,13 +51,20 @@ from routers import (
 
 app = FastAPI(title="呀呀法语 YaYa French", version="1.0.0")
 
-# 契约 4.3：CORS 参数逐字使用
+# 认证改造：会话 cookie 需要 credentials=True，因此 origins 必须明确列出（禁 *）
+_allowed_origins = [
+    origin.strip()
+    for origin in os.environ.get("YAYA_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+if not _allowed_origins:
+    _allowed_origins = ["https://192.168.31.49:8443", "http://127.0.0.1:8001"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["*"],
+    allow_origins=_allowed_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-CSRF-Token"],
 )
 
 # ---------------------------------------------------------------- 统一异常
@@ -80,6 +90,8 @@ async def generic_error_handler(_request: Request, exc: Exception):
 
 # ---------------------------------------------------------------- 路由装配（56 端点：v3.0 today 1 + v3.1 listen 7 + v3.3 grammar 2 + v4.0 speaking 1 并入）
 for _router in (
+    auth_router.router,
+    families.router,
     chat.router,
     translate.router,
     cards.router,
@@ -104,6 +116,7 @@ for _router in (
 # ---------------------------------------------------------------- 启动初始化
 
 db.init_db()
+db.init_auth_schema()  # 账号系统三表 + users 加列（幂等；ARCHITECTURE_AUTH.md §4）
 try:  # TASK-0070 v3.0：xp_events 明细表（幂等建表，异常不阻断启动）
     gamify.init_tables()
 except Exception as exc:  # noqa: BLE001
@@ -132,6 +145,36 @@ except Exception as exc:  # noqa: BLE001
 # ---------------------------------------------------------------- 静态托管（最后 mount）
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+
+# CSRF 双提交豁免：这些端点是纯工具（ASR/TTS/翻译/内容审核后台），由独立页或
+# FormData 直连 fetch 调用、无法带 X-CSRF-Token；它们不写用户的画像/进度数据。
+_CSRF_EXEMPT_PREFIXES = (
+    "/api/asr/", "/api/tts", "/api/translate", "/api/content/review/",
+)
+
+
+@app.middleware("http")
+async def csrf_double_submit(request: Request, call_next):
+    """公网账号系统的 CSRF 纵深防御（SameSite=Lax 之外的第二道）。
+
+    仅对「带会话 cookie 的写请求」校验 X-CSRF-Token == yaya_csrf cookie；
+    无 cookie 的兼容调用（旧测试/TestClient 直连、回落 uid=1）与工具端点豁免，
+    保证「保留默认参数测试零改动」基石不被破坏。
+    """
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return await call_next(request)
+    if not request.cookies.get("yaya_session"):
+        return await call_next(request)
+    if request.url.path.startswith(_CSRF_EXEMPT_PREFIXES):
+        return await call_next(request)
+    cookie_token = request.cookies.get("yaya_csrf", "")
+    header_token = request.headers.get("X-CSRF-Token", "")
+    if not cookie_token or not header_token or not hmac.compare_digest(cookie_token, header_token):
+        return JSONResponse(
+            status_code=403,
+            content={"code": 40301, "data": None, "message": "请稍后重试一下～"},
+        )
+    return await call_next(request)
 
 
 @app.middleware("http")

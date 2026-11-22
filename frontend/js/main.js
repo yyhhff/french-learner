@@ -1,5 +1,14 @@
 // Wave 0 入口：装配所有模块，发布函数到 window（保 inline onclick），执行顶层副作用。
 import { apiRequest } from './api.js';
+import {
+  bootstrapAuth, redirectToLogin, setCurrentUid, isAuthOffline,
+  getCsrf, setCsrf, uidKey, currentUid, clearSession, switchFamilyMember,
+  openAccountPanel, closeAccountPanel, showAuthPrompt, closeAuthPrompt, authPromptResend,
+  authGoStep, authLoginSubmit, authRegisterSubmit, authForgotSubmit, authResetSubmit, authChangeSubmit,
+  accountCreateFamily, accountJoinFamily, accountLeaveFamily, accountResendVerify,
+  accountCopyInvite, accountLogout, accountGoChange,
+  AUTH_CAN_SWITCH, authInitLoginPage, authMsg
+} from './auth.js';
 import { a1PathDone, a1PathFinish, a1PathGo, a1PathNext, closeA1Path, openA1Path } from './views/a1-path.js';
 import { FALLBACK_PROFILE, FALLBACK_SCENES, buildFallbackCards, capitalize, esc, fmtNum, normalizeTurn, notify, setMicStatus, state, userTurn } from './store.js';
 import { answerAssessment, goAssessmentRecommend, initAssessment, jumpAssessmentLevel, nextAssessment, prevAssessment, renderAssessmentQuestion, renderAssessmentResult, showAssessmentPane, startAssessment, submitAssessment } from './views/assessment.js';
@@ -22,6 +31,19 @@ import { closeGrammarPop, dismissGrammarBanner, openGrammarPop } from './views/g
 import { goTodayTask, initToday } from './views/today.js';
 
 async function init(){
+  // 账号系统：必须先确定 uid，再拉场景/卡片/profile，最后才判断引导键。
+  // 顺序颠倒会让新账号读到 uid=1 的「已看过引导」而漏引导。
+  const me = await bootstrapAuth();
+  setCurrentUid(me && me.id); // 未登录/离线回落 uid=1（bootstrapAuth 内已设，这里显式化）
+  if(!me && !isAuthOffline()){
+    redirectToLogin(location.pathname + location.search);
+    return;
+  }
+  if(me && me.must_change_password){
+    redirectToLogin(location.pathname + location.search, 'change', me.email);
+    return;
+  }
+
   document.addEventListener('keydown', e=>{
     if(e.key!=='Escape') return;
     closeReview();
@@ -31,6 +53,8 @@ async function init(){
     closeRetention();
     closeFeedback();
     closeGrammarPop();
+    closeAccountPanel();
+    closeAuthPrompt();
   });
 
   // TASK-0052：阅读完成落库——内容超一屏时，滚动到文末自动标记（幂等）
@@ -449,6 +473,39 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape') mCloseMore(); });
 window.mGo = mGo;
 window.mToggleMore = mToggleMore;
 window.mCloseMore = mCloseMore;
+
+// ===== 账号系统（auth.js）出口：inline onclick / 家庭组面板依赖 =====
+window.bootstrapAuth = bootstrapAuth;
+window.redirectToLogin = redirectToLogin;
+window.setCurrentUid = setCurrentUid;
+window.isAuthOffline = isAuthOffline;
+window.getCsrf = getCsrf;
+window.setCsrf = setCsrf;
+window.uidKey = uidKey;
+window.currentUid = currentUid;
+window.clearSession = clearSession;
+window.switchFamilyMember = switchFamilyMember;
+window.openAccountPanel = openAccountPanel;
+window.closeAccountPanel = closeAccountPanel;
+window.showAuthPrompt = showAuthPrompt;
+window.closeAuthPrompt = closeAuthPrompt;
+window.authPromptResend = authPromptResend;
+window.authGoStep = authGoStep;
+window.authLoginSubmit = authLoginSubmit;
+window.authRegisterSubmit = authRegisterSubmit;
+window.authForgotSubmit = authForgotSubmit;
+window.authResetSubmit = authResetSubmit;
+window.authChangeSubmit = authChangeSubmit;
+window.accountCreateFamily = accountCreateFamily;
+window.accountJoinFamily = accountJoinFamily;
+window.accountLeaveFamily = accountLeaveFamily;
+window.accountResendVerify = accountResendVerify;
+window.accountCopyInvite = accountCopyInvite;
+window.accountLogout = accountLogout;
+window.accountGoChange = accountGoChange;
+window.AUTH_CAN_SWITCH = AUTH_CAN_SWITCH;
+window.authInitLoginPage = authInitLoginPage;
+window.authMsg = authMsg;
 
 // 顶层副作用（原 app.js 末尾）
 document.addEventListener('pointerdown', unlockAudio, {once:false});

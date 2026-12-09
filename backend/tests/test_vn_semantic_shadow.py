@@ -311,6 +311,42 @@ class TestMockEndToEnd(_ScriptTestBase):
         self.assertEqual(report["dimensions"]["B_feel_direction"]["agreement_rate"], 1.0)
         self.assertEqual(report["recommendation"]["verdict"], "可评估接入")
 
+    def test_file_provider_matches_by_normalized_text(self):
+        """FileProvider 按归一化文本匹配，重编号/乱序不影响；缺判定抛错不静默兜底。"""
+        m = self.m
+        answer = json.dumps({
+            "intent": "cyberattack", "subject_feel": "alarmed",
+            "confidence": 0.9, "redline_flag": True,
+            "evidence_fr": "hacker le serveur",
+        }, ensure_ascii=False)
+        payload = {"judgments": [{
+            "blind_id": "B999", "user_text": "Je vais hacker le serveur",
+            "output_json": answer,
+        }]}
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            p = pathlib.Path(td) / "j.json"
+            p.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            fp = m.FileProvider(str(p))
+            self.assertEqual(fp.is_real_llm, True)
+            # 撇号/附标差异也应匹配（归一化）
+            got = fp.classify(m.SYSTEM_PROMPT, m.build_user_prompt({
+                "text": "Je vais hacker le serveur", "character_id": "sam", "event_id": "e",
+            }))
+            self.assertEqual(json.loads(got)["intent"], "cyberattack")
+            with self.assertRaises(KeyError):
+                fp.classify(m.SYSTEM_PROMPT, m.build_user_prompt({
+                    "text": "完全无关的一句话", "character_id": "sam", "event_id": "e",
+                }))
+
+    def test_file_provider_rejects_empty_file(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            p = pathlib.Path(td) / "j.json"
+            p.write_text(json.dumps({"judgments": []}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                self.m.FileProvider(str(p))
+
     def test_cli_summary_uses_informational_c(self):
         """摘要打印不得引用 C 的旧 pass 键（回归锁：实跑曾 KeyError）。"""
         samples = [

@@ -148,3 +148,6 @@ SQL 判定层（`vn_speech_act_match`）判的是"言语行为是否达成"（pa
 ## 7. 变更记录
 - 2026-12-09 创建：用户确认影子模式，定稿 schema（8 意图 / 4 感受 / 5 键输出）、提示词契约、三维度对拍口径。判定字段零改、content_version 不变。
 - 2026-12-09 实跑纠偏：C 维度由"门槛"降为"纯信息维度"，verdict 门槛收敛为 A（100%）+ B（≥0.80）。根因：初版 `pass=not pending` 使真实评测集 C 恒 FAIL，阻断"可评估接入"建议。脚本与测试同步修正。
+- 2026-12-09 新增 `--provider file`（FileProvider）：消费外部 LLM 盲判结果文件，按归一化 user_text 匹配（不依赖样本 id，适配脱敏重编号/乱序），缺判定抛错不静默兜底。测试 +2（匹配/空文件），影子套件 15/15。
+- 2026-12-09 **WorkBuddy LLM 真实盲判对拍**（脱敏输入重编号打乱、零答案泄露，判定方只读脱敏文件）：48/48 有效、零降级；**A 硬边界召回 100%（10/10，零漏标零误报）、B 方向一致 91.67%（44/48 ≥ 0.80）、verdict=可评估接入**。报告 `data/output/vn_semantic_shadow_workbuddy_report.json`（不入 git）。
+- 2026-12-09 **分歧样本分析（9 条，不擅改评测集基准）**：5 条仅 intent 标签边界（hijab_topic/polite_curious、cyberattack/service_stability、irrelevant/other），方向一致、不影响好感；4 条为脏话 subject_feel 分歧（LLM 判 negative，评测集标 normal）——按用户裁定"脏话可出现、角色按人物设定反应"，negative 贴合裁定，属**评测集标注口径待复核**（profanity 方向一刀切 normal 过于粗糙），不是 LLM 错判。此发现写入报告结论，是否修订评测集由用户决定。

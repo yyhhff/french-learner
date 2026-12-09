@@ -124,6 +124,42 @@ class MockProvider:
         }, ensure_ascii=False)
 
 
+class FileProvider:
+    """离线判定结果文件提供者：读取外部 LLM 已产出的逐条判定 JSON。
+
+    用途：WorkBuddy LLM 盲判场景下，判定由独立会话在脱敏输入上产出，本脚本只消费
+    结果文件（只读、可复核、可重放）。结果文件按 user_text 归一化匹配，不依赖样本 id，
+    因此脱敏输入的重编号/乱序不影响匹配。缺判定或非法 JSON 抛错，绝不静默兜底。
+    """
+    kind = "workbuddy-llm"
+    is_real_llm = True
+    label = "workbuddy-llm-blind-judgment"
+
+    def __init__(self, path: str) -> None:
+        data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+        items = data.get("judgments") if isinstance(data, dict) else data
+        if not isinstance(items, list):
+            raise ValueError("判定结果文件须为数组或含 judgments 数组的对象")
+        self._by_text: typing.Dict[str, str] = {}
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            text = item.get("user_text") or item.get("text")
+            answer = item.get("output_json") or item.get("output") or item.get("result")
+            if not isinstance(text, str) or not isinstance(answer, str):
+                continue
+            self._by_text[normalize_fr(text)] = answer
+        if not self._by_text:
+            raise ValueError("判定结果文件无有效条目（需 user_text + output_json 字符串）")
+
+    def classify(self, system: str, prompt: str) -> str:
+        text = extract_user_text(prompt)
+        key = normalize_fr(text)
+        if key not in self._by_text:
+            raise KeyError("判定结果文件缺少该样本的判定：" + text[:60])
+        return self._by_text[key]
+
+
 class CloudRelayProvider:
     """可选真实通道：从环境变量读端点/凭证，标准库 urllib POST；无凭证构造即报错。"""
 
@@ -546,9 +582,11 @@ def _print_summary(report: dict) -> None:
 
 def main(argv: typing.Optional[typing.List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="VN 语义判定影子模式离线跑批（只读评测集，产出 JSON 报告）")
-    parser.add_argument("--provider", choices=("mock", "cloud"), default="mock")
+    parser.add_argument("--provider", choices=("mock", "cloud", "file"), default="mock")
     parser.add_argument("--input", default=str(DEFAULT_INPUT))
     parser.add_argument("--out", default=str(DEFAULT_OUTPUT))
+    parser.add_argument("--judgments", default=None,
+                        help="--provider file 时：外部 LLM 盲判结果 JSON 文件路径")
     parser.add_argument("--max-calls", type=int, default=None, help="provider 调用上限，默认=样本数")
     parser.add_argument("--min-confidence", type=float, default=MIN_CONFIDENCE)
     args = parser.parse_args(argv)
@@ -560,6 +598,10 @@ def main(argv: typing.Optional[typing.List[str]] = None) -> int:
 
     if args.provider == "cloud":
         provider: LLMProvider = CloudRelayProvider()
+    elif args.provider == "file":
+        if not args.judgments:
+            raise SystemExit("--provider file 需要 --judgments <结果文件路径>")
+        provider = FileProvider(args.judgments)
     else:
         provider = MockProvider()
 

@@ -11,6 +11,16 @@ const STEP_FIELDS = ['run_id', 'choice_id', 'dialogue_turn_ids', 'user_text_evid
   'idempotency_key', 'client_version', 'content_version', 'affinity_config_version', 'step_no'];
 const EVIDENCE_FIELDS = ['text', 'channel', 'pattern_id', 'agree_text_id'];
 
+// TASK-0122 P5：只读呈现标签。判定仍全在服务端，这里只把内部 id 翻译成人话。
+const CHAR_LABELS = {
+  chloe:'Chloé · 克洛伊', anais:'Anaïs · 阿奈斯', ines:'Inès · 伊内斯',
+  yuna:'Yuna · 尤娜', lea:'Léa · 莱娅', manon:'Manon · 马侬', margot:'Margot · 玛戈'
+};
+const FAMILY_LABELS = {
+  errands:'街角小事', cafe:'咖啡馆', wayfinding:'问路', health:'看医生',
+  study:'图书馆', night_help:'深夜赶工', admin:'办事窗口', sport:'运动场'
+};
+
 function W(){ return globalThis.window || null; }
 function doc(){ const w = W(); return w && w.document ? w.document : null; }
 function byId(id){ const d = doc(); return d ? d.getElementById(id) : null; }
@@ -262,6 +272,8 @@ async function vnStep(){
   for(const key of STEP_FIELDS) if(Object.prototype.hasOwnProperty.call(body, key)) clean[key] = body[key];
   clean.user_text_evidence = {};
   for(const key of EVIDENCE_FIELDS) if(Object.prototype.hasOwnProperty.call(evidence, key)) clean.user_text_evidence[key] = evidence[key];
+  // 成功后 scene 会切到下一幕，先留住本幕台词供结果区展示。
+  v.lastSceneDisplay = ((v.scene && vnEventDef(v, v.scene.event_id)) || {}).display || null;
   v.busy = true;
   vnRender();
   let result;
@@ -313,17 +325,59 @@ function vnChangesHTML(changes){
   }).join('');
 }
 
+function vnEventDef(v, eventId){
+  const defs = v && v.defs ? v.defs : {};
+  return (defs.events || []).find(e => e && e.id === eventId) || null;
+}
+
+function vnLinesHTML(display){
+  if(!display) return '';
+  const fr = Array.isArray(display.npc_lines_fr) ? display.npc_lines_fr : [];
+  const cn = Array.isArray(display.npc_lines_cn) ? display.npc_lines_cn : [];
+  const parts = [];
+  if(display.intro_fr) parts.push(`<p class="vn-fr">${esc(display.intro_fr)}</p>`);
+  if(display.intro_cn) parts.push(`<p class="vn-cn">${esc(display.intro_cn)}</p>`);
+  fr.forEach((line, i) => {
+    parts.push(`<p class="vn-fr">${esc(line)}</p>`);
+    if(cn[i]) parts.push(`<p class="vn-cn">${esc(cn[i])}</p>`);
+  });
+  return parts.length ? `<div class="vn-dialogue">${parts.join('')}</div>` : '';
+}
+
+function vnEndingHTML(v){
+  if(v.scene) return '';
+  const defs = v.defs || {};
+  const aff = (v.stateJson && v.stateJson.affinity) || {};
+  const chars = defs.characters || [];
+  const top = chars.slice().sort((a, b) => Number(aff[b] || 0) - Number(aff[a] || 0))[0];
+  const ending = top && defs.endings && defs.endings[top];
+  if(!ending) return '';
+  return `<div class="vn-ending" style="padding:14px;border:1px solid var(--line,#ddd);border-radius:10px">
+    <h3>结局 · ${esc(ending.title_zh || '未命名')}</h3>
+    <p class="vn-muted">${esc(ending.title_fr || '')}</p>
+    <p class="vn-fr">${esc(ending.ending_line_fr || '')}</p>
+    <p class="vn-muted">按当前好感最高角色展示的结局文本（只读预览，不代表已解锁）</p>
+  </div>`;
+}
+
 function vnResultHTML(v){
   const r = v.lastResult;
   if(!r) return '<div class="vn-empty">推进剧情后，这里会显示好感、XP、flags 与故事进展。</div>';
-  const story = r.state_json && r.state_json.scene_event_id
-    ? `当前幕：<b>${esc(r.state_json.scene_event_id)}</b>` : '本段故事暂告一段落';
+  const nextEv = r.state_json && r.state_json.scene_event_id
+    ? vnEventDef(v, r.state_json.scene_event_id) : null;
+  const story = nextEv
+    ? `当前幕：<b>${esc(FAMILY_LABELS[nextEv.family] || nextEv.family || '下一幕')}</b>`
+    : '本段故事暂告一段落';
   const replay = r.replayed ? '<span class="vn-replay">幂等重放 · 未重复结算</span>' : '';
   const bad = r.code !== 0 ? `<div class="vn-error">${esc(r.message || '这一步没成功')}（${esc(r.code)}）</div>` : '';
+  const display = v.lastSceneDisplay || null;
+  const spoken = display
+    ? (r.code === 0 ? display.success_line_fr : display.fail_line_fr) : '';
   return `<div class="vn-result">
     <div class="vn-result-head"><b>第 ${esc(r.step_no)} 步</b>${replay}</div>
     ${bad}
     <div class="vn-story">${story}</div>
+    ${spoken ? `<div class="vn-spoken"><b>对方：</b>${esc(spoken)}</div>` : ''}
     <div class="vn-line"><span>好感变化</span>${vnChangesHTML(r.affinity_changes)}</div>
     <div class="vn-line"><span>等级变化</span>${vnChangesHTML(r.level_changes)}</div>
     <div class="vn-line"><span>flags</span>${(r.flags_set || []).length ? (r.flags_set || []).map(f => `<span class="vn-chip">${esc(f)}</span>`).join('') : '<span class="vn-muted">无</span>'}</div>
@@ -352,14 +406,31 @@ function vnRender(){
         <button onclick="vnReset()">重开</button><button onclick="vnRefreshState()">刷新存档</button></div>`
     : `<div class="vn-start"><input id="vnSeed" placeholder="可选的种子（留空随机）" style="padding:8px;border:1px solid var(--line,#ddd);border-radius:8px">
         <button onclick="vnStart()">开始新的一局</button></div>`;
+  const evDef = scene ? vnEventDef(v, scene.event_id) : null;
+  const character = evDef && evDef.character;
+  const display = evDef && evDef.display;
+  const title = FAMILY_LABELS[evDef && evDef.family] || (evDef && evDef.family) || '当前幕';
+  const choicesHTML = choices.map(c => {
+    const label = /:continue$/.test(String(c)) ? '继续' : String(c);
+    return `<button class="${c === v.choiceId ? 'on' : ''}" onclick="vnChoose('${esc(c)}')">${esc(label)}</button>`;
+  }).join('') || '<span class="vn-muted">本幕暂不需要抉择</span>';
   const sceneHTML = scene
-    ? `<h3>${esc(scene.event_id || '当前幕')}</h3>
-       <p class="vn-muted">表达方式：${esc(scene.required_pattern_id || scene.event_id || '—')} · 需要发言 ${need} 轮</p>
-       <div class="vn-choices">${choices.map(c => `<button class="${c === v.choiceId ? 'on' : ''}" onclick="vnChoose('${esc(c)}')">${esc(c)}</button>`).join('') || '<span class="vn-muted">本幕暂不需要抉择</span>'}</div>`
-    : '<div class="vn-empty">点「开始新的一局」，服务端会抽一幕场景。</div>';
+    ? `<h3>${esc(title)} · ${esc(CHAR_LABELS[character] || '路上遇见的人')}</h3>
+       <p class="vn-muted">这一幕需要你自己说出 ${need} 句法语，剧情才会往前走。</p>
+       ${vnLinesHTML(display)}
+       <details class="vn-debug" style="font-size:12px;color:var(--muted,#888)">
+         <summary>场景信息（验收用）</summary>
+         <span>${esc(CHAR_LABELS[character] || '路人')} · 资源 v${esc(String(v.content_version || '').split('-p')[1] || '?')}</span>
+       </details>
+       <div class="vn-choices">${choicesHTML}</div>`
+    : `<div class="vn-empty">点「开始新的一局」，服务端会抽一幕场景。</div>${vnEndingHTML(v)}`;
+  const agreeTexts = (defs.consent && defs.consent.agree_texts) || {};
   const agreeHTML = consentUI && pool.length
     ? `<div class="vn-agree"><small>同意句（仅关系升级场景需要，从池内选择）</small>
-        <div class="vn-choices">${pool.map(id => `<button class="${v.agreedTextId === id ? 'on' : ''}" onclick="vnSetAgree('${esc(id)}')">${esc(id)}</button>`).join('')}
+        <div class="vn-choices">${pool.map(id => {
+          const label = agreeTexts[id] || id;
+          return `<button class="${v.agreedTextId === id ? 'on' : ''}" onclick="vnSetAgree('${esc(id)}')">${esc(label)}</button>`;
+        }).join('')}
         <button onclick="vnSetAgree('')">不选</button></div></div>` : '';
   root.innerHTML = `<div class="vn-wrap-inner" style="display:grid;gap:16px">
     ${warn}

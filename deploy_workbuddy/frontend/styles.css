@@ -1498,6 +1498,15 @@
 .ap-primary{background:var(--brand);color:#fff;border:none}
 .ap-ghost{background:var(--surface);color:var(--muted);border:1px solid var(--line)}
 
+/* ---- TASK-0122 P5 VN 台词呈现 ---- */
+.vn-dialogue{margin:12px 0;padding:12px 14px;border-left:3px solid var(--brand,#8b5cf6);background:var(--surface,#fff);border-radius:0 10px 10px 0}
+.vn-fr{margin:6px 0;font-size:15px;line-height:1.6;color:var(--text,#222)}
+.vn-cn{margin:-4px 0 8px;font-size:12.5px;line-height:1.5;color:var(--muted,#888)}
+.vn-spoken{margin:8px 0;padding:8px 10px;background:var(--surface,#fff);border-radius:8px;font-size:14px;line-height:1.6}
+.vn-ending{margin-top:10px}
+.vn-debug{margin:8px 0}
+.vn-debug summary{cursor:pointer;color:var(--muted,#888)}
+
 @media(max-width:768px){
   .auth-page{padding:22px 14px 32px;gap:14px}
   .auth-card{padding:22px 16px 18px}

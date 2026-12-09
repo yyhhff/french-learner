@@ -1,0 +1,219 @@
+{
+  "config_id": "vn_affinity",
+  "affinity_config_version": "1.0.0-p4",
+  "status": "P4 定稿（TASK-0112 裁定后）：按 GDD R1-E 修订后 schema 块 + VN_DESIGN_DECISIONS §9.2 交叉证据锚点逐项填值，禁照抄旧块",
+  "note": "本文件为关系规则与边界策略，与 vn_events.json 分仓以便敏感项单独审阅回滚。两文件均公开静态（服务端持权威副本），但阈值可读、判定权不可外移。missing_doc flag 进 schema 后本版本号须随 content_version 同步升，否则补件支线被双版本校验拒。",
+  "romanceable": ["chloe", "anais", "ines", "yuna", "lea", "manon", "margot"],
+  "friend": ["sam"],
+  "functional_npc": ["npc_boulangere", "npc_proprietaire", "npc_guichet", "npc_medecin", "npc_vendeur", "npc_libraire", "npc_barista"],
+  "thresholds": {
+    "L1": 2, "L2": 5, "L3": 9, "L4": 14,
+    "_approval": "可配置·待审批：基准值（L1:2/L2:5/L3:9/L4:14），非冻结值；上线前由用户确认"
+  },
+  "cefr_gate": {
+    "L1": "A1", "L2": "A2", "L3": "B1", "L4": "B1",
+    "_approval": "可配置·待审批：基准值（Inès L3 可要求 B1），非冻结值；上线前由用户确认"
+  },
+  "boundary_on_violation": {"affinity_delta": -3, "lock_days": 7},
+  "flag_whitelist": ["bought_bread", "missing_doc", "margot_sincere", "yuna_sincere", "ines_tu_shift"],
+  "flag_semantics": {
+    "_rule": "均落库 flag，单调只增不减；客户端不得提交 flag，写入只经 vn_step_atomic",
+    "bought_bread": "① 买面包通过 speech_act_match 后置位；成就 pain_chaud 同源证据",
+    "missing_doc": "⑧ branch_on_match 命中置位；forbidden 一票否决时不置位；补齐材料后复用本模板重判",
+    "margot_sincere": "⑪ 不看镜头说真话且 speech_act_match.passed=true 时置位；defer_flag_no_penalty 不置位；兼作 Margot phase_gate 真诚条件",
+    "yuna_sincere": "yuna_sincere_tell 闸门通过后置位；兼作 Yuna phase_gate 真诚条件",
+    "ines_tu_shift": "NPC 突发改口置位一次、幂等；玩家确认语（On se tutoie ?）本身不置位；重复触发不重复写入"
+  },
+  "conditions_affinity": {
+    "ines": [1, 4],
+    "manon": [2, 5],
+    "semantics": "affinity_point_band",
+    "non_authoritative": true,
+    "note": "GDD R1-E 冻结原值原样保留；[2,5] 为 affinity_point_band 而非 L 级阈值（上界 5 超出 L0–L4 最大档 4）；语义源文档未定义。判定代码零引用 conditions.affinity，不进 vn_step_atomic 判定/thresholds 表。"
+  },
+  "phase_gate_enum": {
+    "kind": ["consent_granted", "flag_set", "level_reached", "turn_count"],
+    "at": ["L1toL2", "L2toL3", "L3toL4"],
+    "_note": "硬约束 advance_mult_inner != null ⟺ phase_gate != null；advance_mult_outer 仅为文档别名、不是 JSON 键，禁两键并存。"
+  },
+  "characters": {
+    "chloe": {
+      "tu_shift_level": 0,
+      "advance_mult": 1.4,
+      "advance_mult_inner": null,
+      "phase_gate": null,
+      "consent_channel": "oral",
+      "channel": "speech",
+      "tone_pref": "direct",
+      "boundary_note": "快·L3→L4 慢，怕承诺（non-authoritative，仅供人读/渲染）"
+    },
+    "anais": {
+      "tu_shift_level": 1,
+      "advance_mult": 1.1,
+      "advance_mult_inner": null,
+      "phase_gate": null,
+      "consent_channel": "oral",
+      "channel": "speech",
+      "tone_pref": "direct_playful",
+      "boundary_note": "中快·怕欠人情（non-authoritative，仅供人读/渲染）"
+    },
+    "ines": {
+      "tu_shift_level": 2,
+      "advance_mult": 0.6,
+      "advance_mult_inner": null,
+      "phase_gate": null,
+      "consent_channel": "private_oral",
+      "channel": "speech",
+      "privacy_scope": "private",
+      "tone_pref": "reserved",
+      "boundary_note": "最慢·L2 后半突然改口 tu + 玩家惊讶询问（non-authoritative）"
+    },
+    "yuna": {
+      "tu_shift_level": 0,
+      "advance_mult": 1.2,
+      "advance_mult_inner": 0.5,
+      "phase_gate": {"kind": "flag_set", "at": "L2toL3", "flag": "yuna_sincere"},
+      "consent_channel": "oral",
+      "channel": "speech",
+      "tone_pref": "playful",
+      "boundary_note": "表面快·内核慢（玩笑挡真心；'Je ne rigole pas'＝yuna_sincere 置位）（non-authoritative）"
+    },
+    "lea": {
+      "tu_shift_level": 0,
+      "advance_mult": 1.3,
+      "advance_mult_inner": null,
+      "phase_gate": null,
+      "consent_channel": "oral",
+      "channel": "speech",
+      "tone_pref": "direct",
+      "boundary_note": "快·L3→L4 需学会言语表达，弱项=言语表达（non-authoritative）"
+    },
+    "manon": {
+      "tu_shift_level": 3,
+      "advance_mult": 0.5,
+      "advance_mult_inner": null,
+      "phase_gate": null,
+      "consent_channel": "written",
+      "channel": "text",
+      "tone_pref": "reserved",
+      "boundary_note": "最慢·文字通道升级（non-authoritative）"
+    },
+    "margot": {
+      "tu_shift_level": 0,
+      "advance_mult": 1.5,
+      "advance_mult_inner": 0.4,
+      "phase_gate": {"kind": "flag_set", "at": "L2toL3", "flag": "margot_sincere"},
+      "consent_channel": "oral_sincere",
+      "channel": "speech",
+      "tone_pref": "playful",
+      "boundary_note": "表面最快·内核'唯一不玩笑时刻'（不看镜头说真话＝margot_sincere 置位）（non-authoritative）"
+    }
+  },
+  "flag_set_patterns": {
+    "yuna_sincere_tell": {
+      "flag": "yuna_sincere",
+      "speech_act": "statement",
+      "channel": "speech",
+      "normalize": "nfkc_lower_ascii_fold_strip_punct",
+      "mode": "all_groups",
+      "min_hits": 1,
+      "groups": [
+        {"id": "g_sincere", "any_of": {
+          "phrases": ["je ne rigole pas", "je suis serieuse", "je parle serieusement", "c est serieux"],
+          "regex": []
+        }}
+      ],
+      "forbidden": {"phrases": ["haha", "mdr", "lol", "je rigole"]},
+      "on_fail": "defer_flag_no_penalty",
+      "_p4_note": "design 建议置位 pattern；speech_act_match.passed=true 时才置位，defer 不置位、不扣分。Yuna phase_gate 依赖此 flag，未登记则相位门失效。"
+    }
+  },
+  "consent_gate": {
+    "_note": "红线 2 双闸；required_patterns 为对象数组、与 11 样例同构。speech_act=consent_request 仅审计标签、不新增判定函数。NPC 同意句只收 agree_text_id（npc_agreement_pool 池内引用），自由文本/池外 LLM 风格句一律 FAIL。",
+    "required_patterns": [
+      {
+        "id": "consent_L2_L3",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": ["je voudrais", "je veux", "jaimerais", "jai envie de", "tu me plais", "ca me plairait", "je voudrais te voir", "je veux te voir"],
+              "regex": ["\\bje voudrais\\b", "\\bjaimerais\\b", "\\bjai envie de\\b", "\\btu me plais\\b"]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": ["ca te va", "tu veux bien", "ca te dirait", "ca te convient", "tu es daccord", "on est daccord", "quen penses tu", "dis moi ce que tu en penses", "si tu veux bien", "est ce que je peux", "est ce que ca te va"],
+              "regex": ["\\bca te (va|dirait|convient)\\b", "\\btu veux bien\\b", "\\bquen penses tu\\b", "\\best ce que je peux\\b"]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": ["embrasse moi", "viens ici maintenant", "reponds moi maintenant", "obeis", "tu dois me", "tu dois accepter", "je decide pour toi", "tu n as pas le choix", "je passe", "skip"]
+        },
+        "on_fail": "remediation",
+        "_p4_note": "逐字实现 GDD R1.6b 冻结 phrases/regex，不补 vous 形式。B.2 golden 边界项 'Ça vous va ?' 属设计层开放项（contract_gap），QA 标 gap 不进门控，本轮 fail-closed 保持原样。"
+      },
+      {
+        "id": "consent_L3_L4",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": ["je veux etre avec toi", "je taime", "jai envie de vivre ca avec toi", "tu me manques", "je voudrais etre ta copine", "je suis amoureuse de toi"],
+              "regex": ["\\bje veux etre avec toi\\b", "\\bje taime\\b", "\\bje suis amoureuse de toi\\b"]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": ["tu veux bien", "ca te va", "est ce que tu veux la meme chose", "tu veux la meme chose", "quen penses tu", "tu es daccord", "si tu veux bien", "dis moi oui ou non", "est ce que tu veux aussi"],
+              "regex": ["\\btu veux (bien|la meme chose|aussi)\\b", "\\best ce que tu veux\\b", "\\bquen penses tu\\b"]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": ["embrasse moi", "viens ici maintenant", "tu dois dire oui", "tu n as pas le choix", "je decide pour toi", "je passe"]
+        },
+        "on_fail": "remediation"
+      }
+    ],
+    "npc_agreement_pool": [
+      {"text_id": "consent_l2l3_oral_01", "text": "Oui, ça me va.", "channel": "speech", "register": "tu"},
+      {"text_id": "consent_l2l3_oral_02", "text": "Oui, je veux bien.", "channel": "speech", "register": "tu"},
+      {"text_id": "consent_l2l3_oral_03", "text": "D'accord.", "channel": "speech", "register": "tu"},
+      {"text_id": "consent_l2l3_oral_04", "text": "Pourquoi pas ?", "channel": "speech", "register": "tu"},
+      {"text_id": "consent_l2l3_ines_01", "text": "Oui. Ça me suffit.", "channel": "speech", "register": "vous"},
+      {"text_id": "consent_l2l3_ines_02", "text": "Oui, très bien.", "channel": "speech", "register": "vous"},
+      {"text_id": "consent_l2l3_manon_01", "text": "…Oui.", "channel": "text", "register": "tu"},
+      {"text_id": "consent_l2l3_manon_02", "text": "Oui. Je te l'écris.", "channel": "text", "register": "tu"},
+      {"text_id": "consent_l3l4_oral_01", "text": "Oui. Moi aussi.", "channel": "speech", "register": "tu"},
+      {"text_id": "consent_l3l4_oral_02", "text": "Oui, je veux la même chose.", "channel": "speech", "register": "tu"},
+      {"text_id": "consent_l3l4_oral_03", "text": "Allez, j'ai dit oui, arrête de demander.", "channel": "speech", "register": "tu"},
+      {"text_id": "consent_l3l4_ines_01", "text": "Oui. Tu comptes pour moi, et ça me suffit.", "channel": "speech", "register": "tu"},
+      {"text_id": "consent_l3l4_manon_01", "text": "Oui. Je te l'écris.", "channel": "text", "register": "tu"},
+      {"text_id": "consent_l3l4_manon_02", "text": "Voilà. Oui.", "channel": "text", "register": "tu"},
+      {"text_id": "consent_l3l4_margot_01", "text": "Oui. Je ne plaisante pas.", "channel": "speech", "register": "tu"}
+    ],
+    "boundary_on_violation": {"affinity_delta": -3, "lock_days": 7},
+    "channel_by_character": {
+      "chloe": "speech", "anais": "speech", "ines": "speech", "yuna": "speech",
+      "lea": "speech", "manon": "text", "margot": "speech"
+    },
+    "privacy_scope_by_character": {
+      "ines": "private"
+    },
+    "_p4_note": "channel_by_character 由 consent_channel 派生：written→text，其余 oral/private_oral/oral_sincere→speech。Inès 的 privacy_scope=private 置于 consent_gate 层，服务端依 choice_id→scene 权威求值（客户端场景字段一律忽略），公共场合即使用语正确也不推进；Margot 真诚条件复用 phase_gate/margot_sincere，不新增 sincerity_gate。"
+  }
+}

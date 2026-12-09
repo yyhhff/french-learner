@@ -36,6 +36,26 @@ RULE_DETAIL_FIELDS = (
 )
 EXAMPLE_FIELDS = ("word_fr", "meaning_zh", "note_zh", "phonetic")
 
+# TASK-0122 P5：VN 公开呈现投影（与 deploy_workbuddy_cloud 同构）。
+VN_EVENT_FIELDS = ("id", "family", "weight", "scene_id", "choices",
+                   "required_pattern_id", "channel", "slots", "conditions",
+                   "character", "display")
+VN_CONSENT_PATTERN_FIELDS = ("id", "channel", "min_hits")
+VN_DISPLAY_FIELDS = ("intro_fr", "intro_cn", "npc_lines_fr", "npc_lines_cn",
+                    "success_line_fr", "fail_line_fr")
+VN_ENDING_FIELDS = ("title_zh", "title_fr", "ending_line_fr")
+VN_TURN_MIN_FALLBACK = {"bibliotheque": 4, "nuit_deadline": 2}
+VN_ERROR_MSGS_FALLBACK = {
+    41001: "当前抉择不合法或步号跳步",
+    41002: "内容/关系版本与存档不符，请刷新后再来",
+    41003: "语言证据缺失或不匹配",
+    41004: "这句话还没说出要求的意思，再试一次吧～",
+    41005: "这句话越过了对方的边界，先停一停",
+    41006: "同意闸门未通过（需要池内同意句）",
+    41008: "无权访问这份存档",
+    41009: "该对话轮已使用或不属于本局",
+}
+
 
 def fail(message: str) -> "NoReturn":
     raise SystemExit(f"[export_static_data] 失败：{message}")
@@ -86,6 +106,137 @@ def assert_no_sensitive(value: Any, label: str) -> None:
     elif isinstance(value, list):
         for i, child in enumerate(value):
             assert_no_sensitive(child, f"{label}[{i}]")
+
+
+def vn_router_constant(name: str, fallback: dict[str, Any]) -> dict[str, Any]:
+    """从 vn.py 静态读取展示常量；读不到退回冻结兜底，绝不猜判定结果。"""
+    path = BACKEND_DIR / "routers" / "vn.py"
+    if not path.is_file():
+        return dict(fallback)
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    except (OSError, SyntaxError):
+        return dict(fallback)
+    for node in tree.body:
+        targets = node.targets if isinstance(node, ast.Assign) else (
+            [node.target] if isinstance(node, ast.AnnAssign) else []
+        )
+        if any(isinstance(t, ast.Name) and t.id == name for t in targets):
+            try:
+                value = ast.literal_eval(node.value)
+                return dict(value) if isinstance(value, dict) else dict(fallback)
+            except (ValueError, TypeError):
+                return dict(fallback)
+    return dict(fallback)
+
+
+def vn_event_character(event: dict, romanceable: set[str]) -> str | None:
+    """与后端 _character_of 同口径：slots.character 中首个可攻略角色。"""
+    for name in ((event.get("slots") or {}).get("character") or []):
+        if isinstance(name, str) and name in romanceable:
+            return name
+    return None
+
+
+def vn_display(event: dict, character: str | None) -> dict[str, Any]:
+    """公开呈现字段：角色专属台词优先，缺省回退通用 text_template。
+
+    绝不导出 required_utterance / groups / forbidden / effects 等判定字段。
+    """
+    text = event.get("text_template") or {}
+    lines = ((event.get("character_lines") or {}).get(character) or {}) if character else {}
+    if not isinstance(lines, dict):
+        lines = {}
+    npc_fr = lines.get("npc_lines_fr", text.get("npc_lines_fr") or [])
+    npc_cn = lines.get("npc_lines_cn") or []
+    display = {
+        "intro_fr": lines.get("intro_fr", text.get("intro_fr") or ""),
+        "intro_cn": lines.get("intro_cn", text.get("intro_cn") or ""),
+        "npc_lines_fr": [str(x) for x in npc_fr if isinstance(x, str)],
+        "npc_lines_cn": [str(x) for x in npc_cn if isinstance(x, str)],
+        "success_line_fr": lines.get("success_line_fr", text.get("success_line_fr") or ""),
+        "fail_line_fr": lines.get("fail_line_fr", text.get("fail_line_fr") or ""),
+    }
+    return whitelist(display, VN_DISPLAY_FIELDS, f"VN 呈现 {event.get('id')}/{character}")
+
+
+def vn_defs() -> dict[str, Any]:
+    """从冻结源生成 defs：判定字段白名单 + P5 只读呈现投影。"""
+    events_doc = read_json("vn_events")
+    affinity = read_json("vn_affinity")
+    content_version = events_doc.get("content_version")
+    affinity_config_version = affinity.get("affinity_config_version")
+    if not isinstance(content_version, str) or not content_version:
+        fail("vn_events.json 缺少顶层 content_version（S9 defs 必须原样下发）")
+    if not isinstance(affinity_config_version, str) or not affinity_config_version:
+        fail("vn_affinity.json 缺少顶层 affinity_config_version（S9 defs 必须原样下发）")
+    romanceable = set(affinity.get("romanceable") or [])
+
+    public_events = []
+    for event in events_doc.get("events") or []:
+        if not isinstance(event, dict) or not isinstance(event.get("id"), str):
+            fail("vn_events.json 存在无 id 的 event")
+        eid = event["id"]
+        pattern = ((event.get("text_template") or {}).get("required_utterance") or {})
+        conds = event.get("conditions") or {}
+        conditions = {key: conds[key] for key in
+                      ("cefr_min", "cefr_max", "level_min", "cooldown_days") if key in conds}
+        character = vn_event_character(event, romanceable)
+        row = {
+            "id": eid,
+            "family": event.get("family"),
+            "weight": event.get("weight"),
+            "scene_id": eid,
+            "choices": [eid + ":continue"],
+            "required_pattern_id": eid,
+            "channel": pattern.get("channel"),
+            "slots": sorted((event.get("slots") or {}).keys()),
+            "conditions": conditions,
+            "character": character,
+            "display": vn_display(event, character),
+        }
+        public_events.append(whitelist(row, VN_EVENT_FIELDS, f"VN 事件 {eid}"))
+
+    endings: dict[str, Any] = {}
+    for char, text in ((events_doc.get("ending_template") or {}).get("character_text") or {}).items():
+        if isinstance(text, dict):
+            endings[char] = {k: text.get(k, "") for k in VN_ENDING_FIELDS}
+
+    consent = affinity.get("consent_gate") or {}
+    patterns = []
+    for pattern in consent.get("required_patterns") or []:
+        if not isinstance(pattern, dict):
+            fail("vn_affinity.json consent_gate.required_patterns 存在非对象项")
+        patterns.append({
+            "id": pattern.get("id"),
+            "channel": pattern.get("channel"),
+            "min_hits": pattern.get("min_hits"),
+        })
+    pool_rows = [row for row in (consent.get("npc_agreement_pool") or [])
+                 if isinstance(row, dict) and isinstance(row.get("text_id"), str)]
+    pool = {row["text_id"] for row in pool_rows}
+    agree_texts = {row["text_id"]: row.get("text", "") for row in pool_rows}
+    return {
+        "content_version": content_version,
+        "affinity_config_version": affinity_config_version,
+        "events": public_events,
+        "characters": sorted(romanceable),
+        "thresholds": {k: v for k, v in (affinity.get("thresholds") or {}).items()
+                       if not str(k).startswith("_")},
+        "cefr_gate": {k: v for k, v in (affinity.get("cefr_gate") or {}).items()
+                      if not str(k).startswith("_")},
+        "flag_whitelist": list(affinity.get("flag_whitelist") or []),
+        "endings": endings,
+        "consent": {
+            "patterns": [{k: p.get(k) for k in VN_CONSENT_PATTERN_FIELDS} for p in patterns],
+            "agree_text_ids": sorted(pool),
+            "agree_texts": agree_texts,
+        },
+        "choice_id_format": "{event_id}:continue（等价：{event_id} / continue:{event_id}）",
+        "turn_min": vn_router_constant("_TURN_MIN", VN_TURN_MIN_FALLBACK),
+        "xp_rule": "min(本步通过 speech_act_match 的轮数 × 3, 12)，只读、零 xp_events 写入",
+        "error_codes": vn_router_constant("_ERR_MSGS", VN_ERROR_MSGS_FALLBACK),
+    }
 
 
 def build() -> dict[str, Any]:
@@ -168,8 +319,8 @@ def build() -> dict[str, Any]:
         "pronCoachTags": focus_tags,
         "roadmapDefs": backend_constant("common", "ROADMAP_DEFS"),
         "vnRoadmapDefs": backend_constant("common", "VN_ROADMAP_DEFS"),
-        # TASK-0114 VN 定义（S9 零网络）：从冻结源读取，避免重跑生成器丢失。
-        "vnDefs": read_json("vn_defs"),
+        # TASK-0114/0122 VN 定义（S9 零网络 + P5 呈现）：从冻结源生成，避免重跑生成器丢失。
+        "vnDefs": vn_defs(),
         "feedbackCategories": backend_constant("db", "FEEDBACK_CATEGORIES"),
         "grammarErrorTags": error_tags,
     }

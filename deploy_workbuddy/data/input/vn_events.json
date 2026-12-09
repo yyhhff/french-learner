@@ -1,0 +1,1797 @@
+{
+  "config_id": "vn_events",
+  "content_version": "1.0.0-p5",
+  "status": "P5 定稿：12 事件；7 角色 character_lines（Inès 2 组按用户 2026-12-09 新口径：礼貌好奇可问、冒犯贴合人物反应；头巾不作奖励）；判定规则未动",
+  "normalize": "nfkc_lower_ascii_fold_strip_punct",
+  "note": "required_utterance 全部为 GDD R1.5①/R1.6/R1.6b 冻结 patterns 对象；槽位 {{due_word}}/{{item}} 由事件实例注入后再匹配（slot_injected）。xp 字段仅为 cap 参考（上限 12），实际 xp_granted 由 vn_step_atomic 按通过轮数×3 封顶计算，不写 xp_events。conditions.affinity 为 non-authoritative 的 affinity_point_band，判定代码零引用；权威门槛走 level_min / cefr_min。",
+  "families_whitelist": [
+    "errands",
+    "cafe",
+    "wayfinding",
+    "health",
+    "study",
+    "night_help",
+    "admin",
+    "sport"
+  ],
+  "slot_character_whitelist": [
+    "chloe",
+    "anais",
+    "ines",
+    "yuna",
+    "lea",
+    "manon",
+    "margot",
+    "sam",
+    "npc_boulangere",
+    "npc_proprietaire",
+    "npc_guichet",
+    "npc_medecin",
+    "npc_vendeur",
+    "npc_libraire",
+    "npc_barista"
+  ],
+  "ending_template": {
+    "id_pattern": "ending_{{char}}",
+    "shared_skeleton": true,
+    "version": 1,
+    "note": "7 结局共享本骨架：角色差异只放 character_text map，不写 7 套独立分支（ADR-003 决策 5 / 收敛线②）。",
+    "text_template": {
+      "intro_fr": "La dernière journée du semestre. Le reste peut attendre.",
+      "intro_cn": "学期的最后一天。别的事都可以等等。",
+      "npc_lines_fr": [
+        "{{ending_line_fr}}"
+      ],
+      "required_utterance_ref": "consent_L3_L4",
+      "success_line_fr": "On reste. Pour l'instant.",
+      "fail_line_fr": "On se reverra."
+    },
+    "effects": {
+      "state_delta": {},
+      "affinity_delta": {},
+      "xp": null,
+      "achievement": null,
+      "flags_set": []
+    },
+    "character_text": {
+      "chloe": {
+        "title_zh": "同一把伞",
+        "title_fr": "Le même parapluie",
+        "ending_line_fr": "Il pleut. Tu viens sous mon parapluie ?"
+      },
+      "anais": {
+        "title_zh": "两个人的公寓",
+        "title_fr": "L'appartement à deux",
+        "ending_line_fr": "On renouvelle le bail. Ensemble ?"
+      },
+      "ines": {
+        "title_zh": "不必宣告",
+        "title_fr": "Sans le dire",
+        "ending_line_fr": "Personne d'autre n'a besoin de savoir. Toi et moi, ça suffit."
+      },
+      "yuna": {
+        "title_zh": "最后一班地铁",
+        "title_fr": "Le dernier métro",
+        "ending_line_fr": "On a raté le dernier métro. Je reste."
+      },
+      "lea": {
+        "title_zh": "下一场比赛",
+        "title_fr": "Le prochain match",
+        "ending_line_fr": "J'ai aimé te regarder courir. Et maintenant, je te dis."
+      },
+      "manon": {
+        "title_zh": "写下来的字",
+        "title_fr": "Les mots écrits",
+        "ending_line_fr": "Je te l'écris, pour une fois que je le dis vraiment."
+      },
+      "margot": {
+        "title_zh": "不看镜头",
+        "title_fr": "Sans regarder la caméra",
+        "ending_line_fr": "Je ne plaisante pas. Regarde — je ne regarde pas la caméra."
+      }
+    }
+  },
+  "events": [
+    {
+      "id": "boulangerie_pain",
+      "family": "errands",
+      "version": 1,
+      "weight": 10,
+      "conditions": {
+        "day_range": [
+          1,
+          365
+        ],
+        "cefr_min": "A2",
+        "cefr_max": "B1",
+        "level_min": {
+          "anais": 1
+        },
+        "state": {
+          "money": [
+            0,
+            50
+          ]
+        },
+        "flags_any": [],
+        "flags_none": [],
+        "season": [],
+        "cooldown_days": 3,
+        "requires_events": []
+      },
+      "slots": {
+        "character": [
+          "anais",
+          "chloe",
+          "yuna"
+        ],
+        "item": [
+          "baguette",
+          "croissant",
+          "cafe"
+        ],
+        "time": [
+          "matin",
+          "midi"
+        ]
+      },
+      "text_template": {
+        "intro_fr": "Bonjour ! Vous désirez ?",
+        "intro_cn": "您好！想要什么？",
+        "npc_lines_fr": [
+          "{{item}} tradition ? Elle est chaude.",
+          "Combien ?"
+        ],
+        "required_utterance": {
+          "channel": "speech",
+          "normalize": "nfkc_lower_ascii_fold_strip_punct",
+          "mode": "all_groups",
+          "min_hits": 2,
+          "groups": [
+            {
+              "id": "g_request_form",
+              "any_of": {
+                "phrases": [
+                  "je voudrais",
+                  "je veux",
+                  "je vais prendre",
+                  "je prends",
+                  "donnez moi",
+                  "sil vous plait"
+                ],
+                "regex": [
+                  "\\bje voudrais\\b",
+                  "\\bje vais prendre\\b"
+                ]
+              }
+            },
+            {
+              "id": "g_bread_item",
+              "any_of": {
+                "phrases": [
+                  "baguette",
+                  "pain",
+                  "croissant",
+                  "tradition",
+                  "une baguette",
+                  "du pain",
+                  "{{item}}"
+                ],
+                "regex": []
+              }
+            }
+          ],
+          "forbidden": {
+            "phrases": [
+              "je n en veux pas",
+              "je ne veux rien",
+              "je renonce"
+            ]
+          },
+          "on_fail": "remediation",
+          "_p4_note": "P4 槽位注入标注：在 GDD R1.6 ①冻结 phrases 上追加 {{item}} 占位（取值仍来自本事件 slots.item 白名单），语义等价，不新增判定分支。"
+        },
+        "success_line_fr": "Voilà ! Bonne journée.",
+        "fail_line_fr": "Hein ? Répétez, s'il vous plaît."
+      },
+      "learning": {
+        "vocab": [
+          "un pain",
+          "une baguette",
+          "tradition"
+        ],
+        "grammar": "条件式 je voudrais",
+        "speech_act": "request",
+        "cefr": "A2"
+      },
+      "effects": {
+        "state_delta": {
+          "relation": 2,
+          "money": -2,
+          "satiety": 1
+        },
+        "affinity_delta": {
+          "anais": 2
+        },
+        "xp": 12,
+        "achievement": "pain_chaud",
+        "flags_set": [
+          "bought_bread"
+        ]
+      },
+      "exclusive_with": [],
+      "seed_namespace": "errands",
+      "cross_ref": [
+        "boulangerie_pain_for_chloe"
+      ],
+      "character_lines": {
+        "anais": {
+          "intro_fr": "Tu peux me ramener un pain de la boulangerie, s'il te plaît ?",
+          "intro_cn": "你能从面包店给我带个面包吗？",
+          "npc_lines_fr": [
+            "Une baguette tradition, si tu peux.",
+            "Je te donne l'argent ce soir, promis."
+          ],
+          "npc_lines_cn": [
+            "如果可以的话，要一根传统法棍。",
+            "我今晚给你钱，保证。"
+          ],
+          "success_line_fr": "T'es un amour, merci !",
+          "fail_line_fr": "Répète doucement, avec « je voudrais »."
+        },
+        "chloe": {
+          "intro_fr": "Je t'attends devant la boulangerie, prends-moi un croissant.",
+          "intro_cn": "我在面包店门口等你，给我带个可颂。",
+          "npc_lines_fr": [
+            "Un croissant chaud, s'il te plaît, tu es un ange.",
+            "La queue avance, allez, tu peux le faire."
+          ],
+          "npc_lines_cn": [
+            "请给我一个热的可颂，你真是天使。",
+            "队伍在往前走，来，你能行的。"
+          ],
+          "success_line_fr": "Voilà mon croissant, t'es sympa aujourd'hui.",
+          "fail_line_fr": "Hé, respire et demande un croissant."
+        },
+        "yuna": {
+          "intro_fr": "Petit pain, petit bonheur : tu m'en rapportes un ?",
+          "intro_cn": "小面包，小幸福：你给我带一个回来吗？",
+          "npc_lines_fr": [
+            "Je veux un croissant, le plus croustillant, s'il te plaît.",
+            "Je te donne cinq euros, je négocie pas avec les boulangers."
+          ],
+          "npc_lines_cn": [
+            "我想要一个可颂，要最酥脆的，谢谢。",
+            "我给你五欧元，我不跟面包师讨价还价。"
+          ],
+          "success_line_fr": "Parfait, tu as trouvé le meilleur croissant.",
+          "fail_line_fr": "Non, non, dis « je voudrais », avec un sourire."
+        }
+      }
+    },
+    {
+      "id": "premier_cafe",
+      "family": "cafe",
+      "version": 1,
+      "weight": 9,
+      "conditions": {
+        "day_range": [
+          1,
+          365
+        ],
+        "cefr_min": "A1",
+        "cefr_max": "A2",
+        "level_min": {},
+        "state": {},
+        "flags_any": [],
+        "flags_none": [],
+        "season": [],
+        "cooldown_days": 5,
+        "requires_events": []
+      },
+      "slots": {
+        "character": [
+          "chloe",
+          "sam"
+        ],
+        "item": [
+          "cafe",
+          "the",
+          "croissant"
+        ],
+        "time": [
+          "matin",
+          "midi"
+        ]
+      },
+      "text_template": {
+        "intro_fr": "Qu'est-ce que vous voulez ?",
+        "intro_cn": "您想要什么？",
+        "npc_lines_fr": [
+          "Chaud ou froid ?"
+        ],
+        "required_utterance": {
+          "channel": "speech",
+          "normalize": "nfkc_lower_ascii_fold_strip_punct",
+          "mode": "all_groups",
+          "min_hits": 2,
+          "groups": [
+            {
+              "id": "g_politeness",
+              "any_of": {
+                "phrases": [
+                  "je voudrais",
+                  "sil vous plait",
+                  "merci beaucoup"
+                ],
+                "regex": [
+                  "\\bje voudrais\\b"
+                ]
+              }
+            },
+            {
+              "id": "g_order_item",
+              "any_of": {
+                "phrases": [
+                  "cafe",
+                  "the",
+                  "croissant",
+                  "chocolat",
+                  "jus",
+                  "un cafe",
+                  "un the"
+                ],
+                "regex": []
+              }
+            }
+          ],
+          "forbidden": {
+            "phrases": [
+              "donne moi",
+              "je veux sans merci"
+            ]
+          },
+          "on_fail": "remediation",
+          "_p4_note": "勘误：删除带撇号的 \"s'il vous plait\"，与 strip_punct 归一化冲突且已有正确形式。"
+        },
+        "success_line_fr": "Voilà, bonne journée !",
+        "fail_line_fr": "Je répète : qu'est-ce que vous voulez ?"
+      },
+      "learning": {
+        "vocab": [
+          "un cafe",
+          "chaud",
+          "froid"
+        ],
+        "grammar": "veux vs voudrais 礼貌层级",
+        "speech_act": "order",
+        "cefr": "A1"
+      },
+      "effects": {
+        "state_delta": {
+          "happiness": 1,
+          "social": 1
+        },
+        "affinity_delta": {
+          "chloe": 1
+        },
+        "xp": null,
+        "achievement": "premier_cafe",
+        "flags_set": []
+      },
+      "exclusive_with": [],
+      "seed_namespace": "cafe",
+      "cross_ref": [],
+      "character_lines": {
+        "chloe": {
+          "intro_fr": "Assieds-toi, je t'invite au café, mais tu commandes.",
+          "intro_cn": "坐下，我请你喝咖啡，不过你来点。",
+          "npc_lines_fr": [
+            "Un café chaud, s'il te plaît, et merci beaucoup.",
+            "Tu vois, c'est facile, non ?"
+          ],
+          "npc_lines_cn": [
+            "请给我一杯热咖啡，非常感谢。",
+            "你看，这很简单，对吧？"
+          ],
+          "success_line_fr": "Voilà, tu l'as dit comme une Lyonnaise.",
+          "fail_line_fr": "Hé, encore un essai : un café, s'il te plaît."
+        }
+      }
+    },
+    {
+      "id": "ou_est_metro",
+      "family": "wayfinding",
+      "version": 1,
+      "weight": 8,
+      "conditions": {
+        "day_range": [
+          1,
+          365
+        ],
+        "cefr_min": "A1",
+        "cefr_max": "A2",
+        "level_min": {},
+        "state": {},
+        "flags_any": [],
+        "flags_none": [],
+        "season": [],
+        "cooldown_days": 4,
+        "requires_events": []
+      },
+      "slots": {
+        "character": [
+          "npc_vendeur",
+          "sam"
+        ],
+        "item": [
+          "metro",
+          "gare"
+        ],
+        "time": [
+          "matin",
+          "midi"
+        ]
+      },
+      "text_template": {
+        "intro_fr": "Excusez-moi, où est la station de métro ?",
+        "intro_cn": "打扰一下，地铁站在哪里？",
+        "npc_lines_fr": [
+          "C'est à cinq minutes, tout droit.",
+          "Merci beaucoup !"
+        ],
+        "required_utterance": {
+          "channel": "speech",
+          "normalize": "nfkc_lower_ascii_fold_strip_punct",
+          "mode": "all_groups",
+          "min_hits": 2,
+          "groups": [
+            {
+              "id": "g_ask",
+              "any_of": {
+                "phrases": [
+                  "excusez moi",
+                  "ou est",
+                  "ou se trouve",
+                  "je cherche",
+                  "pardon",
+                  "connaissez vous",
+                  "sauriez vous"
+                ],
+                "regex": [
+                  "\\bou est\\b",
+                  "\\bje cherche\\b"
+                ]
+              }
+            },
+            {
+              "id": "g_place",
+              "any_of": {
+                "phrases": [
+                  "metro",
+                  "gare",
+                  "station",
+                  "rue",
+                  "arret",
+                  "adresse",
+                  "station de metro"
+                ],
+                "regex": []
+              }
+            }
+          ],
+          "forbidden": {
+            "phrases": [
+              "je sais ou c est",
+              "je ne cherche rien"
+            ]
+          },
+          "on_fail": "remediation"
+        },
+        "success_line_fr": "Bon, vous y êtes presque.",
+        "fail_line_fr": "Hein ? Vous cherchez quoi, exactement ?"
+      },
+      "learning": {
+        "vocab": [
+          "la station",
+          "tout droit",
+          "a gauche"
+        ],
+        "grammar": "ou est / ou se trouve",
+        "speech_act": "ask_direction",
+        "cefr": "A1"
+      },
+      "effects": {
+        "state_delta": {
+          "happiness": 1,
+          "knowledge": 1
+        },
+        "affinity_delta": {},
+        "xp": null,
+        "achievement": "sait_direction",
+        "flags_set": []
+      },
+      "exclusive_with": [],
+      "seed_namespace": "wayfinding",
+      "cross_ref": []
+    },
+    {
+      "id": "doctor_headache",
+      "family": "health",
+      "version": 1,
+      "weight": 8,
+      "conditions": {
+        "day_range": [
+          1,
+          365
+        ],
+        "cefr_min": "A2",
+        "cefr_max": "B1",
+        "level_min": {},
+        "state": {
+          "health": [
+            0,
+            5
+          ]
+        },
+        "flags_any": [],
+        "flags_none": [],
+        "season": [],
+        "cooldown_days": 7,
+        "requires_events": []
+      },
+      "slots": {
+        "character": [
+          "npc_medecin",
+          "anais"
+        ],
+        "item": [
+          "medicament",
+          "ordonnance"
+        ],
+        "time": [
+          "matin",
+          "midi"
+        ]
+      },
+      "text_template": {
+        "intro_fr": "Qu'est-ce qui ne va pas ?",
+        "intro_cn": "哪里不舒服？",
+        "npc_lines_fr": [
+          "Vous avez de la fièvre ?"
+        ],
+        "required_utterance": {
+          "channel": "speech",
+          "normalize": "nfkc_lower_ascii_fold_strip_punct",
+          "mode": "all_groups",
+          "min_hits": 2,
+          "groups": [
+            {
+              "id": "g_symptom",
+              "any_of": {
+                "phrases": [
+                  "jai mal",
+                  "mal a la tete",
+                  "jai de la fievre",
+                  "je tousse",
+                  "mal au ventre",
+                  "je me sens mal",
+                  "jai tres froid"
+                ],
+                "regex": [
+                  "\\bjai mal\\b",
+                  "\\bmal a\\b"
+                ]
+              }
+            },
+            {
+              "id": "g_duration",
+              "any_of": {
+                "phrases": [
+                  "depuis",
+                  "hier",
+                  "depuis hier",
+                  "depuis deux jours",
+                  "ca fait deux jours",
+                  "ce matin"
+                ],
+                "regex": [
+                  "\\bdepuis\\b"
+                ]
+              }
+            }
+          ],
+          "forbidden": {
+            "phrases": [
+              "je vais tres bien",
+              "je nai rien"
+            ]
+          },
+          "on_fail": "remediation"
+        },
+        "success_line_fr": "Prenez ça, et reposez-vous.",
+        "fail_line_fr": "Décrivez-moi précisément, s'il vous plaît."
+      },
+      "learning": {
+        "vocab": [
+          "avoir mal a",
+          "la fievre",
+          "depuis"
+        ],
+        "grammar": "avoir mal à + depuis（时间）",
+        "speech_act": "describe_symptom",
+        "cefr": "A2"
+      },
+      "effects": {
+        "state_delta": {
+          "health": 3,
+          "happiness": 1,
+          "money": -8
+        },
+        "affinity_delta": {
+          "anais": 2
+        },
+        "xp": null,
+        "achievement": "bien_soigner",
+        "flags_set": [],
+        "_note": "affinity_delta.anais 适用「Anaïs 陪去」实例；未陪去的上层按 flags 决定不发。"
+      },
+      "exclusive_with": [],
+      "seed_namespace": "health",
+      "cross_ref": [],
+      "character_lines": {
+        "anais": {
+          "intro_fr": "Tu as l'air épuisée, raconte au médecin, je reste là.",
+          "intro_cn": "你看起来累坏了，跟医生说吧，我在这儿陪着。",
+          "npc_lines_fr": [
+            "Mal à la tête depuis hier, c'est ça ?",
+            "Je tiens ton sac, tu n'as qu'à parler."
+          ],
+          "npc_lines_cn": [
+            "从昨天开始头疼，是这样吗？",
+            "我帮你拿着包，你只要说话就行。"
+          ],
+          "success_line_fr": "Voilà, tu l'as dit, je suis fière de toi.",
+          "fail_line_fr": "Répète doucement, je suis là, je t'écoute."
+        }
+      }
+    },
+    {
+      "id": "bibliotheque",
+      "family": "study",
+      "version": 1,
+      "weight": 9,
+      "conditions": {
+        "day_range": [
+          1,
+          365
+        ],
+        "cefr_min": "A2",
+        "cefr_max": "B1",
+        "level_min": {
+          "ines": 1
+        },
+        "affinity": {
+          "ines": [
+            1,
+            4
+          ],
+          "semantics": "affinity_point_band",
+          "non_authoritative": true
+        },
+        "state": {
+          "due_cards_min": 3
+        },
+        "flags_any": [],
+        "flags_none": [],
+        "season": [],
+        "cooldown_days": 3,
+        "requires_events": []
+      },
+      "slots": {
+        "character": [
+          "ines",
+          "manon",
+          "npc_libraire"
+        ],
+        "item": [
+          "droit",
+          "histoire"
+        ],
+        "time": [
+          "midi",
+          "soir"
+        ]
+      },
+      "text_template": {
+        "intro_fr": "Bonjour. Tu étudies ici souvent ?",
+        "intro_cn": "你好。你常在这里学习吗？",
+        "npc_lines_fr": [
+          "Oui, j'aime bien le calme. Et toi ?",
+          "Moi aussi. Je prépare un examen de droit."
+        ],
+        "required_utterance": {
+          "channel": "speech",
+          "normalize": "nfkc_lower_ascii_fold_strip_punct",
+          "mode": "all_groups",
+          "min_hits": 2,
+          "groups": [
+            {
+              "id": "g_topic",
+              "any_of": {
+                "phrases": [
+                  "souvent",
+                  "jaime bien",
+                  "je prefere",
+                  "le calme",
+                  "examen de droit",
+                  "et toi",
+                  "jetudie ici"
+                ],
+                "regex": [
+                  "\\bjaime bien\\b",
+                  "\\bje prefere\\b"
+                ]
+              }
+            },
+            {
+              "id": "g_due_word",
+              "any_of": {
+                "phrases": [
+                  "{{due_word}}"
+                ],
+                "regex": []
+              }
+            }
+          ],
+          "forbidden": {
+            "phrases": [
+              "je deteste etudier",
+              "je pars"
+            ]
+          },
+          "on_fail": "remediation",
+          "_p4_note": "{{due_word}} 为当日到期词卡注入槽位（R1.6 工程提示 1），未注入即 slot_injected=false 并 fail-closed。"
+        },
+        "success_line_fr": "On se retrouve ici, la prochaine fois ?",
+        "fail_line_fr": "Ce n'est pas grave. Reprenons."
+      },
+      "learning": {
+        "vocab": [
+          "souvent",
+          "le calme",
+          "un examen"
+        ],
+        "grammar": "aimer bien / préférer",
+        "speech_act": "small_talk",
+        "cefr": "A2"
+      },
+      "effects": {
+        "state_delta": {
+          "knowledge": 2,
+          "relation": 1
+        },
+        "affinity_delta": {
+          "ines": 2
+        },
+        "xp": null,
+        "achievement": "habituee_bibliotheque",
+        "flags_set": []
+      },
+      "exclusive_with": [],
+      "seed_namespace": "study",
+      "cross_ref": [
+        "ines_tu_shift"
+      ],
+      "character_lines": {
+        "manon": {
+          "intro_fr": "…Bonjour, je viens ici pour le calme.",
+          "intro_cn": "……你好，我来这里是为了安静。",
+          "npc_lines_fr": [
+            "J'aime bien cette table, on n'entend que les pages.",
+            "Et vous, vous étudiez ici aussi ?"
+          ],
+          "npc_lines_cn": [
+            "我很喜欢这张桌子，只听得见翻页声。",
+            "那您呢，您也在这里学习吗？"
+          ],
+          "success_line_fr": "…D'accord, on reste ici, alors.",
+          "fail_line_fr": "Ce n'est pas grave, je peux attendre."
+        },
+        "ines": {
+          "intro_fr": "Bonjour. Vous étudiez ici souvent ?",
+          "intro_cn": "你好。你常来这里自习吗？",
+          "npc_lines_fr": [
+            "J'aime le calme d'ici. Si vous êtes curieuse, vous pouvez me poser vos questions.",
+            "Ma famille, ma foi, même mon voile et comment je le porte — tout est permis, je vous réponds à ma façon."
+          ],
+          "npc_lines_cn": [
+            "我喜欢这里的安静。你要是好奇，尽管问我。",
+            "我的家人、我的信仰，甚至我的头巾和怎么戴——都可以问，我会按自己的方式回答。"
+          ],
+          "success_line_fr": "On se retrouve ici, la prochaine fois ?",
+          "fail_line_fr": "Je préfère qu'on reste courtoise. Reprenons quand vous voulez."
+        }
+      }
+    },
+    {
+      "id": "ines_tu_shift",
+      "family": "study",
+      "version": 1,
+      "weight": 6,
+      "conditions": {
+        "day_range": [
+          1,
+          365
+        ],
+        "cefr_min": "A2",
+        "cefr_max": "B1",
+        "level_min": {
+          "ines": 2
+        },
+        "state": {},
+        "flags_any": [],
+        "flags_none": [
+          "ines_tu_shift"
+        ],
+        "season": [],
+        "cooldown_days": 0,
+        "requires_events": [
+          "bibliotheque"
+        ]
+      },
+      "slots": {
+        "character": [
+          "ines"
+        ],
+        "item": [
+          "livre",
+          "the"
+        ],
+        "time": [
+          "midi",
+          "soir"
+        ]
+      },
+      "text_template": {
+        "intro_fr": "Tu viens ? J'ai trouvé un livre pour toi.",
+        "intro_cn": "你来吗？我给你找到了一本书。",
+        "npc_lines_fr": [
+          "On se tutoie ? ... Non, laisse. Je te tutoie. Ça te va ?"
+        ],
+        "required_utterance": {
+          "channel": "speech",
+          "normalize": "nfkc_lower_ascii_fold_strip_punct",
+          "mode": "all_groups",
+          "min_hits": 1,
+          "groups": [
+            {
+              "id": "g_tu_acknowledge",
+              "any_of": {
+                "phrases": [
+                  "on se tutoie",
+                  "on se tutoye",
+                  "tu me tutoyes",
+                  "on peut se tutoyer",
+                  "si on se tutoyait"
+                ],
+                "regex": [
+                  "\\bon se tutoie\\b"
+                ]
+              }
+            }
+          ],
+          "forbidden": {
+            "phrases": []
+          },
+          "on_fail": "remediation"
+        },
+        "success_line_fr": "Tant mieux. Je continue comme ça.",
+        "fail_line_fr": "On peut en reparler."
+      },
+      "learning": {
+        "vocab": [
+          "se tutoyer",
+          "tu",
+          "vous"
+        ],
+        "grammar": "vous→tu 突发式改口",
+        "speech_act": "acknowledge_tu",
+        "cefr": "A2"
+      },
+      "effects": {
+        "state_delta": {
+          "relation": 1
+        },
+        "affinity_delta": {},
+        "xp": null,
+        "achievement": "on_se_tutoie",
+        "flags_set": [
+          "ines_tu_shift"
+        ],
+        "_note": "⑤b 特例：无授权闸门（NPC 突发改口不设玩家闸门）。ines_tu_shift 由 NPC 突发改口置位一次、幂等；玩家确认语本身不置位，重复触发不重复写入。禁摘巾红线：本事件不涉 hijab、不作可解锁物件。"
+      },
+      "exclusive_with": [],
+      "seed_namespace": "study",
+      "cross_ref": [
+        "bibliotheque"
+      ],
+      "character_lines": {
+        "ines": {
+          "intro_fr": "Tu viens ? J'ai trouvé un livre pour toi.",
+          "intro_cn": "你来吗？我给你找了本书。",
+          "npc_lines_fr": [
+            "Assieds-toi. J'ai trouvé un livre qui te plairait, je crois.",
+            "Tu viens ? On lit un peu ensemble ?"
+          ],
+          "npc_lines_cn": [
+            "坐吧。我找了本书，我想你会喜欢。",
+            "来吗？我们一起看一会儿？"
+          ],
+          "success_line_fr": "Tant mieux. Je continue comme ça.",
+          "fail_line_fr": "On peut en reparler. Prends ton temps."
+        }
+      }
+    },
+    {
+      "id": "nuit_deadline",
+      "family": "night_help",
+      "version": 1,
+      "weight": 9,
+      "conditions": {
+        "day_range": [
+          1,
+          365
+        ],
+        "cefr_min": "A2",
+        "cefr_max": "B1",
+        "level_min": {
+          "anais": 2
+        },
+        "state": {
+          "stress": [
+            4,
+            10
+          ]
+        },
+        "flags_any": [],
+        "flags_none": [],
+        "season": [],
+        "cooldown_days": 5,
+        "requires_events": [
+          "boulangerie_pain"
+        ]
+      },
+      "slots": {
+        "character": [
+          "anais",
+          "chloe"
+        ],
+        "item": [
+          "plan",
+          "cafe"
+        ],
+        "time": [
+          "soir"
+        ]
+      },
+      "text_template": {
+        "intro_fr": "Je n'y arrive pas... Tu peux m'aider ?",
+        "intro_cn": "我做不下去……你能帮我吗？",
+        "npc_lines_fr": [
+          "Bien sûr. Montre-moi ton plan.",
+          "T'es la meilleure ! Je te dois un café."
+        ],
+        "required_utterance": {
+          "channel": "speech",
+          "normalize": "nfkc_lower_ascii_fold_strip_punct",
+          "mode": "all_groups",
+          "min_hits": 2,
+          "groups": [
+            {
+              "id": "g_offer_help",
+              "any_of": {
+                "phrases": [
+                  "bien sur",
+                  "je peux",
+                  "tu peux",
+                  "je vais taider",
+                  "montre moi",
+                  "laisse moi faire",
+                  "je suis la"
+                ],
+                "regex": [
+                  "\\bbien sur\\b",
+                  "\\bje peux\\b"
+                ]
+              }
+            },
+            {
+              "id": "g_encourage",
+              "any_of": {
+                "phrases": [
+                  "tes la meilleure",
+                  "tu es la meilleure",
+                  "je crois en toi",
+                  "tu vas y arriver",
+                  "courage",
+                  "ne tinquiete pas",
+                  "je te soutiens"
+                ],
+                "regex": [
+                  "\\btu vas y arriver\\b"
+                ]
+              }
+            }
+          ],
+          "forbidden": {
+            "phrases": [
+              "je nai pas le temps",
+              "laisse tomber",
+              "je ne peux pas taider"
+            ]
+          },
+          "on_fail": "remediation",
+          "_p4_note": "勘误：\"je teas\" 笔误且语义过界，改为 \"je te soutiens\"。"
+        },
+        "success_line_fr": "On a fini ! Merci vraiment.",
+        "fail_line_fr": "Répète-moi ça, je n'ai pas compris."
+      },
+      "learning": {
+        "vocab": [
+          "aider",
+          "soutenir",
+          "le plan"
+        ],
+        "grammar": "tu peux / bien sûr",
+        "speech_act": "offer_help",
+        "cefr": "A2"
+      },
+      "effects": {
+        "state_delta": {
+          "relation": 3,
+          "happiness": 1,
+          "health": -1
+        },
+        "affinity_delta": {
+          "anais": 3
+        },
+        "xp": null,
+        "achievement": "ensemble_nuit",
+        "flags_set": []
+      },
+      "exclusive_with": [],
+      "seed_namespace": "night_help",
+      "cross_ref": [
+        "chloe"
+      ],
+      "character_lines": {
+        "anais": {
+          "intro_fr": "J'ai encore deux pages, tu peux rester avec moi ?",
+          "intro_cn": "我还有两页，你能陪我待一会儿吗？",
+          "npc_lines_fr": [
+            "Montre-moi ton plan, je regarde avec toi.",
+            "Je te dois un café demain, promis."
+          ],
+          "npc_lines_cn": [
+            "把你的方案给我看看，我跟你一起看。",
+            "我明天请你喝咖啡，保证。"
+          ],
+          "success_line_fr": "On a fini, t'es un amour, merci.",
+          "fail_line_fr": "Attends, je n'ai pas compris, tu répètes ?"
+        },
+        "chloe": {
+          "intro_fr": "Il est minuit et tu travailles encore, sérieux ?",
+          "intro_cn": "都午夜了你还在工作，认真的吗？",
+          "npc_lines_fr": [
+            "Montre-moi ton plan, on va le finir ensemble.",
+            "Tu vas y arriver, je te soutiens, allez."
+          ],
+          "npc_lines_cn": [
+            "把你的方案给我看，我们一起做完。",
+            "你会做到的，我支持你，加油。"
+          ],
+          "success_line_fr": "Voilà, on a fini, je t'avais dit.",
+          "fail_line_fr": "Hé, reprends, je n'ai pas bien entendu."
+        }
+      }
+    },
+    {
+      "id": "marche_aux_puces",
+      "family": "errands",
+      "version": 1,
+      "weight": 8,
+      "conditions": {
+        "day_range": [
+          1,
+          365
+        ],
+        "cefr_min": "A2",
+        "cefr_max": "B1",
+        "level_min": {
+          "yuna": 1
+        },
+        "state": {
+          "money": [
+            0,
+            20
+          ]
+        },
+        "flags_any": [],
+        "flags_none": [],
+        "season": [],
+        "cooldown_days": 6,
+        "requires_events": []
+      },
+      "slots": {
+        "character": [
+          "yuna",
+          "npc_vendeur"
+        ],
+        "item": [
+          "vintage",
+          "livre",
+          "affiche"
+        ],
+        "time": [
+          "midi",
+          "soir"
+        ]
+      },
+      "text_template": {
+        "intro_fr": "Alors, combien tu en veux ?",
+        "intro_cn": "那么，你要出多少钱？",
+        "npc_lines_fr": [
+          "Trop cher ! Je te donne cinq euros.",
+          "C'est d'accord ?"
+        ],
+        "required_utterance": {
+          "channel": "speech",
+          "normalize": "nfkc_lower_ascii_fold_strip_punct",
+          "mode": "all_groups",
+          "min_hits": 2,
+          "groups": [
+            {
+              "id": "g_haggle",
+              "any_of": {
+                "phrases": [
+                  "trop cher",
+                  "je te donne",
+                  "je ten donne",
+                  "moins cher",
+                  "cest daccord",
+                  "daccord",
+                  "je propose",
+                  "marche"
+                ],
+                "regex": [
+                  "\\btrop cher\\b",
+                  "\\bje te donne\\b"
+                ]
+              }
+            },
+            {
+              "id": "g_price",
+              "any_of": {
+                "phrases": [
+                  "cinq euros",
+                  "dix euros",
+                  "vingt euros",
+                  "deux euros",
+                  "trois euros",
+                  "cinq",
+                  "dix"
+                ],
+                "regex": [
+                  "\\b\\d{1,3}\\s*euros?\\b",
+                  "\\b(cinq|dix|vingt|trente)\\b"
+                ]
+              }
+            }
+          ],
+          "forbidden": {
+            "phrases": [
+              "je laisse",
+              "je renonce",
+              "je paye le prix"
+            ]
+          },
+          "on_fail": "remediation"
+        },
+        "success_line_fr": "Marché conclu !",
+        "fail_line_fr": "Non, trop cher pour moi."
+      },
+      "learning": {
+        "vocab": [
+          "trop cher",
+          "je te donne",
+          "daccord"
+        ],
+        "grammar": "口语 tu + 数字",
+        "speech_act": "haggle",
+        "cefr": "A2"
+      },
+      "effects": {
+        "state_delta": {
+          "money": 5,
+          "happiness": 1
+        },
+        "affinity_delta": {
+          "yuna": 2
+        },
+        "xp": null,
+        "achievement": "bonne_affaire",
+        "flags_set": []
+      },
+      "exclusive_with": [],
+      "seed_namespace": "errands",
+      "cross_ref": [],
+      "character_lines": {
+        "yuna": {
+          "intro_fr": "Cette affiche est trop chère, tu la vois ?",
+          "intro_cn": "这张海报太贵了，你看到了吗？",
+          "npc_lines_fr": [
+            "Trop cher, je te donne cinq euros, d'accord ?",
+            "Tu viens avec moi, je négocie et tu regardes."
+          ],
+          "npc_lines_cn": [
+            "太贵了，我给你五欧元，可以吗？",
+            "你跟我来，我砍价，你在旁边看着。"
+          ],
+          "success_line_fr": "Marché conclu, je t'offre un café.",
+          "fail_line_fr": "Trop cher pour moi, on cherche une autre affiche."
+        }
+      }
+    },
+    {
+      "id": "titre_de_sejour",
+      "family": "admin",
+      "version": 1,
+      "weight": 7,
+      "conditions": {
+        "day_range": [
+          7,
+          365
+        ],
+        "cefr_min": "B1",
+        "cefr_max": "B2",
+        "level_min": {},
+        "state": {},
+        "flags_any": [],
+        "flags_none": [],
+        "season": [],
+        "cooldown_days": 30,
+        "requires_events": []
+      },
+      "slots": {
+        "character": [
+          "npc_guichet"
+        ],
+        "item": [
+          "passeport",
+          "attestation"
+        ],
+        "time": [
+          "matin"
+        ]
+      },
+      "text_template": {
+        "intro_fr": "Je voudrais renouveler mon titre de séjour, s'il vous plaît.",
+        "intro_cn": "我想续签我的居留证，谢谢。",
+        "npc_lines_fr": [
+          "Avez-vous tous les documents ?",
+          "Oui, voici mon passeport et mon attestation."
+        ],
+        "required_utterance": {
+          "channel": "speech",
+          "normalize": "nfkc_lower_ascii_fold_strip_punct",
+          "mode": "all_groups",
+          "min_hits": 2,
+          "groups": [
+            {
+              "id": "g_admin_intent",
+              "any_of": {
+                "phrases": [
+                  "renouveler",
+                  "titre de sejour",
+                  "jai apporte",
+                  "voici",
+                  "jai besoin de",
+                  "je voudrais",
+                  "je dois"
+                ],
+                "regex": [
+                  "\\brenouveler\\b",
+                  "\\btitre de sejour\\b"
+                ]
+              }
+            },
+            {
+              "id": "g_documents",
+              "any_of": {
+                "phrases": [
+                  "passeport",
+                  "attestation",
+                  "documents",
+                  "justificatif",
+                  "photo",
+                  "visa",
+                  "papiers"
+                ],
+                "regex": [
+                  "\\bpasseport\\b",
+                  "\\battestation\\b"
+                ]
+              }
+            }
+          ],
+          "forbidden": {
+            "phrases": [
+              "je nai rien"
+            ]
+          },
+          "on_fail": "remediation",
+          "branch_on_match": [
+            {
+              "flag": "missing_doc",
+              "match": {
+                "phrases": [
+                  "jai oublie mes papiers a la maison"
+                ],
+                "regex": []
+              },
+              "route": "supplement_doc",
+              "note": "不扣好感、不锁线、不判失败；补齐材料后复用本模板重判"
+            }
+          ],
+          "_p4_note": "⑧ 裁定：忘带材料从 forbidden 移入 branch_on_match→missing_doc 补件支线；fail-closed 时 forbidden 一票否决优先于 branch，同句双命中不置 missing_doc。须升 affinity_config_version 否则补件支线被双版本校验拒。"
+        },
+        "success_line_fr": "Voilà, c'est en règle. À bientôt.",
+        "fail_line_fr": "Il nous manque des pièces. Revenez quand vous les aurez."
+      },
+      "learning": {
+        "vocab": [
+          "le titre de sejour",
+          "renouveler",
+          "les documents"
+        ],
+        "grammar": "复合过去时 / 正式法语",
+        "speech_act": "admin_request",
+        "cefr": "B1"
+      },
+      "effects": {
+        "state_delta": {
+          "knowledge": 3
+        },
+        "affinity_delta": {},
+        "xp": null,
+        "achievement": "rester",
+        "flags_set": [],
+        "_note": "全体角色对话好感 +1 由上层按解锁层级派发，不在本事件 affinity_delta 写死。"
+      },
+      "exclusive_with": [],
+      "seed_namespace": "admin",
+      "cross_ref": []
+    },
+    {
+      "id": "premier_kilometre",
+      "family": "sport",
+      "version": 1,
+      "weight": 8,
+      "conditions": {
+        "day_range": [
+          1,
+          365
+        ],
+        "cefr_min": "A1",
+        "cefr_max": "A2",
+        "level_min": {
+          "lea": 0
+        },
+        "state": {
+          "health": [
+            3,
+            10
+          ]
+        },
+        "flags_any": [],
+        "flags_none": [],
+        "season": [],
+        "cooldown_days": 4,
+        "requires_events": []
+      },
+      "slots": {
+        "character": [
+          "lea",
+          "yuna"
+        ],
+        "item": [
+          "terrain",
+          "parc"
+        ],
+        "time": [
+          "matin",
+          "soir"
+        ]
+      },
+      "text_template": {
+        "intro_fr": "Allez, un tour avec moi ?",
+        "intro_cn": "来，跟我跑一圈？",
+        "npc_lines_fr": [
+          "Tu tiens le rythme ?",
+          "Allez, encore un kilomètre !"
+        ],
+        "required_utterance": {
+          "channel": "speech",
+          "normalize": "nfkc_lower_ascii_fold_strip_punct",
+          "mode": "all_groups",
+          "min_hits": 2,
+          "groups": [
+            {
+              "id": "g_ack",
+              "any_of": {
+                "phrases": [
+                  "daccord",
+                  "on y va",
+                  "jarrive",
+                  "allez",
+                  "viens",
+                  "je te suis",
+                  "allons y",
+                  "avec plaisir"
+                ],
+                "regex": []
+              }
+            },
+            {
+              "id": "g_sport",
+              "any_of": {
+                "phrases": [
+                  "courir",
+                  "cours",
+                  "course",
+                  "rythme",
+                  "kilometre",
+                  "un tour",
+                  "terrain",
+                  "match",
+                  "sport",
+                  "jogging"
+                ],
+                "regex": []
+              }
+            }
+          ],
+          "forbidden": {
+            "phrases": [
+              "je suis malade",
+              "j ai mal"
+            ]
+          },
+          "on_fail": "remediation"
+        },
+        "success_line_fr": "Premier kilomètre ! T'es pas mal, finalement.",
+        "fail_line_fr": "On ralentit, mais on continue."
+      },
+      "learning": {
+        "vocab": [
+          "courir",
+          "le rythme",
+          "un kilometre"
+        ],
+        "grammar": "aller + inf / impératif allez",
+        "speech_act": "accept_invite",
+        "cefr": "A1"
+      },
+      "effects": {
+        "state_delta": {
+          "health": 2,
+          "happiness": 1
+        },
+        "affinity_delta": {
+          "lea": 1
+        },
+        "xp": null,
+        "achievement": "premier_km",
+        "flags_set": []
+      },
+      "exclusive_with": [],
+      "seed_namespace": "sport",
+      "cross_ref": [],
+      "character_lines": {
+        "yuna": {
+          "intro_fr": "Allez, viens, mon petit chat, on fait un kilomètre.",
+          "intro_cn": "来呀，我的小猫咪，我们跑一公里。",
+          "npc_lines_fr": [
+            "Tu tiens le rythme si je ralentis un peu ?",
+            "Encore un kilomètre et je t'offre un café."
+          ],
+          "npc_lines_cn": [
+            "如果我慢一点，你跟得上节奏吗？",
+            "再跑一公里，我就请你喝咖啡。"
+          ],
+          "success_line_fr": "Premier kilomètre, on est encore en vie !",
+          "fail_line_fr": "On ralentit et on continue, je te suis."
+        },
+        "lea": {
+          "intro_fr": "Allez, on sort courir : un kilomètre, tranquille.",
+          "intro_cn": "来，我们出去跑步：一公里，慢慢来。",
+          "npc_lines_fr": [
+            "Rythme lent, je te couvre, t'inquiète.",
+            "Regarde tes pieds, un, deux, et cours !"
+          ],
+          "npc_lines_cn": [
+            "慢节奏，我罩着你，别担心。",
+            "看着脚步，一，二，然后跑！"
+          ],
+          "success_line_fr": "Un kilomètre, t'as tenu le rythme, bravo.",
+          "fail_line_fr": "On ralentit, mais je reste avec toi."
+        }
+      }
+    },
+    {
+      "id": "mot_sur_papier",
+      "family": "study",
+      "version": 1,
+      "weight": 8,
+      "conditions": {
+        "day_range": [
+          1,
+          365
+        ],
+        "cefr_min": "A2",
+        "cefr_max": "B1",
+        "level_min": {
+          "manon": 1
+        },
+        "affinity": {
+          "manon": [
+            2,
+            5
+          ],
+          "semantics": "affinity_point_band",
+          "non_authoritative": true
+        },
+        "state": {
+          "due_cards_min": 1
+        },
+        "flags_any": [],
+        "flags_none": [],
+        "season": [],
+        "cooldown_days": 4,
+        "requires_events": []
+      },
+      "slots": {
+        "character": [
+          "manon",
+          "ines"
+        ],
+        "item": [
+          "papier",
+          "carnet"
+        ],
+        "time": [
+          "midi",
+          "soir"
+        ]
+      },
+      "text_template": {
+        "intro_fr": "J'ai laissé un mot sur ton papier. Tu l'as lu ?",
+        "intro_cn": "我在你的纸上留了句话。你看到了吗？",
+        "npc_lines_fr": [
+          "Il est doux, ce silence. Tu trouves ?"
+        ],
+        "required_utterance": {
+          "channel": "text",
+          "normalize": "nfkc_lower_ascii_fold_strip_punct",
+          "mode": "all_groups",
+          "min_hits": 2,
+          "groups": [
+            {
+              "id": "g_due_card",
+              "any_of": {
+                "phrases": [
+                  "silence"
+                ],
+                "regex": []
+              }
+            },
+            {
+              "id": "g_describe",
+              "any_of": {
+                "phrases": [
+                  "doux",
+                  "douce",
+                  "calme",
+                  "gentil",
+                  "gentille",
+                  "joli",
+                  "jolie",
+                  "beau",
+                  "belle",
+                  "tranquille",
+                  "serein",
+                  "sereine",
+                  "agreable"
+                ],
+                "regex": [
+                  "\\b(est|sonne|semble)\\s+\\w+"
+                ]
+              }
+            }
+          ],
+          "forbidden": [],
+          "on_fail": "remediation",
+          "_p4_note": "⑩ Manon 主场为文字通道：pattern.channel=text（键盘/便签），不走 ASR。"
+        },
+        "success_line_fr": "Oui. Je l'ai écrit pour toi.",
+        "fail_line_fr": "Ce n'est rien. Je réécris."
+      },
+      "learning": {
+        "vocab": [
+          "silence",
+          "doux",
+          "tranquille"
+        ],
+        "grammar": "形容词阴阳性配合",
+        "speech_act": "describe_in_writing",
+        "cefr": "A2"
+      },
+      "effects": {
+        "state_delta": {
+          "knowledge": 1,
+          "relation": 1
+        },
+        "affinity_delta": {
+          "manon": 2
+        },
+        "xp": null,
+        "achievement": "mot_sur_papier",
+        "flags_set": []
+      },
+      "exclusive_with": [],
+      "seed_namespace": "study",
+      "cross_ref": [],
+      "character_lines": {
+        "manon": {
+          "intro_fr": "J'ai laissé un mot sur votre carnet, tout à l'heure.",
+          "intro_cn": "刚才我在您的本子上留了一句话。",
+          "npc_lines_fr": [
+            "Le mot « silence » est doux, il me calme.",
+            "Votre phrase était douce, je l'ai relue deux fois."
+          ],
+          "npc_lines_cn": [
+            "“silence”这个词很柔和，它让我平静。",
+            "您写的那句很柔和，我读了两遍。"
+          ],
+          "success_line_fr": "Oui, je garde ce mot avec le vôtre.",
+          "fail_line_fr": "Je réécris doucement, prenez votre temps."
+        }
+      }
+    },
+    {
+      "id": "elle_ne_regarde_pas",
+      "family": "cafe",
+      "version": 1,
+      "weight": 8,
+      "conditions": {
+        "day_range": [
+          1,
+          365
+        ],
+        "cefr_min": "B1",
+        "cefr_max": "B2",
+        "level_min": {
+          "margot": 2
+        },
+        "state": {},
+        "flags_any": [],
+        "flags_none": [],
+        "season": [],
+        "cooldown_days": 5,
+        "requires_events": []
+      },
+      "slots": {
+        "character": [
+          "margot",
+          "sam"
+        ],
+        "item": [
+          "cafe",
+          "carnet"
+        ],
+        "time": [
+          "soir"
+        ]
+      },
+      "text_template": {
+        "intro_fr": "Tu sais que je joue toujours pour la caméra, non ?",
+        "intro_cn": "你知道我总是对着镜头演，对吧？",
+        "npc_lines_fr": [
+          "Là, je ne regarde pas. Je parle à toi.",
+          "Tu l'as vu ?"
+        ],
+        "required_utterance": {
+          "channel": "speech",
+          "normalize": "nfkc_lower_ascii_fold_strip_punct",
+          "mode": "all_groups",
+          "min_hits": 1,
+          "groups": [
+            {
+              "id": "g_sincere",
+              "any_of": {
+                "phrases": [
+                  "je ne plaisante pas",
+                  "je ne rigole pas",
+                  "je suis serieuse",
+                  "je parle serieusement",
+                  "c est serieux",
+                  "sincerement",
+                  "je suis sincere"
+                ],
+                "regex": []
+              }
+            }
+          ],
+          "forbidden": {
+            "phrases": [
+              "haha",
+              "mdr",
+              "lol",
+              "je rigole",
+              "c etait une blague"
+            ]
+          },
+          "on_fail": "defer_flag_no_penalty",
+          "_p4_note": "⑪ 反语降级保护：命中 forbidden 只延后 margot_sincere，不扣好感、不锁线；on_fail 两值枚举不新增。"
+        },
+        "success_line_fr": "Voilà. Je ne plaisante pas.",
+        "fail_line_fr": "Haha, je rigole. On oublie ?"
+      },
+      "learning": {
+        "vocab": [
+          "sincerement",
+          "ne pas plaisanter",
+          "la camera"
+        ],
+        "grammar": "反语识别 / B1 语用",
+        "speech_act": "sincerity_statement",
+        "cefr": "B1"
+      },
+      "effects": {
+        "state_delta": {
+          "happiness": 1,
+          "relation": 1
+        },
+        "affinity_delta": {
+          "margot": 1
+        },
+        "xp": null,
+        "achievement": "elle_ne_regarde_pas",
+        "flags_set": [
+          "margot_sincere"
+        ],
+        "_note": "margot_sincere 在 speech_act_match.passed=true 时置位；defer_flag_no_penalty 时不置位、不扣分，复用 phase_gate。"
+      },
+      "exclusive_with": [],
+      "seed_namespace": "cafe",
+      "cross_ref": [],
+      "character_lines": {
+        "margot": {
+          "intro_fr": "Tu sais, je joue mieux quand la caméra me regarde, non ?",
+          "intro_cn": "你知道吗，镜头盯着我的时候我演得更好，对吧？",
+          "npc_lines_fr": [
+            "Ce soir, je fais semblant d'être sérieuse, et ça vous fait rigoler — moi aussi.",
+            "Là, je te regarde vraiment, pas la caméra — tu l'as vu ?"
+          ],
+          "npc_lines_cn": [
+            "今晚我装得一本正经，你们笑了——我也笑了。",
+            "这次我认真地看着你，不是镜头——你发现了吗？"
+          ],
+          "success_line_fr": "Voilà, plus de caméra, plus de blague, je te parle vraiment.",
+          "fail_line_fr": "Haha, je rigole, on remet ça à demain, d'accord ?"
+        }
+      }
+    }
+  ]
+}

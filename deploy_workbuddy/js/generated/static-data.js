@@ -4425,6 +4425,23 @@ export const STATIC_DATA = {
         "consent_l3l4_oral_02",
         "consent_l3l4_oral_03"
       ],
+      "agree_texts": {
+        "consent_l2l3_ines_01": "Oui. Ça me suffit.",
+        "consent_l2l3_ines_02": "Oui, très bien.",
+        "consent_l2l3_manon_01": "…Oui.",
+        "consent_l2l3_manon_02": "Oui. Je te l'écris.",
+        "consent_l2l3_oral_01": "Oui, ça me va.",
+        "consent_l2l3_oral_02": "Oui, je veux bien.",
+        "consent_l2l3_oral_03": "D'accord.",
+        "consent_l2l3_oral_04": "Pourquoi pas ?",
+        "consent_l3l4_ines_01": "Oui. Tu comptes pour moi, et ça me suffit.",
+        "consent_l3l4_manon_01": "Oui. Je te l'écris.",
+        "consent_l3l4_manon_02": "Voilà. Oui.",
+        "consent_l3l4_margot_01": "Oui. Je ne plaisante pas.",
+        "consent_l3l4_oral_01": "Oui. Moi aussi.",
+        "consent_l3l4_oral_02": "Oui, je veux la même chose.",
+        "consent_l3l4_oral_03": "Allez, j'ai dit oui, arrête de demander."
+      },
       "patterns": [
         {
           "channel": "speech",
@@ -4438,7 +4455,44 @@ export const STATIC_DATA = {
         }
       ]
     },
-    "content_version": "1.0.0-p4",
+    "content_version": "1.0.0-p5",
+    "endings": {
+      "anais": {
+        "ending_line_fr": "On renouvelle le bail. Ensemble ?",
+        "title_fr": "L'appartement à deux",
+        "title_zh": "两个人的公寓"
+      },
+      "chloe": {
+        "ending_line_fr": "Il pleut. Tu viens sous mon parapluie ?",
+        "title_fr": "Le même parapluie",
+        "title_zh": "同一把伞"
+      },
+      "ines": {
+        "ending_line_fr": "Personne d'autre n'a besoin de savoir. Toi et moi, ça suffit.",
+        "title_fr": "Sans le dire",
+        "title_zh": "不必宣告"
+      },
+      "lea": {
+        "ending_line_fr": "J'ai aimé te regarder courir. Et maintenant, je te dis.",
+        "title_fr": "Le prochain match",
+        "title_zh": "下一场比赛"
+      },
+      "manon": {
+        "ending_line_fr": "Je te l'écris, pour une fois que je le dis vraiment.",
+        "title_fr": "Les mots écrits",
+        "title_zh": "写下来的字"
+      },
+      "margot": {
+        "ending_line_fr": "Je ne plaisante pas. Regarde — je ne regarde pas la caméra.",
+        "title_fr": "Sans regarder la caméra",
+        "title_zh": "不看镜头"
+      },
+      "yuna": {
+        "ending_line_fr": "On a raté le dernier métro. Je reste.",
+        "title_fr": "Le dernier métro",
+        "title_zh": "最后一班地铁"
+      }
+    },
     "error_codes": {
       "41001": "当前抉择不合法或步号跳步",
       "41002": "内容/关系版本与存档不符，请刷新后再来",
@@ -4452,6 +4506,7 @@ export const STATIC_DATA = {
     "events": [
       {
         "channel": "speech",
+        "character": "anais",
         "choices": [
           "boulangerie_pain:continue"
         ],
@@ -4462,6 +4517,20 @@ export const STATIC_DATA = {
           "level_min": {
             "anais": 1
           }
+        },
+        "display": {
+          "fail_line_fr": "Répète doucement, avec « je voudrais ».",
+          "intro_cn": "你能从面包店给我带个面包吗？",
+          "intro_fr": "Tu peux me ramener un pain de la boulangerie, s'il te plaît ?",
+          "npc_lines_cn": [
+            "如果可以的话，要一根传统法棍。",
+            "我今晚给你钱，保证。"
+          ],
+          "npc_lines_fr": [
+            "Une baguette tradition, si tu peux.",
+            "Je te donne l'argent ce soir, promis."
+          ],
+          "success_line_fr": "T'es un amour, merci !"
         },
         "family": "errands",
         "id": "boulangerie_pain",
@@ -4476,6 +4545,7 @@ export const STATIC_DATA = {
       },
       {
         "channel": "speech",
+        "character": "chloe",
         "choices": [
           "premier_cafe:continue"
         ],
@@ -4484,6 +4554,20 @@ export const STATIC_DATA = {
           "cefr_min": "A1",
           "cooldown_days": 5,
           "level_min": {}
+        },
+        "display": {
+          "fail_line_fr": "Hé, encore un essai : un café, s'il te plaît.",
+          "intro_cn": "坐下，我请你喝咖啡，不过你来点。",
+          "intro_fr": "Assieds-toi, je t'invite au café, mais tu commandes.",
+          "npc_lines_cn": [
+            "请给我一杯热咖啡，非常感谢。",
+            "你看，这很简单，对吧？"
+          ],
+          "npc_lines_fr": [
+            "Un café chaud, s'il te plaît, et merci beaucoup.",
+            "Tu vois, c'est facile, non ?"
+          ],
+          "success_line_fr": "Voilà, tu l'as dit comme une Lyonnaise."
         },
         "family": "cafe",
         "id": "premier_cafe",
@@ -4498,6 +4582,7 @@ export const STATIC_DATA = {
       },
       {
         "channel": "speech",
+        "character": null,
         "choices": [
           "ou_est_metro:continue"
         ],
@@ -4506,6 +4591,17 @@ export const STATIC_DATA = {
           "cefr_min": "A1",
           "cooldown_days": 4,
           "level_min": {}
+        },
+        "display": {
+          "fail_line_fr": "Hein ? Vous cherchez quoi, exactement ?",
+          "intro_cn": "打扰一下，地铁站在哪里？",
+          "intro_fr": "Excusez-moi, où est la station de métro ?",
+          "npc_lines_cn": [],
+          "npc_lines_fr": [
+            "C'est à cinq minutes, tout droit.",
+            "Merci beaucoup !"
+          ],
+          "success_line_fr": "Bon, vous y êtes presque."
         },
         "family": "wayfinding",
         "id": "ou_est_metro",
@@ -4520,6 +4616,7 @@ export const STATIC_DATA = {
       },
       {
         "channel": "speech",
+        "character": "anais",
         "choices": [
           "doctor_headache:continue"
         ],
@@ -4528,6 +4625,20 @@ export const STATIC_DATA = {
           "cefr_min": "A2",
           "cooldown_days": 7,
           "level_min": {}
+        },
+        "display": {
+          "fail_line_fr": "Répète doucement, je suis là, je t'écoute.",
+          "intro_cn": "你看起来累坏了，跟医生说吧，我在这儿陪着。",
+          "intro_fr": "Tu as l'air épuisée, raconte au médecin, je reste là.",
+          "npc_lines_cn": [
+            "从昨天开始头疼，是这样吗？",
+            "我帮你拿着包，你只要说话就行。"
+          ],
+          "npc_lines_fr": [
+            "Mal à la tête depuis hier, c'est ça ?",
+            "Je tiens ton sac, tu n'as qu'à parler."
+          ],
+          "success_line_fr": "Voilà, tu l'as dit, je suis fière de toi."
         },
         "family": "health",
         "id": "doctor_headache",
@@ -4542,6 +4653,7 @@ export const STATIC_DATA = {
       },
       {
         "channel": "speech",
+        "character": "ines",
         "choices": [
           "bibliotheque:continue"
         ],
@@ -4552,6 +4664,20 @@ export const STATIC_DATA = {
           "level_min": {
             "ines": 1
           }
+        },
+        "display": {
+          "fail_line_fr": "Je préfère qu'on reste courtoise. Reprenons quand vous voulez.",
+          "intro_cn": "你好。你常来这里自习吗？",
+          "intro_fr": "Bonjour. Vous étudiez ici souvent ?",
+          "npc_lines_cn": [
+            "我喜欢这里的安静。你要是好奇，尽管问我。",
+            "我的家人、我的信仰，甚至我的头巾和怎么戴——都可以问，我会按自己的方式回答。"
+          ],
+          "npc_lines_fr": [
+            "J'aime le calme d'ici. Si vous êtes curieuse, vous pouvez me poser vos questions.",
+            "Ma famille, ma foi, même mon voile et comment je le porte — tout est permis, je vous réponds à ma façon."
+          ],
+          "success_line_fr": "On se retrouve ici, la prochaine fois ?"
         },
         "family": "study",
         "id": "bibliotheque",
@@ -4566,6 +4692,7 @@ export const STATIC_DATA = {
       },
       {
         "channel": "speech",
+        "character": "ines",
         "choices": [
           "ines_tu_shift:continue"
         ],
@@ -4576,6 +4703,20 @@ export const STATIC_DATA = {
           "level_min": {
             "ines": 2
           }
+        },
+        "display": {
+          "fail_line_fr": "On peut en reparler. Prends ton temps.",
+          "intro_cn": "你来吗？我给你找了本书。",
+          "intro_fr": "Tu viens ? J'ai trouvé un livre pour toi.",
+          "npc_lines_cn": [
+            "坐吧。我找了本书，我想你会喜欢。",
+            "来吗？我们一起看一会儿？"
+          ],
+          "npc_lines_fr": [
+            "Assieds-toi. J'ai trouvé un livre qui te plairait, je crois.",
+            "Tu viens ? On lit un peu ensemble ?"
+          ],
+          "success_line_fr": "Tant mieux. Je continue comme ça."
         },
         "family": "study",
         "id": "ines_tu_shift",
@@ -4590,6 +4731,7 @@ export const STATIC_DATA = {
       },
       {
         "channel": "speech",
+        "character": "anais",
         "choices": [
           "nuit_deadline:continue"
         ],
@@ -4600,6 +4742,20 @@ export const STATIC_DATA = {
           "level_min": {
             "anais": 2
           }
+        },
+        "display": {
+          "fail_line_fr": "Attends, je n'ai pas compris, tu répètes ?",
+          "intro_cn": "我还有两页，你能陪我待一会儿吗？",
+          "intro_fr": "J'ai encore deux pages, tu peux rester avec moi ?",
+          "npc_lines_cn": [
+            "把你的方案给我看看，我跟你一起看。",
+            "我明天请你喝咖啡，保证。"
+          ],
+          "npc_lines_fr": [
+            "Montre-moi ton plan, je regarde avec toi.",
+            "Je te dois un café demain, promis."
+          ],
+          "success_line_fr": "On a fini, t'es un amour, merci."
         },
         "family": "night_help",
         "id": "nuit_deadline",
@@ -4614,6 +4770,7 @@ export const STATIC_DATA = {
       },
       {
         "channel": "speech",
+        "character": "yuna",
         "choices": [
           "marche_aux_puces:continue"
         ],
@@ -4624,6 +4781,20 @@ export const STATIC_DATA = {
           "level_min": {
             "yuna": 1
           }
+        },
+        "display": {
+          "fail_line_fr": "Trop cher pour moi, on cherche une autre affiche.",
+          "intro_cn": "这张海报太贵了，你看到了吗？",
+          "intro_fr": "Cette affiche est trop chère, tu la vois ?",
+          "npc_lines_cn": [
+            "太贵了，我给你五欧元，可以吗？",
+            "你跟我来，我砍价，你在旁边看着。"
+          ],
+          "npc_lines_fr": [
+            "Trop cher, je te donne cinq euros, d'accord ?",
+            "Tu viens avec moi, je négocie et tu regardes."
+          ],
+          "success_line_fr": "Marché conclu, je t'offre un café."
         },
         "family": "errands",
         "id": "marche_aux_puces",
@@ -4638,6 +4809,7 @@ export const STATIC_DATA = {
       },
       {
         "channel": "speech",
+        "character": null,
         "choices": [
           "titre_de_sejour:continue"
         ],
@@ -4646,6 +4818,17 @@ export const STATIC_DATA = {
           "cefr_min": "B1",
           "cooldown_days": 30,
           "level_min": {}
+        },
+        "display": {
+          "fail_line_fr": "Il nous manque des pièces. Revenez quand vous les aurez.",
+          "intro_cn": "我想续签我的居留证，谢谢。",
+          "intro_fr": "Je voudrais renouveler mon titre de séjour, s'il vous plaît.",
+          "npc_lines_cn": [],
+          "npc_lines_fr": [
+            "Avez-vous tous les documents ?",
+            "Oui, voici mon passeport et mon attestation."
+          ],
+          "success_line_fr": "Voilà, c'est en règle. À bientôt."
         },
         "family": "admin",
         "id": "titre_de_sejour",
@@ -4660,6 +4843,7 @@ export const STATIC_DATA = {
       },
       {
         "channel": "speech",
+        "character": "lea",
         "choices": [
           "premier_kilometre:continue"
         ],
@@ -4670,6 +4854,20 @@ export const STATIC_DATA = {
           "level_min": {
             "lea": 0
           }
+        },
+        "display": {
+          "fail_line_fr": "On ralentit, mais je reste avec toi.",
+          "intro_cn": "来，我们出去跑步：一公里，慢慢来。",
+          "intro_fr": "Allez, on sort courir : un kilomètre, tranquille.",
+          "npc_lines_cn": [
+            "慢节奏，我罩着你，别担心。",
+            "看着脚步，一，二，然后跑！"
+          ],
+          "npc_lines_fr": [
+            "Rythme lent, je te couvre, t'inquiète.",
+            "Regarde tes pieds, un, deux, et cours !"
+          ],
+          "success_line_fr": "Un kilomètre, t'as tenu le rythme, bravo."
         },
         "family": "sport",
         "id": "premier_kilometre",
@@ -4684,6 +4882,7 @@ export const STATIC_DATA = {
       },
       {
         "channel": "text",
+        "character": "manon",
         "choices": [
           "mot_sur_papier:continue"
         ],
@@ -4694,6 +4893,20 @@ export const STATIC_DATA = {
           "level_min": {
             "manon": 1
           }
+        },
+        "display": {
+          "fail_line_fr": "Je réécris doucement, prenez votre temps.",
+          "intro_cn": "刚才我在您的本子上留了一句话。",
+          "intro_fr": "J'ai laissé un mot sur votre carnet, tout à l'heure.",
+          "npc_lines_cn": [
+            "“silence”这个词很柔和，它让我平静。",
+            "您写的那句很柔和，我读了两遍。"
+          ],
+          "npc_lines_fr": [
+            "Le mot « silence » est doux, il me calme.",
+            "Votre phrase était douce, je l'ai relue deux fois."
+          ],
+          "success_line_fr": "Oui, je garde ce mot avec le vôtre."
         },
         "family": "study",
         "id": "mot_sur_papier",
@@ -4708,6 +4921,7 @@ export const STATIC_DATA = {
       },
       {
         "channel": "speech",
+        "character": "margot",
         "choices": [
           "elle_ne_regarde_pas:continue"
         ],
@@ -4718,6 +4932,20 @@ export const STATIC_DATA = {
           "level_min": {
             "margot": 2
           }
+        },
+        "display": {
+          "fail_line_fr": "Haha, je rigole, on remet ça à demain, d'accord ?",
+          "intro_cn": "你知道吗，镜头盯着我的时候我演得更好，对吧？",
+          "intro_fr": "Tu sais, je joue mieux quand la caméra me regarde, non ?",
+          "npc_lines_cn": [
+            "今晚我装得一本正经，你们笑了——我也笑了。",
+            "这次我认真地看着你，不是镜头——你发现了吗？"
+          ],
+          "npc_lines_fr": [
+            "Ce soir, je fais semblant d'être sérieuse, et ça vous fait rigoler — moi aussi.",
+            "Là, je te regarde vraiment, pas la caméra — tu l'as vu ?"
+          ],
+          "success_line_fr": "Voilà, plus de caméra, plus de blague, je te parle vraiment."
         },
         "family": "cafe",
         "id": "elle_ne_regarde_pas",

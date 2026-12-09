@@ -2,7 +2,7 @@
 // A/A-RPC → cloud.database；C → cloud.llm + 后端后处理；B/D → 后端透传。
 import { notify } from './store.js';
 import { getCsrf, redirectToLogin, showAuthPrompt } from './auth.js';
-import { getCloud, getSession, sessionEmail, llmText, cloudUidNumber, signOut } from './cloud.js?v=10';
+import { getCloud, getSession, sessionEmail, llmText, cloudUidNumber, signOut } from './cloud.js?v=11';
 import { STATIC_DATA } from './generated/static-data.js';
 import { weightedSample } from './vn_engine.js';
 
@@ -341,11 +341,17 @@ function roadmapData() {
   const items = STATIC_DATA.roadmapDefs;
   const done = items.filter((r) => r.status === 'done');
   const active = items.find((r) => r.status === 'active');
+  const vnItems = STATIC_DATA.vnRoadmapDefs || [];
+  const vnDone = vnItems.filter((r) => r.status === 'done');
+  const vnActive = vnItems.find((r) => r.status === 'active');
   return {
     items,
     current_version: active ? active.version : (done.length ? done[done.length - 1].version : (items[0] || {}).version),
     done_count: done.length,
-    total: items.length
+    total: items.length,
+    vn_items: vnItems,
+    vn_done_count: vnDone.length,
+    vn_current_version: vnActive ? vnActive.version : (vnDone.length ? vnDone[vnDone.length - 1].version : (vnItems[0] || {}).version)
   };
 }
 

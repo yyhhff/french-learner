@@ -1,0 +1,361 @@
+{
+  "affinity_config_version": "1.0.0-p4",
+  "cefr_gate": {
+    "L1": "A1",
+    "L2": "A2",
+    "L3": "B1",
+    "L4": "B1"
+  },
+  "characters": [
+    "anais",
+    "chloe",
+    "ines",
+    "lea",
+    "manon",
+    "margot",
+    "yuna"
+  ],
+  "choice_id_format": "{event_id}:continue（等价：{event_id} / continue:{event_id}）",
+  "consent": {
+    "agree_text_ids": [
+      "consent_l2l3_ines_01",
+      "consent_l2l3_ines_02",
+      "consent_l2l3_manon_01",
+      "consent_l2l3_manon_02",
+      "consent_l2l3_oral_01",
+      "consent_l2l3_oral_02",
+      "consent_l2l3_oral_03",
+      "consent_l2l3_oral_04",
+      "consent_l3l4_ines_01",
+      "consent_l3l4_manon_01",
+      "consent_l3l4_manon_02",
+      "consent_l3l4_margot_01",
+      "consent_l3l4_oral_01",
+      "consent_l3l4_oral_02",
+      "consent_l3l4_oral_03"
+    ],
+    "patterns": [
+      {
+        "channel": "speech",
+        "id": "consent_L2_L3",
+        "min_hits": 2
+      },
+      {
+        "channel": "speech",
+        "id": "consent_L3_L4",
+        "min_hits": 2
+      }
+    ]
+  },
+  "content_version": "1.0.0-p4",
+  "error_codes": {
+    "41001": "当前抉择不合法或步号跳步",
+    "41002": "内容/关系版本与存档不符，请刷新后再来",
+    "41003": "语言证据缺失或不匹配",
+    "41004": "这句话还没说出要求的意思，再试一次吧～",
+    "41005": "这句话越过了对方的边界，先停一停",
+    "41006": "同意闸门未通过（需要池内同意句）",
+    "41008": "无权访问这份存档",
+    "41009": "该对话轮已使用或不属于本局"
+  },
+  "events": [
+    {
+      "channel": "speech",
+      "choices": [
+        "boulangerie_pain:continue"
+      ],
+      "conditions": {
+        "cefr_max": "B1",
+        "cefr_min": "A2",
+        "cooldown_days": 3,
+        "level_min": {
+          "anais": 1
+        }
+      },
+      "family": "errands",
+      "id": "boulangerie_pain",
+      "required_pattern_id": "boulangerie_pain",
+      "scene_id": "boulangerie_pain",
+      "slots": [
+        "character",
+        "item",
+        "time"
+      ],
+      "weight": 10
+    },
+    {
+      "channel": "speech",
+      "choices": [
+        "premier_cafe:continue"
+      ],
+      "conditions": {
+        "cefr_max": "A2",
+        "cefr_min": "A1",
+        "cooldown_days": 5,
+        "level_min": {}
+      },
+      "family": "cafe",
+      "id": "premier_cafe",
+      "required_pattern_id": "premier_cafe",
+      "scene_id": "premier_cafe",
+      "slots": [
+        "character",
+        "item",
+        "time"
+      ],
+      "weight": 9
+    },
+    {
+      "channel": "speech",
+      "choices": [
+        "ou_est_metro:continue"
+      ],
+      "conditions": {
+        "cefr_max": "A2",
+        "cefr_min": "A1",
+        "cooldown_days": 4,
+        "level_min": {}
+      },
+      "family": "wayfinding",
+      "id": "ou_est_metro",
+      "required_pattern_id": "ou_est_metro",
+      "scene_id": "ou_est_metro",
+      "slots": [
+        "character",
+        "item",
+        "time"
+      ],
+      "weight": 8
+    },
+    {
+      "channel": "speech",
+      "choices": [
+        "doctor_headache:continue"
+      ],
+      "conditions": {
+        "cefr_max": "B1",
+        "cefr_min": "A2",
+        "cooldown_days": 7,
+        "level_min": {}
+      },
+      "family": "health",
+      "id": "doctor_headache",
+      "required_pattern_id": "doctor_headache",
+      "scene_id": "doctor_headache",
+      "slots": [
+        "character",
+        "item",
+        "time"
+      ],
+      "weight": 8
+    },
+    {
+      "channel": "speech",
+      "choices": [
+        "bibliotheque:continue"
+      ],
+      "conditions": {
+        "cefr_max": "B1",
+        "cefr_min": "A2",
+        "cooldown_days": 3,
+        "level_min": {
+          "ines": 1
+        }
+      },
+      "family": "study",
+      "id": "bibliotheque",
+      "required_pattern_id": "bibliotheque",
+      "scene_id": "bibliotheque",
+      "slots": [
+        "character",
+        "item",
+        "time"
+      ],
+      "weight": 9
+    },
+    {
+      "channel": "speech",
+      "choices": [
+        "ines_tu_shift:continue"
+      ],
+      "conditions": {
+        "cefr_max": "B1",
+        "cefr_min": "A2",
+        "cooldown_days": 0,
+        "level_min": {
+          "ines": 2
+        }
+      },
+      "family": "study",
+      "id": "ines_tu_shift",
+      "required_pattern_id": "ines_tu_shift",
+      "scene_id": "ines_tu_shift",
+      "slots": [
+        "character",
+        "item",
+        "time"
+      ],
+      "weight": 6
+    },
+    {
+      "channel": "speech",
+      "choices": [
+        "nuit_deadline:continue"
+      ],
+      "conditions": {
+        "cefr_max": "B1",
+        "cefr_min": "A2",
+        "cooldown_days": 5,
+        "level_min": {
+          "anais": 2
+        }
+      },
+      "family": "night_help",
+      "id": "nuit_deadline",
+      "required_pattern_id": "nuit_deadline",
+      "scene_id": "nuit_deadline",
+      "slots": [
+        "character",
+        "item",
+        "time"
+      ],
+      "weight": 9
+    },
+    {
+      "channel": "speech",
+      "choices": [
+        "marche_aux_puces:continue"
+      ],
+      "conditions": {
+        "cefr_max": "B1",
+        "cefr_min": "A2",
+        "cooldown_days": 6,
+        "level_min": {
+          "yuna": 1
+        }
+      },
+      "family": "errands",
+      "id": "marche_aux_puces",
+      "required_pattern_id": "marche_aux_puces",
+      "scene_id": "marche_aux_puces",
+      "slots": [
+        "character",
+        "item",
+        "time"
+      ],
+      "weight": 8
+    },
+    {
+      "channel": "speech",
+      "choices": [
+        "titre_de_sejour:continue"
+      ],
+      "conditions": {
+        "cefr_max": "B2",
+        "cefr_min": "B1",
+        "cooldown_days": 30,
+        "level_min": {}
+      },
+      "family": "admin",
+      "id": "titre_de_sejour",
+      "required_pattern_id": "titre_de_sejour",
+      "scene_id": "titre_de_sejour",
+      "slots": [
+        "character",
+        "item",
+        "time"
+      ],
+      "weight": 7
+    },
+    {
+      "channel": "speech",
+      "choices": [
+        "premier_kilometre:continue"
+      ],
+      "conditions": {
+        "cefr_max": "A2",
+        "cefr_min": "A1",
+        "cooldown_days": 4,
+        "level_min": {
+          "lea": 0
+        }
+      },
+      "family": "sport",
+      "id": "premier_kilometre",
+      "required_pattern_id": "premier_kilometre",
+      "scene_id": "premier_kilometre",
+      "slots": [
+        "character",
+        "item",
+        "time"
+      ],
+      "weight": 8
+    },
+    {
+      "channel": "text",
+      "choices": [
+        "mot_sur_papier:continue"
+      ],
+      "conditions": {
+        "cefr_max": "B1",
+        "cefr_min": "A2",
+        "cooldown_days": 4,
+        "level_min": {
+          "manon": 1
+        }
+      },
+      "family": "study",
+      "id": "mot_sur_papier",
+      "required_pattern_id": "mot_sur_papier",
+      "scene_id": "mot_sur_papier",
+      "slots": [
+        "character",
+        "item",
+        "time"
+      ],
+      "weight": 8
+    },
+    {
+      "channel": "speech",
+      "choices": [
+        "elle_ne_regarde_pas:continue"
+      ],
+      "conditions": {
+        "cefr_max": "B2",
+        "cefr_min": "B1",
+        "cooldown_days": 5,
+        "level_min": {
+          "margot": 2
+        }
+      },
+      "family": "cafe",
+      "id": "elle_ne_regarde_pas",
+      "required_pattern_id": "elle_ne_regarde_pas",
+      "scene_id": "elle_ne_regarde_pas",
+      "slots": [
+        "character",
+        "item",
+        "time"
+      ],
+      "weight": 8
+    }
+  ],
+  "flag_whitelist": [
+    "bought_bread",
+    "missing_doc",
+    "margot_sincere",
+    "yuna_sincere",
+    "ines_tu_shift"
+  ],
+  "thresholds": {
+    "L1": 2,
+    "L2": 5,
+    "L3": 9,
+    "L4": 14
+  },
+  "turn_min": {
+    "bibliotheque": 4,
+    "nuit_deadline": 2
+  },
+  "xp_rule": "min(本步通过 speech_act_match 的轮数 × 3, 12)，只读、零 xp_events 写入"
+}

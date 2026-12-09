@@ -30,6 +30,7 @@ async def roadmap():
     维护点唯一：改 ROADMAP_DEFS 的 status/date 即点亮，前端零改动。
     """
     done = [r for r in ROADMAP_DEFS if r["status"] == "done"]
+    vn_done = [r for r in VN_ROADMAP_DEFS if r["status"] == "done"]
     return ok({
         "items": ROADMAP_DEFS,
         "current_version": next(
@@ -38,5 +39,11 @@ async def roadmap():
         ),
         "done_count": len(done),
         "total": len(ROADMAP_DEFS),
+        "vn_items": VN_ROADMAP_DEFS,
+        "vn_done_count": len(vn_done),
+        "vn_current_version": next(
+            (r["version"] for r in VN_ROADMAP_DEFS if r["status"] == "active"),
+            (vn_done[-1]["version"] if vn_done else VN_ROADMAP_DEFS[0]["version"]),
+        ),
     })
 

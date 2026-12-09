@@ -1,5 +1,5 @@
 // 云服务版登录页：邮箱验证码登录 + 邀请名单校验。
-import { getSession, rememberCloudEmail, sessionEmail, sendEmailCode, verifyEmailCode, isInvited, signOut, loadPendingOtp, clearPendingOtp } from './cloud.js?v=10';
+import { getSession, rememberCloudEmail, sessionEmail, sendEmailCode, verifyEmailCode, isInvited, signOut, loadPendingOtp, clearPendingOtp } from './cloud.js?v=11';
 
 const params = new URLSearchParams(location.search);
 const next = params.get('next') || '/';

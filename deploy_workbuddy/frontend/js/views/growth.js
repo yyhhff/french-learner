@@ -202,7 +202,7 @@ async function renderRoadmap(){
     return;
   }
   const statusLabel = { done:'已点亮', active:'进行中', planned:'规划中' };
-  const nodes = items.map(r => {
+  const nodeHtml = r => {
     const st = r.status==='done' ? 'done' : (r.status==='active' ? 'active' : 'planned');
     const feats = Array.isArray(r.features) ? r.features : [];
     const featHtml = st==='planned'
@@ -223,10 +223,24 @@ async function renderRoadmap(){
         ${featHtml}
       </div>
     </div>`;
-  }).join('');
+  };
+  const nodes = items.map(nodeHtml).join('');
   const done = (data && typeof data.done_count==='number') ? data.done_count
     : items.filter(r=>r.status==='done').length;
   const current = data && data.current_version ? data.current_version : items[0].version;
+  // TASK-0123 Étrangère 剧情线：与学习主线并列的第二条里程，共用节点视觉。
+  // 面客数据来自同一 /api/roadmap 的 vn_items；缺数据时静默隐藏分区，不影响主线。
+  const vnItems = data && Array.isArray(data.vn_items) ? data.vn_items : [];
+  let vnHtml = '';
+  if(vnItems.length){
+    vnHtml = `<div class="rm-vn">
+      <div class="rm-vn-intro">
+        <div class="rm-vn-h">🎭 Étrangère · 剧情线</div>
+        <div class="rm-vn-p">用你学的法语走进故事里。现在能玩一部分，其余的我们慢慢写来。</div>
+      </div>
+      <div class="rm-track">${vnItems.map(nodeHtml).join('')}</div>
+    </div>`;
+  }
   wrap.innerHTML = `
     <div class="rm-intro">
       <div class="rm-intro-h">🗺️ 呀呀法语 · 建设里程图</div>
@@ -234,6 +248,7 @@ async function renderRoadmap(){
       <div class="rm-progress"><span>已点亮 <b>${done}</b> / ${items.length} 个版本</span><span>当前 ${esc(current||'')}</span></div>
     </div>
     <div class="rm-track">${nodes}</div>
+    ${vnHtml}
     <div class="rm-foot">我们会一个版本一个版本地把它做好，谢谢你陪着长大 🌿</div>`;
 }
 

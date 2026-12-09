@@ -162,6 +162,24 @@ test('apiRequest: 信封异常仍抛错', async () => {
   await assert.rejects(apiRequest('/api/health'), /格式异常/);
 });
 
+test('TASK-0123 剧情线路线图：只展示用户可感知内容，无地基/任务号/技术词', async () => {
+  mockFetch(() => { throw new Error('不应请求后端'); });
+  const roadmap = await apiRequest('/api/roadmap');
+  const vn = roadmap.vn_items;
+  assert.ok(Array.isArray(vn) && vn.length === 4, '剧情线应为 4 个可感知节点（1 可玩 + 3 规划）');
+  assert.equal(vn.filter(r=>r.status==='done').length, 1);
+  assert.equal(vn.filter(r=>r.status==='active').length, 0);
+  assert.equal(vn.filter(r=>r.status==='planned').length, 3);
+  assert.equal(roadmap.vn_done_count, 1);
+  const blob = JSON.stringify(vn);
+  assert.ok(!/TASK-\d+|SQL|RPC|golden|xp_events|content_version|定稿|判分规则|存档/.test(blob), '剧情线不得含开发地基/任务号/技术黑话');
+  assert.ok(!/序章|第[一二三四五六七]章/.test(blob), '不得用章节式命名误导为可玩章节');
+  for(const r of vn){
+    if(r.status==='planned') assert.equal(r.date, null, `${r.title} planned 不应有日期`);
+    for(const k of ['version','title','theme','desc','features']) assert.ok(k in r, `${r.title} 缺字段 ${k}`);
+  }
+});
+
 test('静态投影：roadmap / 定级题 / 考卷 / 语法卡 / 读音规则 / 反馈方向', async () => {
   mockFetch(() => { throw new Error('不应请求后端'); });
   const roadmap = await apiRequest('/api/roadmap');

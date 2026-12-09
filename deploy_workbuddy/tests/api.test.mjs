@@ -162,6 +162,24 @@ test('apiRequest: 信封异常仍抛错', async () => {
   await assert.rejects(apiRequest('/api/health'), /格式异常/);
 });
 
+test('TASK-0123 剧情线路线图：只展示用户可感知内容，无地基/任务号/技术词', async () => {
+  mockFetch(() => { throw new Error('不应请求后端'); });
+  const roadmap = await apiRequest('/api/roadmap');
+  const vn = roadmap.vn_items;
+  assert.ok(Array.isArray(vn) && vn.length === 4, '剧情线应为 4 个可感知节点（1 可玩 + 3 规划）');
+  assert.equal(vn.filter(r=>r.status==='done').length, 1);
+  assert.equal(vn.filter(r=>r.status==='active').length, 0);
+  assert.equal(vn.filter(r=>r.status==='planned').length, 3);
+  assert.equal(roadmap.vn_done_count, 1);
+  const blob = JSON.stringify(vn);
+  assert.ok(!/TASK-\d+|SQL|RPC|golden|xp_events|content_version|定稿|判分规则|存档/.test(blob), '剧情线不得含开发地基/任务号/技术黑话');
+  assert.ok(!/序章|第[一二三四五六七]章/.test(blob), '不得用章节式命名误导为可玩章节');
+  for(const r of vn){
+    if(r.status==='planned') assert.equal(r.date, null, `${r.title} planned 不应有日期`);
+    for(const k of ['version','title','theme','desc','features']) assert.ok(k in r, `${r.title} 缺字段 ${k}`);
+  }
+});
+
 test('静态投影：roadmap / 定级题 / 考卷 / 语法卡 / 读音规则 / 反馈方向', async () => {
   mockFetch(() => { throw new Error('不应请求后端'); });
   const roadmap = await apiRequest('/api/roadmap');
@@ -295,16 +313,4 @@ test('云表：反馈写入与汇总', async () => {
   assert.equal(summary.total, 1);
   assert.equal(summary.recent[0].content, '很好');
   assert.equal(summary.by_category.length, 6);
-});
-
-test('云写入：BOOL 列以 0/1 落库，不再触发 22P02', async () => {
-  const { insertRow } = await import('../js/api.js');
-  const before = tables.dialogue_turns.length;
-  await insertRow('dialogue_turns', {
-    scene_id: 'cafe', role: 'assistant', fr: 'Bonjour', is_correction: false,
-    created_at: '2026-12-09T00:00:00Z'
-  });
-  assert.equal(tables.dialogue_turns[before].is_correction, 0);
-  await insertRow('users', { username: 'YaYa', profile_initialized: true });
-  assert.equal(tables.users[tables.users.length - 1].profile_initialized, 1);
 });

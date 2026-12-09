@@ -106,6 +106,41 @@ ROADMAP_DEFS = [
     },
 ]
 
+# ---------------------------------------------------------------- Étrangère 剧情线（面客）
+# TASK-0123：与学习主线并列的第二条里程线。唯一维护点同 ROADMAP_DEFS。
+# 面客化规则（用户视角，2026-12-09 修正）：
+#   - 只展示用户能感知的内容——已上线的可玩功能 + 未来的剧情规划；不展示开发地基
+#     （角色定稿/判分规则/存档等内部步骤用户感知不到，放这里会误导成"可用功能"）。
+#   - 不用"序章/第N章"这类章节式命名，避免误以为是一段段能玩的游戏内容。
+#   - 不出现任务号/技术实现词；planned 项 date 留空、不承诺时间、不施压。
+# 结构复用 ROADMAP_DEFS 的字段，前端共用 .rm-node 视觉。
+VN_ROADMAP_DEFS = [
+    {
+        "version": "已上线", "title": "和她们聊聊", "theme": "剧情模式 · 现在能玩",
+        "status": "done", "date": "2026-12-09",
+        "desc": "进一家咖啡馆、去面包店买面包、问地铁怎么走——用你学的法语开口，故事就往下走。",
+        "features": ["咖啡馆", "面包店", "问路等生活场景", "说得对就往前走"],
+    },
+    {
+        "version": "规划中", "title": "七个特别的她", "theme": "更鲜活的角色",
+        "status": "planned", "date": None,
+        "desc": "她们会越来越不一样——每个人有自己的说话方式和脾气，走近了才认得出。",
+        "features": ["各自的说话方式", "专属的接话", "更鲜活的角色"],
+    },
+    {
+        "version": "规划中", "title": "故事的不同结局", "theme": "属于你的结局",
+        "status": "planned", "date": None,
+        "desc": "同一段相遇，会走向不一样的结尾——每一种都为你好好写着。",
+        "features": ["不同的结局", "细致的把关"],
+    },
+    {
+        "version": "规划中", "title": "更多相遇的地方", "theme": "更多场景",
+        "status": "planned", "date": None,
+        "desc": "从图书馆到跳蚤市场，更多生活里的地方，慢慢加进来。",
+        "features": ["更多场景", "更多故事"],
+    },
+]
+
 class ApiError(Exception):
     def __init__(self, code: int, http_status: int, message: str):
         self.code = code
@@ -259,6 +294,7 @@ async def shim_body(request: Request | None) -> dict:
 __all__ = [
     "logger",
     "ROADMAP_DEFS",
+    "VN_ROADMAP_DEFS",
     "ApiError",
     "ok",
     "json_body",

@@ -167,6 +167,9 @@ def build() -> dict[str, Any]:
         "pronRuleDetails": rule_details,
         "pronCoachTags": focus_tags,
         "roadmapDefs": backend_constant("common", "ROADMAP_DEFS"),
+        "vnRoadmapDefs": backend_constant("common", "VN_ROADMAP_DEFS"),
+        # TASK-0114 VN 定义（S9 零网络）：从冻结源读取，避免重跑生成器丢失。
+        "vnDefs": read_json("vn_defs"),
         "feedbackCategories": backend_constant("db", "FEEDBACK_CATEGORIES"),
         "grammarErrorTags": error_tags,
     }

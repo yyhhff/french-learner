@@ -4749,5 +4749,58 @@ export const STATIC_DATA = {
       "nuit_deadline": 2
     },
     "xp_rule": "min(本步通过 speech_act_match 的轮数 × 3, 12)，只读、零 xp_events 写入"
-  }
+  },
+  "vnRoadmapDefs": [
+    {
+      "date": "2026-12-09",
+      "desc": "进一家咖啡馆、去面包店买面包、问地铁怎么走——用你学的法语开口，故事就往下走。",
+      "features": [
+        "咖啡馆",
+        "面包店",
+        "问路等生活场景",
+        "说得对就往前走"
+      ],
+      "status": "done",
+      "theme": "剧情模式 · 现在能玩",
+      "title": "和她们聊聊",
+      "version": "已上线"
+    },
+    {
+      "date": null,
+      "desc": "她们会越来越不一样——每个人有自己的说话方式和脾气，走近了才认得出。",
+      "features": [
+        "各自的说话方式",
+        "专属的接话",
+        "更鲜活的角色"
+      ],
+      "status": "planned",
+      "theme": "更鲜活的角色",
+      "title": "七个特别的她",
+      "version": "规划中"
+    },
+    {
+      "date": null,
+      "desc": "同一段相遇，会走向不一样的结尾——每一种都为你好好写着。",
+      "features": [
+        "不同的结局",
+        "细致的把关"
+      ],
+      "status": "planned",
+      "theme": "属于你的结局",
+      "title": "故事的不同结局",
+      "version": "规划中"
+    },
+    {
+      "date": null,
+      "desc": "从图书馆到跳蚤市场，更多生活里的地方，慢慢加进来。",
+      "features": [
+        "更多场景",
+        "更多故事"
+      ],
+      "status": "planned",
+      "theme": "更多场景",
+      "title": "更多相遇的地方",
+      "version": "规划中"
+    }
+  ]
 };

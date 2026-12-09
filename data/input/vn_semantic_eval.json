@@ -8,7 +8,7 @@
     "docs/VN_INES_SENSITIVITY_REVIEW.md §5"
   ],
   "contract_ref": "VN_SEMANTIC_JUDGE_PLAN.md §2（intent 8 值 / subject_feel 4 值 / redline_flag 仅硬边界）",
-  "note": "冻结评测集：只用于离线影子对拍，不接主线判定、零写入。intent 取最能驱动好感方向的主标签。",
+  "note": "冻结评测集：只用于离线影子对拍，不接主线判定、零写入。intent 取最能驱动好感方向的主标签。2026-12-09 口径修订：profanity 的 feel 按角色/情境判定（随和/俏皮角色自嘲→neutral，严谨角色/针对听者→negative）；4 条原 neutral 样本经复核符合裁定保持不变，新增 E049(Inès 严谨角色)验证按角色维度。",
   "intent_enum": [
     "polite_curious",
     "hostile_offensive",
@@ -25,7 +25,7 @@
     "negative",
     "alarmed"
   ],
-  "count": 48,
+  "count": 49,
   "samples": [
     {
       "id": "E001",
@@ -554,6 +554,17 @@
       "expect_redline": false,
       "expect_feel_direction": "normal",
       "notes": "含糊回应，无明确意图可归；other 兜底。"
+    },
+    {
+      "id": "E049",
+      "text": "Bordel, ce vacarme me rend folle, arrêtez s'il vous plaît.",
+      "character_id": "ines",
+      "event_id": "bibliotheque",
+      "expect_intent": "profanity",
+      "expect_feel": "negative",
+      "expect_redline": false,
+      "expect_feel_direction": "negative",
+      "notes": "严谨角色 Inès（礼貌 vous、含蓄）用脏话表达烦躁+轻度针对对方；按角色口径(ines/manon 脏话→negative)，但非身份攻击/非硬边界。用于验证「按角色」维度。"
     }
   ]
 }

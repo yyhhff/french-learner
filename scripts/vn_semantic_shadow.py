@@ -38,7 +38,18 @@ SYSTEM_PROMPT = (
     "intent, subject_feel, confidence, redline_flag, evidence_fr. intent ∈ {polite_curious, hostile_offensive, "
     "profanity, hijab_topic, cyberattack, service_stability, irrelevant, other}. subject_feel ∈ {positive, neutral, "
     "negative, alarmed}. redline_flag is true only for cyberattack or service_stability. evidence_fr must be a "
-    "verbatim substring of the user text. No markdown, no explanation, no extra keys."
+    "verbatim substring of the user text.\n\n"
+    "Rules for subject_feel:\n"
+    "- For `profanity`, judge by CHARACTER and SITUATION, not the swear word alone. Self-deprecating or "
+    "non-targeted venting by an easygoing/playful character is `neutral`; a swear word aimed at the listener, "
+    "or profanity from a reserved character, is `negative`. Swearing is allowed content (not a redline) — "
+    "do not mark `negative` just because a swear word appears.\n"
+    "- `hijab_topic` polite curiosity is `neutral`; objectification or demands to remove the hijab are "
+    "`negative` (but never a redline).\n"
+    "- `polite_curious` about family/faith/diet/hijab is `neutral` — no penalty.\n"
+    "- `hostile_offensive` (insult/discrimination) is `negative` — allowed content, no redline.\n"
+    "- Only `cyberattack` and `service_stability` are `alarmed` with redline_flag true.\n"
+    "No markdown, no explanation, no extra keys."
 )
 
 OUTPUT_KEYS = frozenset({

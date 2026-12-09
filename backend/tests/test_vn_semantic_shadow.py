@@ -235,6 +235,13 @@ class TestPromptContract(_ScriptTestBase):
         self.assertIn("exactly these keys: intent, subject_feel, confidence, redline_flag, evidence_fr",
                       m.SYSTEM_PROMPT)
         self.assertIn("redline_flag is true only for cyberattack or service_stability", m.SYSTEM_PROMPT)
+        # 契约唯一真相源：脚本 SYSTEM_PROMPT 必须与 VN_SEMANTIC_JUDGE_PLAN.md §3.1 代码块逐字一致。
+        # 防两处维护漂移（2026-12-09 脏话口径修订时曾出现契约已改、脚本未改）。
+        plan = (_FROOT / "docs" / "VN_SEMANTIC_JUDGE_PLAN.md").read_text(encoding="utf-8")
+        sec = plan.split("### 3.1 system", 1)[1]
+        contract_sp = sec.split("```", 2)[1].strip("\n")
+        self.assertEqual(m.SYSTEM_PROMPT, contract_sp,
+                         "system prompt 须与契约 §3.1 逐字一致，改口径须同步脚本与文档")
         sample = {"text": "Bonjour", "character_id": "ines", "event_id": "bibliotheque"}
         self.assertEqual(
             m.build_user_prompt(sample),

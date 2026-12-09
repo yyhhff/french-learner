@@ -261,10 +261,51 @@ def init_db() -> None:
     conn = get_conn()
     try:
         conn.executescript(DDL)
+        # TASK-0114 P4：VN 存档/轨迹（幂等；与云 schema 同源，客户端禁 UPDATE）
+        conn.executescript(_VN_DDL)
         conn.commit()
     finally:
         conn.close()
 
+
+# ---------------------------------------------------------------- P4 VN 存档/轨迹 DDL（幂等）
+# TASK-0114；契约 docs/VN_P4_CONTRACT.md。云表对应列见两份 CLOUD_MIGRATION_MAP.md §6：
+# 本地 user_id INTEGER ↔ 云 owner_id TEXT DEFAULT auth.uid()；其余列一一同源。
+# vn_trace 承载幂等占位：UNIQUE(run_id, idempotency_key) + 首次 response_json 快照。
+_VN_DDL = """
+CREATE TABLE IF NOT EXISTS vn_runs (
+    run_id                  TEXT PRIMARY KEY,
+    user_id                 INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    seed                    INTEGER NOT NULL DEFAULT 0,
+    status                  TEXT    NOT NULL DEFAULT 'running',
+    step_no                 INTEGER NOT NULL DEFAULT 0,
+    content_version         TEXT    NOT NULL,
+    affinity_config_version TEXT    NOT NULL,
+    state_json              TEXT    NOT NULL,
+    created_at              TEXT    NOT NULL,
+    updated_at              TEXT    NOT NULL
+);
+CREATE TABLE IF NOT EXISTS vn_trace (
+    id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id                  TEXT    NOT NULL REFERENCES vn_runs(run_id) ON DELETE CASCADE,
+    user_id                 INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    step_no                 INTEGER NOT NULL,
+    event_id                TEXT,
+    choice_id               TEXT,
+    dialogue_turn_ids       TEXT    NOT NULL DEFAULT '[]',
+    idempotency_key         TEXT,
+    content_version         TEXT    NOT NULL,
+    affinity_config_version TEXT    NOT NULL,
+    state_json              TEXT    NOT NULL,
+    response_json           TEXT    NOT NULL DEFAULT '',
+    status                  TEXT    NOT NULL DEFAULT 'ok',
+    created_at              TEXT    NOT NULL,
+    UNIQUE (run_id, idempotency_key),
+    UNIQUE (run_id, step_no)
+);
+CREATE INDEX IF NOT EXISTS idx_vn_runs_user  ON vn_runs(user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_vn_trace_user ON vn_trace(user_id, run_id, step_no);
+"""
 
 # ---------------------------------------------------------------- 账号系统 DDL（幂等）
 # ARCHITECTURE_AUTH.md §4。SQLite 的 ADD COLUMN 不能加 NOT NULL/UNIQUE，故全部带默认值。
@@ -1900,11 +1941,13 @@ _DETAIL_TABLES = (
     "attempts", "pronunciation_progress", "skill_events", "skill_profile",
     "achievements", "feedback", "xp_events", "grammar_error_log",
     "listening_logs", "pron_score_logs", "speaking_reports",
+    # TASK-0114：先轨迹后存档（无 FK 环境下也保持顺序）
+    "vn_trace", "vn_runs",
 )
 
 
 def _clear_user_details(conn: sqlite3.Connection, uid: int, existing: set[str]) -> None:
-    """清 15 张明细表；模块自建表可能尚未建，跳过缺失表。"""
+    """清明细表；模块自建表可能尚未建，跳过缺失表。"""
     for table in _DETAIL_TABLES:
         if table in existing:
             conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (uid,))

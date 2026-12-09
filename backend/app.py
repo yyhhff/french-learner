@@ -47,6 +47,7 @@ from routers import (
     today,
     translate,
     tts,
+    vn,  # TASK-0114 P4：VN 存档/atomic step（S9 前端接 api.js）
 )
 
 app = FastAPI(title="呀呀法语 YaYa French", version="1.0.0")
@@ -110,6 +111,7 @@ for _router in (
     listen.router,
     grammar_router.router,
     speaking.router,  # TASK-0080 v4.0：口语四维体检（装配性改动：新端点按 MASTER_PLAN §4 进独立 router，备注见提交信息）
+    vn.router,  # TASK-0114 P4：VN P4 契约端点（defs/start/step/state/reset/simulate-admin）
 ):
     app.include_router(_router)
 

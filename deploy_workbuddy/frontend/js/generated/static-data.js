@@ -4667,7 +4667,7 @@ export const STATIC_DATA = {
         },
         "display": {
           "fail_line_fr": "Je préfère qu'on reste courtoise. Reprenons quand vous voulez.",
-          "intro_cn": "你好。你常来这里自习吗？",
+          "intro_cn": "您好。您常来这里自习吗？",
           "intro_fr": "Bonjour. Vous étudiez ici souvent ?",
           "npc_lines_cn": [
             "我喜欢这里的安静。你要是好奇，尽管问我。",
@@ -4709,12 +4709,12 @@ export const STATIC_DATA = {
           "intro_cn": "你来吗？我给你找了本书。",
           "intro_fr": "Tu viens ? J'ai trouvé un livre pour toi.",
           "npc_lines_cn": [
-            "坐吧。我找了本书，我想你会喜欢。",
-            "来吗？我们一起看一会儿？"
+            "好，那就这么定了。",
+            "我现在用「你」称呼你了，其实我早就想这么叫。"
           ],
           "npc_lines_fr": [
-            "Assieds-toi. J'ai trouvé un livre qui te plairait, je crois.",
-            "Tu viens ? On lit un peu ensemble ?"
+            "Oui, allons-y.",
+            "Je te tutoie maintenant, j'en avais envie."
           ],
           "success_line_fr": "Tant mieux. Je continue comme ça."
         },

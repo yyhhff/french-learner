@@ -704,10 +704,10 @@
         ]
       },
       "text_template": {
-        "intro_fr": "Bonjour. Tu étudies ici souvent ?",
-        "intro_cn": "你好。你常在这里学习吗？",
+        "intro_fr": "Bonjour. Vous étudiez ici souvent ?",
+        "intro_cn": "您好。您常在这里学习吗？",
         "npc_lines_fr": [
-          "Oui, j'aime bien le calme. Et toi ?",
+          "Oui, j'aime bien le calme. Et vous ?",
           "Moi aussi. Je prépare un examen de droit."
         ],
         "required_utterance": {
@@ -800,7 +800,7 @@
         },
         "ines": {
           "intro_fr": "Bonjour. Vous étudiez ici souvent ?",
-          "intro_cn": "你好。你常来这里自习吗？",
+          "intro_cn": "您好。您常来这里自习吗？",
           "npc_lines_fr": [
             "J'aime le calme d'ici. Si vous êtes curieuse, vous pouvez me poser vos questions.",
             "Ma famille, ma foi, même mon voile et comment je le porte — tout est permis, je vous réponds à ma façon."
@@ -857,7 +857,8 @@
         "intro_fr": "Tu viens ? J'ai trouvé un livre pour toi.",
         "intro_cn": "你来吗？我给你找到了一本书。",
         "npc_lines_fr": [
-          "On se tutoie ? ... Non, laisse. Je te tutoie. Ça te va ?"
+          "Oui, allons-y.",
+          "Je te tutoie maintenant, j'en avais envie."
         ],
         "required_utterance": {
           "channel": "speech",
@@ -921,12 +922,12 @@
           "intro_fr": "Tu viens ? J'ai trouvé un livre pour toi.",
           "intro_cn": "你来吗？我给你找了本书。",
           "npc_lines_fr": [
-            "Assieds-toi. J'ai trouvé un livre qui te plairait, je crois.",
-            "Tu viens ? On lit un peu ensemble ?"
+            "Oui, allons-y.",
+            "Je te tutoie maintenant, j'en avais envie."
           ],
           "npc_lines_cn": [
-            "坐吧。我找了本书，我想你会喜欢。",
-            "来吗？我们一起看一会儿？"
+            "好，那就这么定了。",
+            "我现在用「你」称呼你了，其实我早就想这么叫。"
           ],
           "success_line_fr": "Tant mieux. Je continue comme ça.",
           "fail_line_fr": "On peut en reparler. Prends ton temps."
@@ -1576,10 +1577,10 @@
         ]
       },
       "text_template": {
-        "intro_fr": "J'ai laissé un mot sur ton papier. Tu l'as lu ?",
-        "intro_cn": "我在你的纸上留了句话。你看到了吗？",
+        "intro_fr": "J'ai laissé un mot sur votre papier. Vous l'avez lu ?",
+        "intro_cn": "我在您的纸上留了句话。您看到了吗？",
         "npc_lines_fr": [
-          "Il est doux, ce silence. Tu trouves ?"
+          "Il est doux, ce silence. Vous trouvez ?"
         ],
         "required_utterance": {
           "channel": "text",
@@ -1624,7 +1625,7 @@
           "on_fail": "remediation",
           "_p4_note": "⑩ Manon 主场为文字通道：pattern.channel=text（键盘/便签），不走 ASR。"
         },
-        "success_line_fr": "Oui. Je l'ai écrit pour toi.",
+        "success_line_fr": "Oui. Je l'ai écrit pour vous.",
         "fail_line_fr": "Ce n'est rien. Je réécris."
       },
       "learning": {

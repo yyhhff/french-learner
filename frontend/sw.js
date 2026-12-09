@@ -14,7 +14,7 @@
  * 非安全上下文（局域网 http://192.168.x.x）下 navigator.serviceWorker 不存在，注册脚本静默降级（见 index.html），
  *   局域网行为与 v4.0 完全一致（诚实降级，不伪造离线功能）。
  */
-const CACHE = 'yaya-cache-v5'; /* 账号系统：styles v42 + login.html + js/auth.js，升版触发全量刷新 */
+const CACHE = 'yaya-cache-v6'; /* S9 剧情模式：新增 vn.js / vn_engine.js，升版触发全量刷新 */
 
 /* 核心壳：addAll 任一失败会阻断 install，只放最稳的六个入口（auth.js 放这里保证强预缓存） */
 const SHELL_CORE = ['/', '/index.html', '/login.html', '/styles.css?v=42', '/js/main.js', '/js/auth.js'];
@@ -28,7 +28,7 @@ const SHELL_JS = [
   '/js/views/exam.js', '/js/views/feedback.js', '/js/views/grammar.js', '/js/views/growth.js',
   '/js/views/listen.js', '/js/views/miccheck.js', '/js/views/onboarding.js', '/js/views/pron.js', '/js/views/pron_coach.js',
   '/js/views/reading.js', '/js/views/review.js', '/js/views/shadow.js', '/js/views/speaking.js',
-  '/js/views/today.js', '/js/views/word-popover.js'
+  '/js/views/today.js', '/js/views/vn.js', '/js/views/word-popover.js', '/js/vn_engine.js'
 ];
 
 /* ---------- install：预缓存核心壳 ---------- */

@@ -1,0 +1,5 @@
+# 本地邀请快照（relay 前置降流量闸门，非权限真相源）
+# 权限真相源：云端 invited_emails 表 + is_invited() RPC；此文件需与云端保持一致。
+# 每行一个邮箱，# 开头为注释。
+iayuhg@qq.com
+2273508857@qq.com

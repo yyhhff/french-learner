@@ -57,15 +57,15 @@ test('main.js 导航: 每个 M_SWITCH_FNS key 都能派生出对应的 view id�
   assert.ok(mismatch <= 1, `派生 id 与 M_VIEW_IDS 不匹配的 key 有 ${mismatch} 个（基线仅允许 miccheck 1 个）`);
 });
 
-test('main.js 导航: 当前基线为 11 个视图（today/chat/read/listen/assessment/exam/growth/roadmap/proncoach/speaking/miccheck）', () => {
+test('main.js 导航: 当前基线为 12 个视图（today/chat/read/listen/assessment/exam/growth/roadmap/proncoach/speaking/miccheck/vn）', () => {
   assert.deepEqual(extractMViewIds(mainSrc).sort(), [
     'viewAssessment', 'viewChat', 'viewExam', 'viewGrowth', 'viewListen',
-    'viewMicCheck', 'viewProncoach', 'viewRead', 'viewRoadmap', 'viewSpeaking', 'viewToday'
+    'viewMicCheck', 'viewProncoach', 'viewRead', 'viewRoadmap', 'viewSpeaking', 'viewToday', 'viewVn'
   ]);
   const keys = extractMSwitchFnsKeys(mainSrc).map(s => s.view).sort();
   assert.deepEqual(keys, [
     'assessment', 'chat', 'exam', 'growth', 'listen',
-    'miccheck', 'proncoach', 'read', 'roadmap', 'speaking', 'today'
+    'miccheck', 'proncoach', 'read', 'roadmap', 'speaking', 'today', 'vn'
   ]);
 });
 
@@ -113,7 +113,8 @@ test('sw.js: js/views/ 下每个模块都被 SHELL_JS 覆盖（新增视图未�
   const actual = readdirSync(viewsDir).filter(f => f.endsWith('.js')).map(f => `/js/views/${f}`);
   const missing = actual.filter(p => !shellJs.has(p));
   assert.deepEqual(missing, [], `以下视图模块未登记进 sw.js SHELL_JS 预缓存清单: ${missing.join(', ')}`);
-  // SHELL_JS 只装 views 模块（main.js 在 SHELL_CORE，store/api 由运行时 cache-first 兜底）
-  const extra = [...shellJs].filter(p => !actual.includes(p) && !['/js/api.js', '/js/store.js'].includes(p));
+  // SHELL_JS 只装 views 模块 + VN 纯函数（main.js 在 SHELL_CORE，store/api 由运行时 cache-first 兜底）
+  const extra = [...shellJs].filter(p => !actual.includes(p)
+    && !['/js/api.js', '/js/store.js', '/js/vn_engine.js'].includes(p));
   assert.deepEqual(extra, [], `SHELL_JS 含磁盘上不存在的多余条目: ${extra.join(', ')}`);
 });

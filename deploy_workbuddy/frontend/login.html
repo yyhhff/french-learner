@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 · 呀呀法语 YaYa French</title>
+<link rel="stylesheet" href="/styles.css?v=43">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#E8794A">
+</head>
+<body class="auth-body">
+
+<main class="auth-page">
+  <div class="auth-brand">
+    <div class="auth-logo">呀</div>
+    <div>
+      <h1>呀呀法语 <span>YaYa French</span></h1>
+      <p>像婴儿一样，自然地学会法语</p>
+    </div>
+  </div>
+
+  <div id="loginOffline" class="auth-offline hidden">🌱 现在好像没联网，登录后离线内容照常能看；登录需要先联网哦。</div>
+
+  <div class="auth-card">
+    <div id="authMsg" class="auth-msg" role="status" aria-live="polite"></div>
+
+    <!-- 登录 -->
+    <section id="step-login" class="auth-step">
+      <div class="auth-emoji">🌱</div>
+      <h2>欢迎回来</h2>
+      <p class="auth-lead">慢慢来，接着上次的进度就好。</p>
+      <label class="auth-label" for="loginEmail">邮箱</label>
+      <input id="loginEmail" class="auth-input" type="email" autocomplete="username" placeholder="你的邮箱">
+      <label class="auth-label" for="loginPassword">密码</label>
+      <input id="loginPassword" class="auth-input" type="password" autocomplete="current-password" placeholder="你的密码">
+      <button class="auth-submit" type="button" onclick="authLoginSubmit()">登录，继续学</button>
+      <div class="auth-links">
+        <button type="button" onclick="authGoStep('register')">还没有账号？注册一个</button>
+        <button type="button" onclick="authGoStep('forgot')">忘记密码了</button>
+      </div>
+    </section>
+
+    <!-- 注册 -->
+    <section id="step-register" class="auth-step hidden">
+      <div class="auth-emoji">🌷</div>
+      <h2>一起开始吧</h2>
+      <p class="auth-lead">不用急着会，从零开始也完全没问题。</p>
+      <label class="auth-label" for="regEmail">邮箱</label>
+      <input id="regEmail" class="auth-input" type="email" autocomplete="username" placeholder="你的邮箱">
+      <label class="auth-label" for="regPassword">密码</label>
+      <input id="regPassword" class="auth-input" type="password" autocomplete="new-password" placeholder="设一个好记的密码">
+      <label class="auth-label" for="regUsername">昵称（可不填）</label>
+      <input id="regUsername" class="auth-input" type="text" maxlength="24" placeholder="想让我们怎么称呼你">
+      <div class="auth-two">
+        <div>
+          <label class="auth-label" for="regCefr">现在的水平</label>
+          <select id="regCefr" class="auth-input">
+            <option value="">先帮我看看</option>
+            <option value="A1">A1 · 零基础</option>
+            <option value="A2">A2 · 入门</option>
+            <option value="B1">B1 · 进阶</option>
+            <option value="B2">B2 · 熟练</option>
+          </select>
+        </div>
+        <div>
+          <label class="auth-label" for="regTarget">想去哪里</label>
+          <select id="regTarget" class="auth-input">
+            <option value="">慢慢再说</option>
+            <option value="A2">A2</option>
+            <option value="B1">B1</option>
+            <option value="B2">B2</option>
+            <option value="C1">C1</option>
+          </select>
+        </div>
+      </div>
+      <button class="auth-submit" type="button" onclick="authRegisterSubmit()">创建账号</button>
+      <div class="auth-links">
+        <button type="button" onclick="authGoStep('login')">已经有账号了，去登录</button>
+      </div>
+    </section>
+
+    <!-- 忘记密码 -->
+    <section id="step-forgot" class="auth-step hidden">
+      <div class="auth-emoji">🍃</div>
+      <h2>别着急</h2>
+      <p class="auth-lead">填上邮箱，我们把重置链接寄给你。</p>
+      <label class="auth-label" for="forgotEmail">邮箱</label>
+      <input id="forgotEmail" class="auth-input" type="email" autocomplete="email" placeholder="你的邮箱">
+      <button class="auth-submit" type="button" onclick="authForgotSubmit()">寄一封重置信</button>
+      <div class="auth-links">
+        <button type="button" onclick="authGoStep('login')">想起来了，去登录</button>
+      </div>
+    </section>
+
+    <!-- 重置密码 -->
+    <section id="step-reset" class="auth-step hidden">
+      <div class="auth-emoji">🌿</div>
+      <h2>换个新密码</h2>
+      <p class="auth-lead">重置链接里的令牌已经帮你填好啦，核对一下就好。</p>
+      <label class="auth-label" for="resetToken">重置令牌</label>
+      <input id="resetToken" class="auth-input" type="text" placeholder="邮件里的 token">
+      <label class="auth-label" for="resetPassword">新密码</label>
+      <input id="resetPassword" class="auth-input" type="password" autocomplete="new-password" placeholder="设一个新密码">
+      <button class="auth-submit" type="button" onclick="authResetSubmit()">保存新密码</button>
+      <div class="auth-links">
+        <button type="button" onclick="authGoStep('forgot')">再寄一封</button>
+      </div>
+    </section>
+
+    <!-- 修改密码（迁移用户强制改密 / 主动改密） -->
+    <section id="step-change" class="auth-step hidden">
+      <div class="auth-emoji">🌱</div>
+      <h2>先把密码换成你自己的吧</h2>
+      <p class="auth-lead">呀呀用的是迁移来的临时密码。换成你顺口好记的，账号才真正属于你～</p>
+      <label class="auth-label" for="changeEmail">邮箱</label>
+      <input id="changeEmail" class="auth-input" type="email" autocomplete="username" placeholder="你的邮箱">
+      <label class="auth-label" for="changeOld">原来的密码</label>
+      <input id="changeOld" class="auth-input" type="password" autocomplete="current-password" placeholder="临时密码">
+      <label class="auth-label" for="changeNew">新密码</label>
+      <input id="changeNew" class="auth-input" type="password" autocomplete="new-password" placeholder="好记的新密码">
+      <button class="auth-submit" type="button" onclick="authChangeSubmit()">换成我的密码</button>
+      <div class="auth-links">
+        <button type="button" onclick="authGoStep('login')">先回到登录</button>
+      </div>
+    </section>
+
+    <!-- 验证结果（后端验证链接自带页面；这里承接手工进入 ?step=verify） -->
+    <section id="step-verify" class="auth-step hidden">
+      <div class="auth-emoji">📮</div>
+      <h2>邮箱验证好啦</h2>
+      <p class="auth-lead">谢谢你确认收件箱，接下来可以继续安心学啦。</p>
+      <button class="auth-submit" type="button" onclick="location.replace('/')">回到呀呀</button>
+      <div class="auth-links">
+        <button type="button" onclick="authGoStep('login')">去登录</button>
+      </div>
+    </section>
+  </div>
+
+  <p class="auth-foot">这里没有红叉，也没有扣分。慢慢来，就很好 🌱</p>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script src="/js/cloud-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script type="module" src="/js/cloud-login.js?v=8"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js')
+      .then(function (r) { console.info('PWA: SW 已注册，scope=' + r.scope); })
+      .catch(function (e) { console.info('PWA: SW 注册失败，离线能力降级', e); });
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>呀呀法语 YaYa French — 像婴儿一样，自然地学会法语</title>
+<link rel="stylesheet" href="styles.css?v=42">
+<!-- TASK-0090 v4.1 轮3 PWA：清单 + 主题色（取 styles.css --brand/--bg） -->
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#E8794A">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">
+      <div class="logo">呀</div>
+      <div>
+        <h1>呀呀法语 <span class="brand-en">YaYa French</span></h1>
+        <p>像婴儿一样，自然地学会法语</p>
+      </div>
+      <span id="offlineBadge" class="offline-badge hidden">离线演示模式</span>
+    </div>
+    <div class="top-right">
+      <div class="level-pill">
+        <span>当前 <b id="lvNow">A2</b> → 目标 <b id="lvTarget">B2</b></span>
+        <div class="bar"><i id="lvBar"></i></div>
+      </div>
+      <div class="streak-pill">🔥 连续 <b id="topStreak">0</b> 天</div>
+      <div class="avatar account-entry" id="avatar" onclick="openAccountPanel()" title="账号与家庭" role="button" tabindex="0">YU</div>
+    </div>
+  </div>
+
+  <!-- 视图切换：今日 / 对话 / 阅读 / 听力 / 定级 / 考级冲刺（v3.0 今日置首 + v3.1 听力并入） -->
+
+  <div class="view-tabs" role="tablist">
+    <button class="view-tab on" id="tabToday" onclick="switchView('today')">🏠 今日</button>
+    <button class="view-tab" id="tabChat" onclick="switchView('chat')">💬 对话陪练</button>
+    <button class="view-tab" id="tabRead" onclick="switchView('read')">📖 分级阅读</button>
+    <button class="view-tab" id="tabListen" onclick="switchListenView('listen')">🎧 听力磨耳</button>
+    <button class="view-tab" id="tabAssessment" onclick="switchView('assessment')">🎯 定级</button>
+    <button class="view-tab" id="tabExam" onclick="switchView('exam')">🏆 考级冲刺</button>
+    <button class="view-tab" id="tabGrowth" onclick="switchView('growth')">🌱 我的成长</button>
+    <button class="view-tab" id="tabRoadmap" onclick="switchView('roadmap')">🗺️ 路线图</button>
+    <button class="view-tab" id="tabProncoach" onclick="switchPronCoachView('proncoach')">🎤 发音教练</button>
+    <button class="view-tab" id="tabSpeaking" onclick="switchSpeakingView('speaking')">🗣️ 口语体检</button>
+    <button class="view-tab" id="tabMicCheck" onclick="switchMicCheckView('miccheck')">🧪 麦克风测试</button>
+    <button class="view-tab" id="tabVn" onclick="switchView('vn')">🎬 剧情模式</button>
+    <span class="read-vocab-badge" id="readVocabBadge">词库 0 词</span>
+  </div>
+
+  <!-- TASK-0070 v3.0 今日：三件事任务卡 + XP/等级 + streak + 呀呀陪伴态，全部由 today.js 填充 -->
+  <div id="viewToday" class="view">
+    <div id="todayWrap" class="today-wrap"></div>
+  </div>
+
+  <div id="viewChat" class="view hidden">
+  <div id="chatRec" class="rec-hero"></div>
+  <div class="grid">
+
+    <!-- left -->
+    <aside class="card side">
+      <div class="card-h"><h2>今日场景</h2><span id="scnCount">4 个</span></div>
+      <div id="scenarios"></div>
+      <div class="tip">
+        <b>🌱 呀呀小提醒</b>
+        这里没有红叉，也没有扣分。说错了没关系——我会顺着你的话自然接下去，悄悄把对的讲法"重述"给你听。每句话都有 🔊 标准发音和中文小字。
+      </div>
+    </aside>
+
+    <!-- center -->
+    <main class="card chat-card">
+      <div class="chat-h">
+        <span class="flag" id="scnFlag">☕</span>
+        <div><b id="scnTitle">加载中…</b><p id="scnDesc">—</p></div>
+        <div class="live"><span class="dot"></span>AI 陪练在线</div>
+        <button class="chat-reset" onclick="resetChat()" title="清空本场景的对话记录（含持久化存储），重新开始">↺ 重置对话</button>
+      </div>
+
+      <div class="chat" id="chat"></div>
+
+      <div class="composer">
+        <div class="try-row" id="tryRow"><small>试试点击：</small></div>
+        <div class="input-line">
+          <button class="mic" id="micBtn" title="点击说话（本地语音识别）" onclick="toggleMic()">🎤</button>
+          <input id="userInput" class="fake-input" placeholder="点麦克风说法语，或直接输入后回车…"
+                 onkeydown="if(event.key==='Enter')sendTyped()">
+          <button class="send-btn" onclick="sendTyped()">发送</button>
+        </div>
+        <div id="micStatus">提示：点麦克风说话，本地 AI 离线转写法语（需启动语音服务）；也可直接打字。首次使用需允许麦克风权限。</div>
+      </div>
+    </main>
+
+    <!-- right -->
+    <aside>
+      <!-- TASK-0049 方案E：账本压成吸顶条 + 生词满高（设计稿 docs/design/right-rail-layouts.html） -->
+      <div class="card panel vocab-panel">
+        <div class="panel-h"><h2 id="vocabTitle">本场景生词</h2><span id="vocabSub">自动收卡</span></div>
+        <div class="ledger-bar">
+          <div class="lb-chip lb-due"><b id="dueNum">0</b><span>今日想见你</span></div>
+          <div class="lb-chip"><b id="weekNew">+0</b><span>本周新词</span></div>
+          <span class="lb-streak" id="chatTotalBadge">💬 累计 0 轮对话</span>
+          <button class="mini-review" onclick="openReview()">📝 复习</button>
+        </div>
+        <div class="body">
+          <!-- 可发现性②：小册子入口常驻词卡侧栏，随时可见可进 -->
+          <button class="pron-book-entry" id="pronBookEntry" onclick="openPronBook()">📖 读音小册子 · 已学 0/39</button>
+          <!-- 可发现性①：第一次进入词卡页面的一次性温和气泡（可关闭、仅一次） -->
+          <div id="pronFirstTip" class="pron-first-tip hidden">
+            <button class="pron-tip-close" onclick="dismissPronTip()" title="关闭">×</button>
+            生词旁有个小喇叭，点一下能听标准读音、看看怎么读～
+          </div>
+          <div class="vocab" id="vocab"></div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+  </div><!-- /#viewChat -->
+
+  <!-- 输入流：分级阅读 -->
+  <div id="viewRead" class="view hidden">
+    <button id="readBack" class="read-back" onclick="readBack()">← 返回分级浏览</button>
+    <div id="readRec" class="rec-hero"></div>
+    <div class="read-grid">
+      <aside class="card side read-side">
+        <div class="card-h"><h2>分级浏览</h2><span id="readLevelSub">—</span></div>
+        <div class="level-row" id="levelRow"></div>
+        <div class="text-list" id="textList"><div class="read-empty">点上方等级，看看有哪些短文～</div></div>
+      </aside>
+
+      <main class="card read-card">
+        <div class="read-h">
+          <div class="read-h-title"><span class="read-h-emoji" id="readFlag">📖</span>
+            <div><b id="readTitle">选一篇，开始慢慢读</b><p id="readMeta"></p></div></div>
+          <div class="read-actions">
+            <button class="read-audio-btn" id="readAudioBtn" onclick="playCurrentAudio()" title="听整篇">🔊 听整篇</button>
+            <button class="rec-btn" onclick="recommendNext()">✨ 推荐下一篇</button>
+          </div>
+        </div>
+        <div class="read-body" id="readBody">
+          <div class="read-placeholder">
+            <div class="rp-emoji">🌱</div>
+            <b>从左侧选一篇，开始慢慢读</b>
+            <p>读不懂的地方，有中文小字陪着你。<br>不确定选哪篇？让我来帮你挑～</p>
+            <button class="rec-btn" onclick="recommendNext()">✨ 帮我挑一篇</button>
+          </div>
+        </div>
+        <div class="read-note" id="readNote"></div>
+      </main>
+
+      <aside>
+        <div class="card panel">
+          <div class="card-h"><h2>本篇生词</h2><span id="readWordSub">读后自动标注</span></div>
+          <div class="body">
+            <div class="read-words" id="readWords"><div class="vocab-empty">选中文章后，这里会列出生词～</div></div>
+            <button class="collect-all" id="collectAllBtn" onclick="collectAllWords()">📥 收藏全部生词</button>
+          </div>
+        </div>
+        <div class="card panel">
+          <div class="card-h"><h2>呀呀小提醒</h2><span>🌱</span></div>
+          <div class="body"><div class="tip" style="margin:0">这里没有红叉，也没有扣分。读不懂很正常，点小喇叭听一听，慢慢来～</div></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- TASK-0071 v3.1 听力磨耳：分级听力 + 变速 + 精听听写（结构由 listen.js 填充） -->
+  <div id="viewListen" class="view hidden">
+    <div class="listen-wrap">
+      <div id="listenHome">
+        <div id="listenRec" class="rec-hero"></div>
+        <div class="card-h"><h2>🎧 听力磨耳</h2><span>耳朵先开口</span></div>
+        <div class="listen-lead">慢慢听、逐句听，直到耳朵跟得上真实语速。先调 0.75x 慢速，听懂了再加速。</div>
+        <div id="listenChips" class="listen-chips"></div>
+        <div id="listenList" class="listen-list"></div>
+      </div>
+      <div id="listenDetail" class="hidden">
+        <button class="listen-back" onclick="listenBack()">← 返回素材列表</button>
+        <div class="card-h"><h2 id="listenTitle"></h2><span id="listenMeta"></span></div>
+        <div class="listen-ctrls">
+          <div class="listen-variants" id="listenVariants"></div>
+          <div class="listen-speeds" id="listenSpeeds"></div>
+          <button class="listen-ctrl" id="listenLoopBtn" onclick="listenToggleLoop()">🔁 单句循环:关</button>
+          <button class="listen-ctrl" id="listenDictBtn" onclick="listenToggleDictation()">✍️ 精听模式:关</button>
+          <button class="listen-ctrl" onclick="listenPlayAll()">▶️ 整篇连播</button>
+        </div>
+        <div id="listenSentences" class="listen-sentences"></div>
+        <div class="listen-finish">
+          <button id="listenFinishBtn" onclick="listenFinish()" disabled>收口本篇 → 画像记账</button>
+          <span id="listenFinishMsg"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 定级：快速测一测（参考等级，随时可重测） -->
+  <div id="viewAssessment" class="view hidden">
+    <div class="asm-wrap">
+
+      <!-- 引导态 -->
+      <div id="asmIntro" class="card asm-intro-card">
+        <div class="asm-intro-emoji">🎯</div>
+        <h2>快速测一测</h2>
+        <p>约 3 分钟，24 道选择题，随时可重测。<br>一份轻松的小自测，帮你找到更贴合自己的起点 🌱</p>
+        <button class="asm-primary" id="asmStartBtn" onclick="startAssessment()">开始测一测</button>
+      </div>
+
+      <!-- 答题态 / 结果态：由 app.js 填充 -->
+      <div id="asmQuiz"></div>
+      <div id="asmResult"></div>
+
+    </div>
+  </div>
+
+  <!-- 考级冲刺：原创模拟练习（练习反馈，随时可再练） -->
+  <div id="viewExam" class="view hidden">
+    <div class="ex-wrap">
+      <!-- 选卷 / 答题 / 成绩：由 app.js 填充 -->
+      <div id="exPapers"></div>
+      <div id="exQuiz" class="hidden"></div>
+      <div id="exResult" class="hidden"></div>
+    </div>
+  </div>
+
+  <div id="viewGrowth" class="view hidden">
+    <!-- TASK-0047 我的成长 v1：全部由 renderGrowth() 填充，数字只来自真实行为 -->
+    <div id="growthWrap" class="growth-wrap"></div>
+  </div>
+
+  <div id="viewRoadmap" class="view hidden">
+    <!-- TASK-0059 面客建设里程图：全部由 renderRoadmap() 填充，数据源 GET /api/roadmap -->
+    <div id="roadmapWrap" class="roadmap-wrap"></div>
+  </div>
+
+  <!-- TASK-0116 S9 剧情模式：状态机/证据白名单由 js/views/vn.js 填充，客户端不持判定权 -->
+  <div id="viewVn" class="view hidden">
+    <div id="vnWrap" class="vn-wrap"></div>
+  </div>
+
+  <!-- TASK-0067 v3.2 发音教练：选句器选句 + 跟读三维评分，全部由 pron_coach.js 填充 -->
+  <div id="viewProncoach" class="view hidden">
+    <div class="proncoach-wrap">
+      <div class="proncoach-intro">
+        <h2>🎤 发音教练</h2>
+        <p>听一遍标准音，再跟着读。呀呀会听你的发音，温柔地指出哪个词可以再练练——这里没有红叉，只有进步。</p>
+      </div>
+      <div id="proncoachFilters" class="proncoach-filters"></div>
+      <div id="proncoachCard" class="proncoach-card">
+        <div class="proncoach-empty">正在为你挑一句…</div>
+      </div>
+      <p class="proncoach-note">评分基于转写对齐，评不了每个音素的细微差别；u/ou、鼻化元音这类难点，标签句会带你重点练。发音打分端到端一般 1–3 秒。</p>
+    </div>
+  </div>
+
+  <!-- TASK-0080 v4.0 口语体检：四维雷达 + 综合参考档 + CAT 自适应定级（结构由 speaking.js 填充） -->
+  <div id="viewSpeaking" class="view hidden">
+    <div id="speakWrap" class="speak-wrap"></div>
+  </div>
+
+  <!-- TASK-0090 v4.1 轮4 Mic Check：四步自检（结构由 miccheck.js 填充，纯设备自检不打分） -->
+  <div id="viewMicCheck" class="view hidden">
+    <div id="micWrap" class="mic-wrap"></div>
+  </div>
+
+  <div class="foot">
+    呀呀法语 YaYa · 让每一次开口，都变成温柔的进步
+    <span class="foot-links">
+      <button class="ob-again" onclick="openFeedback()">💌 说说想法</button>
+      <button class="ob-again" onclick="reopenOnboarding()">🌱 重温引导</button>
+    </span>
+  </div>
+</div>
+
+<!-- TASK-0090 v4.1 轮1 移动端底部导航：桌面 display:none（styles.css .m- 段控制），≤768px 显示；
+     5 高频入口 +「⋯ 更多」抽屉，切换复用既有 switchXxx（wrapper mGo 见 js/main.js 末段） -->
+<nav class="m-nav" id="mNav" aria-label="底部主导航">
+  <button class="m-nav-btn on" data-view="today" onclick="mGo('today')"><span class="m-nav-ico">🏠</span><span class="m-nav-txt">今日</span></button>
+  <button class="m-nav-btn" data-view="chat" onclick="mGo('chat')"><span class="m-nav-ico">💬</span><span class="m-nav-txt">对话</span></button>
+  <button class="m-nav-btn" data-view="read" onclick="mGo('read')"><span class="m-nav-ico">📖</span><span class="m-nav-txt">阅读</span></button>
+  <button class="m-nav-btn" data-view="listen" onclick="mGo('listen')"><span class="m-nav-ico">🎧</span><span class="m-nav-txt">听力</span></button>
+  <button class="m-nav-btn" data-view="proncoach" onclick="mGo('proncoach')"><span class="m-nav-ico">🎤</span><span class="m-nav-txt">发音</span></button>
+  <button class="m-nav-btn" id="mMoreBtn" aria-expanded="false" aria-controls="mMorePanel" onclick="mToggleMore()"><span class="m-nav-ico">⋯</span><span class="m-nav-txt">更多</span></button>
+</nav>
+
+<!-- TASK-0090 v4.1 轮1「更多」全屏抽屉：定级/考级/成长/路线图/口语体检（移动端二级入口） -->
+<div id="mMorePanel" class="m-drawer hidden" onclick="if(event.target===this)mToggleMore()">
+  <div class="m-drawer-head">
+    <b>全部功能</b>
+    <button class="m-drawer-close" onclick="mToggleMore()">✕ 关闭</button>
+  </div>
+  <div class="m-drawer-grid">
+    <button class="m-drawer-btn" data-view="assessment" onclick="mGo('assessment')"><span class="m-nav-ico">🎯</span><span class="m-drawer-name">定级</span><small>快速测一测</small></button>
+    <button class="m-drawer-btn" data-view="exam" onclick="mGo('exam')"><span class="m-nav-ico">🏆</span><span class="m-drawer-name">考级冲刺</span><small>模拟练习</small></button>
+    <button class="m-drawer-btn" data-view="growth" onclick="mGo('growth')"><span class="m-nav-ico">🌱</span><span class="m-drawer-name">我的成长</span><small>画像与成就</small></button>
+    <button class="m-drawer-btn" data-view="roadmap" onclick="mGo('roadmap')"><span class="m-nav-ico">🗺️</span><span class="m-drawer-name">路线图</span><small>建设里程</small></button>
+    <button class="m-drawer-btn" data-view="speaking" onclick="mGo('speaking')"><span class="m-nav-ico">🗣️</span><span class="m-drawer-name">口语体检</span><small>四维雷达</small></button>
+    <button class="m-drawer-btn" data-view="miccheck" onclick="mGo('miccheck')"><span class="m-nav-ico">🧪</span><span class="m-drawer-name">麦克风测试</span><small>收音自检</small></button>
+    <button class="m-drawer-btn" data-view="vn" onclick="mGo('vn')"><span class="m-nav-ico">🎬</span><span class="m-drawer-name">剧情模式</span><small>分支与关系</small></button>
+    <button class="m-drawer-btn" onclick="mToggleMore();openFeedback()"><span class="m-nav-ico">💌</span><span class="m-drawer-name">说说想法</span><small>给我们留言</small></button>
+    <button class="m-drawer-btn" onclick="mToggleMore();reopenOnboarding()"><span class="m-nav-ico">🌱</span><span class="m-drawer-name">重温引导</span><small>新手引导</small></button>
+    <button class="m-drawer-btn" onclick="mToggleMore();openAccountPanel()"><span class="m-nav-ico">👤</span><span class="m-drawer-name">账号与家庭</span><small>登录信息与成员互切</small></button>
+  </div>
+</div>
+
+<!-- TASK-0053 首次引导（≤3 步，每步可跳过；localStorage 一次性标志，可在定级页随时回来） -->
+<div id="obOverlay" class="overlay hidden" onclick="if(event.target===this)closeOnboarding(true)">
+  <div class="ob-box">
+    <button class="ob-skip" onclick="closeOnboarding(true)" title="跳过引导，随便逛逛">先随便逛逛</button>
+    <div id="obContent"></div>
+  </div>
+</div>
+
+<!-- TASK-0065 v2.2 零基础台阶路径（定级落 A1 自动弹出；三步复用现有读音/阅读/跟读组件） -->
+<div id="a1PathOverlay" class="overlay hidden" onclick="if(event.target===this)closeA1Path()">
+  <div class="a1p-box">
+    <button class="a1p-skip" onclick="closeA1Path()" title="稍后再说">稍后再说</button>
+    <div id="a1PathContent"></div>
+  </div>
+</div>
+
+<!-- TASK-0060 留存温和浮层（打开即弹「接着上次」钩子；当天关闭后不再弹；本地 UI 标志不落库） -->
+<div id="rtOverlay" class="overlay hidden" onclick="if(event.target===this)closeRetention()">
+  <div class="rt-box">
+    <button class="rt-skip" onclick="closeRetention()" title="下次再说">稍后再说</button>
+    <div id="rtContent"></div>
+  </div>
+</div>
+
+<!-- TASK-0062 使用反馈浮层（页脚入口，非打开即弹；方向单选 + 文字建议 + 可选联系方式） -->
+<div id="fbOverlay" class="overlay hidden" onclick="if(event.target===this)closeFeedback()">
+  <div class="fb-box">
+    <button class="fb-close" onclick="closeFeedback()" title="关闭">×</button>
+    <div id="fbContent"></div>
+  </div>
+</div>
+
+<!-- 复习浮层 -->
+<div id="reviewOverlay" class="overlay hidden" onclick="if(event.target===this)closeReview()">  <div class="review-box">
+    <button class="review-close" onclick="closeReview()" title="关闭">×</button>
+    <div id="grammarReviewBanner" class="grammar-banner hidden"></div>
+    <div id="reviewContent"></div>
+  </div>
+</div>
+
+<!-- 读音规则卡浮层（P0：讲解 + 例词 + 🔊 示范 + 三档进度；无 🎙 跟读，P1 再加） -->
+<div id="pronOverlay" class="overlay pron-overlay hidden" onclick="if(event.target===this)closePronCard()">
+  <div class="pron-box">
+    <button class="pron-close" onclick="closePronCard()" title="关闭">×</button>
+    <div id="pronCardContent"></div>
+  </div>
+</div>
+
+<!-- 读音小册子浮层（39 条按组索引，掌握微标；点条目复用上面的规则卡浮层） -->
+<div id="pronBookOverlay" class="overlay hidden" onclick="if(event.target===this)closePronBook()">
+  <div class="pron-book-box">
+    <button class="pron-close" onclick="closePronBook()" title="关闭">×</button>
+    <div class="pron-book-head" id="pronBookHead">📖 读音小册子</div>
+    <div class="pron-book-scroll" id="pronBookContent"></div>
+    <div class="pron-book-foot">从最常用的 ai / au 开始，三条就好～ 🌱</div>
+  </div>
+</div>
+
+<!-- 账号与家庭组面板（顶栏头像 / 更多抽屉入口，复用 .overlay） -->
+<div id="accountOverlay" class="overlay hidden" onclick="if(event.target===this)closeAccountPanel()">
+  <div class="ac-box">
+    <button class="ac-close" onclick="closeAccountPanel()" title="关闭">×</button>
+    <div id="accountContent"></div>
+  </div>
+</div>
+
+<!-- 40301 未验证/无权限时的温柔引导（不跳登录，避免死循环） -->
+<div id="authPromptOverlay" class="overlay hidden" onclick="if(event.target===this)closeAuthPrompt()">
+  <div class="ap-box">
+    <div class="ap-emoji">📮</div>
+    <h2>验证邮箱后就能用这个功能啦～</h2>
+    <p>现在学习完全不受影响，只是家庭组和改密码需要先确认收件箱。慢慢来，不着急 🌱</p>
+    <div class="ap-actions">
+      <button class="ap-primary" onclick="authPromptResend()">重新发一封验证信</button>
+      <button class="ap-ghost" onclick="closeAuthPrompt()">好，先这样</button>
+    </div>
+  </div>
+</div>
+
+<!-- 温和提示条 -->
+<div id="toast" class="toast"></div>
+
+<script src="js/cloud-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script type="module" src="js/main.js?v=8"></script>
+<!-- TASK-0090 v4.1 轮3 PWA：SW 注册——secure context（https/localhost）才生效；
+     局域网 http 下 navigator.serviceWorker 不存在 → 静默降级，行为与 v4.0 一致 -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js')
+      .then(function (r) { console.info('PWA: SW 已注册，scope=' + r.scope); })
+      .catch(function (e) { console.info('PWA: SW 注册失败，离线能力降级', e); });
+  });
+} else {
+  console.info('PWA: 非安全上下文（局域网 http），离线能力在非安全上下文不可用，已静默降级');
+}
+</script>
+</body>
+</html>

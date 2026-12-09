@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 呀呀法语 YaYa 应用图标（TASK-0090 v4.1 B1）：复刻 index.html .logo 设计——品牌橙圆角方 + 白色「呀」，
+       底部三色条致敬法国国旗。字形在 maskable 安全区内（中心半径 40% = 205px），PNG 版由 PIL 同版式生成 -->
+  <rect width="512" height="512" rx="112" fill="#E8794A"/>
+  <text x="256" y="352" text-anchor="middle" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',sans-serif"
+        font-size="260" font-weight="700" fill="#FFFFFF">呀</text>
+  <rect x="156" y="396" width="56" height="18" rx="9" fill="#3B7DD8"/>
+  <rect x="228" y="396" width="56" height="18" rx="9" fill="#FFFFFF"/>
+  <rect x="300" y="396" width="56" height="18" rx="9" fill="#D64541"/>
+</svg>

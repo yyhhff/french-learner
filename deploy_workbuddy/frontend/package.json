@@ -1,0 +1,8 @@
+{
+  "name": "yaya-frontend-tests",
+  "private": true,
+  "description": "呀呀法语前端测试基建（TASK-0099）：零构建 node:test，无任何 npm 依赖",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

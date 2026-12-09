@@ -1,0 +1,545 @@
+{
+  "version": 3,
+  "questions": [
+    {
+      "id": "asm_a1_001",
+      "level": "A1",
+      "skill": "词汇",
+      "question": "「Bonjour !」是法语里最常用的打招呼方式，它是什么意思？",
+      "options": ["再见", "你好", "谢谢", "对不起"],
+      "answer_idx": 1,
+      "explanation_zh": "Bonjour 就是『你好』，白天见到人都可以用它打招呼。回答时也说 Bonjour 就好啦。晚上见面可以说 Bonsoir——记住这两个，走到哪儿都能礼貌开口哦。"
+    },
+    {
+      "id": "asm_a1_002",
+      "level": "A1",
+      "skill": "词汇",
+      "question": "别人递给你东西，你想说「谢谢」，应该说哪个词？",
+      "options": ["Merci", "Pardon", "Salut", "Oui"],
+      "answer_idx": 0,
+      "explanation_zh": "Merci 是『谢谢』，别人帮了你想表达感谢就用它，加上 beaucoup 变成 Merci beaucoup（非常感谢）更有礼貌。Pardon 是『对不起/借过』，Salut 是随意的『嗨』，Oui 是『是的』——分清这几个，日常交流就很顺啦。"
+    },
+    {
+      "id": "asm_a1_003",
+      "level": "A1",
+      "skill": "语法",
+      "question": "补全句子：「Je ___ chinois.」（我是中国人，用 être 的正确形式）",
+      "options": ["suis", "es", "est", "sommes"],
+      "answer_idx": 0,
+      "explanation_zh": "être（是）遇到主语 je（我），就变成 suis，所以是 Je suis。es 配 tu，est 配 il/elle，sommes 配 nous。先把『我是 Je suis』记牢，自我介绍就能开口啦。"
+    },
+    {
+      "id": "asm_a1_004",
+      "level": "A1",
+      "skill": "语法",
+      "question": "补全句子：「J'___ un chat.」（我有一只猫，用 avoir 的正确形式）",
+      "options": ["ai", "as", "a", "avons"],
+      "answer_idx": 0,
+      "explanation_zh": "avoir（有）遇到 je 变成 ai，因为 je ai 读起来不顺，缩写成 J'ai，所以是 J'ai un chat。as 配 tu，a 配 il/elle。『J'ai …』是说法语时用得最多的句型之一，先把它变成习惯吧。"
+    },
+    {
+      "id": "asm_a1_005",
+      "level": "A1",
+      "skill": "理解",
+      "question": "「Je m'appelle Marie.」这句话在告诉我们什么？",
+      "options": ["我今年 Marie 岁", "我叫 Marie", "我来自 Marie", "我喜欢 Marie"],
+      "answer_idx": 1,
+      "explanation_zh": "s'appeler 是『名叫』，Je m'appelle Marie 就是『我叫 Marie』。认识新朋友时，这句话是自我介绍的第一步。你也可以说 Je m'appelle + 你的名字，试着介绍自己吧。"
+    },
+    {
+      "id": "asm_a1_006",
+      "level": "A1",
+      "skill": "理解",
+      "question": "朋友问你「Ça va ?」，他是在关心什么？",
+      "options": ["你叫什么名字", "你好吗／还好吗", "现在几点", "东西多少钱"],
+      "answer_idx": 1,
+      "explanation_zh": "Ça va ? 是很口语的『你好吗／还好吗』。回答一句 Ça va bien, merci（我很好，谢谢）就够啦。这是法国人见面最常用的寒暄，跟着说一遍就很地道。"
+    },
+    {
+      "id": "asm_a1_007",
+      "level": "A1",
+      "skill": "词汇",
+      "question": "听到 « un, deux, trois »，其中 « trois » 是数字几？（提示：跟着数一数）",
+      "options": ["二", "三", "四", "五"],
+      "answer_idx": 1,
+      "explanation_zh": "法语从头数是 un（一）、deux（二）、trois（三），所以 trois 是『三』。二是 deux，四是 quatre，五是 cinq——数数是点餐报数量、记电话号码都用得上的基本功，边数边读记得最牢。"
+    },
+    {
+      "id": "asm_a1_008",
+      "level": "A1",
+      "skill": "词汇",
+      "question": "« la mère » 指的是家里哪个人？（提示：介绍家人时的高频词）",
+      "options": ["母亲／妈妈", "父亲／爸爸", "姐妹", "兄弟"],
+      "answer_idx": 0,
+      "explanation_zh": "la mère 就是『妈妈、母亲』，『爸爸』是 le père——两个词长得像，刚好配成一对。姐妹 是 la sœur，兄弟 是 le frère。介绍家人时说 ma mère s'appelle……（我妈妈叫……），比手画脚都不用啦。"
+    },
+    {
+      "id": "asm_a1_009",
+      "level": "A1",
+      "skill": "词汇",
+      "question": "告别的时候，法国人最常说的是哪一句？",
+      "options": ["Bonjour", "Au revoir", "S'il vous plaît", "Bonsoir"],
+      "answer_idx": 1,
+      "explanation_zh": "Au revoir 是『再见』，和 Bonjour 配成一天的首尾：见面说 Bonjour，道别说 Au revoir。Bonjour 是『你好』，S'il vous plaît 是『请』，Bonsoir 是『晚上好』——这三句各管各的场合，别混用哦。"
+    },
+    {
+      "id": "asm_a1_010",
+      "level": "A1",
+      "skill": "语法",
+      "question": "补全句子：「Tu ___ Marie.」（你是 Marie，用 être 的正确形式）",
+      "options": ["es", "suis", "est", "sont"],
+      "answer_idx": 0,
+      "explanation_zh": "être（是）遇到 tu（你）变成 es，所以是 Tu es。suis 配 je，est 配 il/elle，sont 配 ils/elles。把 Je suis / tu es / il est 这一组读顺口，être 的现在时就拿下大半啦。"
+    },
+    {
+      "id": "asm_a1_011",
+      "level": "A1",
+      "skill": "语法",
+      "question": "补全句子：「Elle ___ un frère.」（她有一个兄弟，用 avoir 的正确形式）",
+      "options": ["as", "ai", "a", "ont"],
+      "answer_idx": 2,
+      "explanation_zh": "avoir（有）遇到 elle（她）用 a，Elle a un frère 就是『她有一个兄弟』。ai 配 je（缩写成 J'ai），as 配 tu，ont 配 ils/elles——记牢『她有 elle a』，介绍家人就能马上开口。"
+    },
+    {
+      "id": "asm_a1_012",
+      "level": "A1",
+      "skill": "语法",
+      "question": "补全句子：「Je ne comprends ___ .」（我不懂，补上否定词）",
+      "options": ["pas", "mal", "très", "beaucoup"],
+      "answer_idx": 0,
+      "explanation_zh": "法语的否定像一副小括号：ne + 动词 + pas，把动词夹在中间，Je ne comprends pas 就是『我不懂』。mal 是『不好』，très 是『很』，beaucoup 是『很多』，都不能当否定词用。记住 ne…pas 这个框，任何动词都能变否定。"
+    },
+    {
+      "id": "asm_a1_013",
+      "level": "A1",
+      "skill": "理解",
+      "question": "听到对话 « — Salut ! Ça va ? — Ça va bien, merci ! »，第二个人是什么状态？",
+      "options": ["很不好", "很好", "不知道", "有点累"],
+      "answer_idx": 1,
+      "explanation_zh": "第二个人回答 Ça va bien（我很好），还加了 merci，所以是『很好』。要是『很不好』，会说 Ça ne va pas——听到 bien 就放心，听到 pas 就多关心一句，这是最短的健康寒暄判断法。"
+    },
+    {
+      "id": "asm_a1_014",
+      "level": "A1",
+      "skill": "理解",
+      "question": "「Marie habite à Paris.」这句话告诉我们什么？",
+      "options": ["Marie 住在巴黎", "Marie 去巴黎旅行", "Marie 离开了巴黎", "Marie 讨厌巴黎"],
+      "answer_idx": 0,
+      "explanation_zh": "habiter 是『居住』，habite à Paris 说的是长期住在巴黎。『去旅行』会用 aller à / visiter，『离开』是 quitter，句子里都没有这些词。认识 habiter 这个高频词，自我介绍就能多加一句 J'habite à……（我住在……）。"
+    },
+    {
+      "id": "asm_a1_015",
+      "level": "A1",
+      "skill": "理解",
+      "question": "« Il y a quatre personnes dans ma famille. » 这个人家里有几口人？",
+      "options": ["三口", "四口", "五口", "六口"],
+      "answer_idx": 1,
+      "explanation_zh": "Il y a 是『有』，quatre 是『四』，所以家里有四口人。数词要看准：三 是 trois，五 是 cinq，六 是 six——quatre 的发音开头像 cat（猫），记住这只『猫』就是 4，数人数就不会错啦。"
+    },
+    {
+      "id": "asm_a2_001",
+      "level": "A2",
+      "skill": "词汇",
+      "question": "Le pain 在法语中是什么意思？（提示：面包店里常见的食物）",
+      "options": ["牛奶", "面包", "奶酪", "苹果"],
+      "answer_idx": 1,
+      "explanation_zh": "pain 在我们常去的面包店里随处可见，它的意思就是『面包』，一根法棍 une baguette 便是面包的一种哦。牛奶是 lait，奶酪是 fromage，苹果是 pomme——记住这几个高频词，日常买东西就更顺啦。"
+    },
+    {
+      "id": "asm_a2_002",
+      "level": "A2",
+      "skill": "词汇",
+      "question": "「Il est sept heures et demie.」现在是几点？",
+      "options": ["七点整", "八点整", "六点半", "七点半"],
+      "answer_idx": 3,
+      "explanation_zh": "在法语里，sept heures et demie 直译是『七点再加一半』，也就是七点半。et demie 表示『一半』，所以不是整点哦。记住这个说法，看时间就轻松多啦。"
+    },
+    {
+      "id": "asm_a2_003",
+      "level": "A2",
+      "skill": "语法",
+      "question": "Choisissez la bonne forme : « Nous ___ français. »（选择动词 parler 的正确现在时变位）",
+      "options": ["parlons", "parle", "parles", "parlent"],
+      "answer_idx": 0,
+      "explanation_zh": "主语是 nous（我们），现在时变位要以 -ons 结尾，所以是 parlons。parle 配 je/il，parles 配 tu，parlent 配 ils/elles，都是别的『人称搭档』。多读几遍 nous parlons，自然就顺口啦。"
+    },
+    {
+      "id": "asm_a2_004",
+      "level": "A2",
+      "skill": "理解",
+      "question": "看到标识「Défense de fumer」，你理解成什么？（En voyant ce panneau, que comprenez-vous ?）",
+      "options": ["可以吸烟", "吸烟区", "禁止吸烟", "小心烟火"],
+      "answer_idx": 2,
+      "explanation_zh": "Défense de fumer 直译是『不准吸烟』，défense de + 动词表示『禁止做某事』，这是一个很常见的公共标识，认出它就能看懂告示啦。其他几个选项把意思弄反或换了话题，留意这个小陷阱哦。"
+    },
+    {
+      "id": "asm_a2_005",
+      "level": "A2",
+      "skill": "语法",
+      "question": "Choisissez la bonne forme : « Elle ___ au cinéma ce soir. »（aller 的现在时变位）",
+      "options": ["vais", "vas", "va", "allons"],
+      "answer_idx": 2,
+      "explanation_zh": "主语是 elle（她），aller 的现在时第三人称单数是 va，所以是 Elle va au cinéma。vais 配 je，vas 配 tu，allons 配 nous。aller 是个不规则动词，把 je vais / tu vas / il va 这组读熟，出门说『去哪儿』就不用愁啦。"
+    },
+    {
+      "id": "asm_a2_006",
+      "level": "A2",
+      "skill": "理解",
+      "question": "「— Tu veux du café ? — Non, merci, je préfère du thé.」第二个人想要什么？",
+      "options": ["咖啡", "什么都不喝", "茶", "水"],
+      "answer_idx": 2,
+      "explanation_zh": "第二个人先礼貌地谢过咖啡（Non, merci），再说 je préfère du thé——préférer 是『更喜欢』，所以他想要的是茶。抓住 préférer 这个词，就抓住了对方真正的选择，听懂日常点单更轻松啦。"
+    },
+    {
+      "id": "asm_a2_007",
+      "level": "A2",
+      "skill": "词汇",
+      "question": "« la gare » 是什么地方？（提示：出行时买火车票的地方）",
+      "options": ["火车站", "机场", "商店", "医院"],
+      "answer_idx": 0,
+      "explanation_zh": "la gare 是『火车站』，买票、看时刻表、问路都和它打交道。机场 是 l'aéroport，商店 是 le magasin，医院 是 l'hôpital——问路第一句 Où est la gare, s'il vous plaît ?（请问火车站在哪？）出国就能用上。"
+    },
+    {
+      "id": "asm_a2_008",
+      "level": "A2",
+      "skill": "词汇",
+      "question": "« Il fait froid aujourd'hui. » 今天天气怎么样？",
+      "options": ["天气很热", "天气很冷", "在下雨", "在刮风"],
+      "answer_idx": 1,
+      "explanation_zh": "说法语谈天气用 il fait + 形容词：froid 是『冷』，热 是 chaud。下雨说 Il pleut，刮风说 Il y a du vent——这四个句式记牢，和法国人寒暄天气就不会卡壳啦。"
+    },
+    {
+      "id": "asm_a2_009",
+      "level": "A2",
+      "skill": "词汇",
+      "question": "在商店里听到 « C'est trop cher ! »，说话人是在抱怨什么？",
+      "options": ["太便宜了", "太贵了", "太新了", "太旧了"],
+      "answer_idx": 1,
+      "explanation_zh": "cher 是『贵的』，trop cher 就是『太贵了』——吐槽物价、犹豫要不要买时都用它。便宜 是 pas cher（不贵）或 bon marché，新 是 neuf，旧 是 vieux。听到店员说 pas cher，那就是『划算』的意思啦。"
+    },
+    {
+      "id": "asm_a2_010",
+      "level": "A2",
+      "skill": "语法",
+      "question": "补全点单句：「Je voudrais ___ café.」（我想要点咖啡，选对冠词）",
+      "options": ["du", "de", "la", "des"],
+      "answer_idx": 0,
+      "explanation_zh": "café 是阳性不可数名词，『来点咖啡』用部分冠词 du：du café。单独的 de 表示『从／的』，la 配阴性单数名词，des 配复数名词。点单三件套 du café / du pain / de l'eau 记熟，部分冠词就是『来一些』的意思。"
+    },
+    {
+      "id": "asm_a2_011",
+      "level": "A2",
+      "skill": "语法",
+      "question": "补全句子：「Nous ___ partir demain matin.」（我们明天早上出发，选近将来时的正确形式）",
+      "options": ["allons", "sommes", "avons", "faisons"],
+      "answer_idx": 0,
+      "explanation_zh": "近将来时 = aller 的现在时 + 动词原形，nous 配 allons：Nous allons partir（我们就要出发）。sommes / avons / faisons 后面都不能直接接动词原形表达『将要』——sommes partir、avons partir 都不是法语句型。句中的 demain matin（明天早上）也在提醒你这是将来的动作。"
+    },
+    {
+      "id": "asm_a2_012",
+      "level": "A2",
+      "skill": "语法",
+      "question": "补全句子：「Les filles sont ___ .」（姑娘们很开心，选 content 的正确配合形式）",
+      "options": ["content", "contente", "contents", "contentes"],
+      "answer_idx": 3,
+      "explanation_zh": "形容词要跟主语的性和数配合：les filles 是阴性复数，所以用 contentes（加 -es）。content 配阳性单数，contente 配阴性单数，contents 配阳性复数。盯住『阴阳性 × 单复数』四个格子，形容词配合就不丢分啦。"
+    },
+    {
+      "id": "asm_a2_013",
+      "level": "A2",
+      "skill": "理解",
+      "question": "« — Excusez-moi, où est la gare ? — Tout droit, puis à gauche. » 请问怎么走？",
+      "options": ["一直走，然后左转", "一直走，然后右转", "先左转，再一直走", "就在马路对面"],
+      "answer_idx": 0,
+      "explanation_zh": "Tout droit 是『一直往前』，puis 是『然后』，à gauche 是『往左』，所以路线是先直走再左转。往右 是 à droite——gauche（左）和 droite（右）这对方向词记混了就会走反，问路、指路全靠它们。"
+    },
+    {
+      "id": "asm_a2_014",
+      "level": "A2",
+      "skill": "理解",
+      "question": "读短句 « Aujourd'hui, il pleut. Je reste à la maison et je lis un livre. » 作者今天在做什么？",
+      "options": ["出门散步", "在家读书", "去电影院看电影", "去商店购物"],
+      "answer_idx": 1,
+      "explanation_zh": "reste à la maison 是『待在家里』，lis un livre 是『读书』，两处信息都说明作者在家看书。外面在下雨（il pleut），而散步、看电影、购物都得出门，跟 reste（待着）矛盾。抓住 reste 这个动词，短句的意图就清楚啦。"
+    },
+    {
+      "id": "asm_a2_015",
+      "level": "A2",
+      "skill": "理解",
+      "question": "看到告示 « Le magasin est ouvert de 9h à 19h, fermé le dimanche. »，下面哪个说法是对的？",
+      "options": ["周日也照常营业", "周日休息", "每天 19 点开门", "周日只开上午"],
+      "answer_idx": 1,
+      "explanation_zh": "ouvert de 9h à 19h 是『营业时间 9 点到 19 点』，fermé le dimanche 是『周日关门』，所以周日休息是对的。19 点是关门时间不是开门时间，『只开上午』则凭空加了时间——读告示时盯住 ouvert（营业）和 fermé（关门）这对反义词就不会读歪。"
+    },
+    {
+      "id": "asm_b1_001",
+      "level": "B1",
+      "skill": "词汇",
+      "question": "« J'en ai assez de ce bruit ! » Qu'est-ce que cette phrase veut dire ?",
+      "options": ["我很享受这噪音", "我已经习惯了这噪音", "我受够了这噪音", "是我在制造这噪音"],
+      "answer_idx": 2,
+      "explanation_zh": "en avoir assez de 是个很地道的短语，意思是『受够了、厌烦了』，所以这句话是在说『我受够这噪音了』。它和『享受』正好相反哦。慢慢掌握这个短语，表达情绪会更自然。"
+    },
+    {
+      "id": "asm_b1_002",
+      "level": "B1",
+      "skill": "语法",
+      "question": "Complétez au passé composé : « Hier, nous ___ au musée. »",
+      "options": ["sommes allés", "allons", "allions", "irons"],
+      "answer_idx": 0,
+      "explanation_zh": "句首的 Hier（昨天）明确指向过去，要用复合过去时。aller 这个动词比较特别，它借 être 当帮手，还要和主语配合——nous 对应 allés，所以 sommes allés 才对。allons 是现在时，allions 是未完成过去时，irons 是将来时，都和『昨天』对不上。"
+    },
+    {
+      "id": "asm_b1_003",
+      "level": "B1",
+      "skill": "语法",
+      "question": "Choisissez la bonne forme : « Je ___ venir, mais je n'ai pas le temps. »",
+      "options": ["veux", "voulais", "voudrai", "voudrais"],
+      "answer_idx": 3,
+      "explanation_zh": "这里想表达一个委婉的愿望『我本来很想来』，用条件式现在时最贴切，也就是 voudrais。veux 语气太直接，voulais 只描述过去的状态，voudrai 是将来的『会想要』。轻轻用上 voudrais，说话立刻更柔和有礼啦。"
+    },
+    {
+      "id": "asm_b1_004",
+      "level": "B1",
+      "skill": "理解",
+      "question": "« — Le train part à 8h15. — On a encore le temps, il est 7h50. » Que veut dire la deuxième personne ?",
+      "options": ["火车已经开走了", "他们还有时间", "他们肯定要迟到", "火车改到 8 点 50 才开"],
+      "answer_idx": 1,
+      "explanation_zh": "第二个人说『还有时间』：火车 8:15 开，现在才 7:50，中间还隔着 25 分钟呢。其他选项把时间理解反了，或凭空加了『改点』。抓住两个时间点一对照，句意就清楚啦。"
+    },
+    {
+      "id": "asm_b1_005",
+      "level": "B1",
+      "skill": "词汇",
+      "question": "« Ce restaurant a bonne réputation. » Le mot « réputation » veut dire :",
+      "options": ["价格", "名声／口碑", "菜单", "位置"],
+      "answer_idx": 1,
+      "explanation_zh": "réputation 是『名声、口碑』，avoir bonne réputation 就是『口碑好』。价格是 prix，菜单是 carte，位置是 emplacement。认识 réputation，读评论和推荐时就更有把握啦。"
+    },
+    {
+      "id": "asm_b1_006",
+      "level": "B1",
+      "skill": "理解",
+      "question": "« Si j'avais le temps, je voyagerais davantage. » Cette phrase exprime :",
+      "options": ["我过去经常旅行", "如果我有时间，我会多旅行（但现在没有）", "我将来一定会旅行", "我不喜欢旅行"],
+      "answer_idx": 1,
+      "explanation_zh": "这是条件式句型：Si + 未完成过去时（j'avais），主句用条件式（je voyagerais），表达『与现在事实相反的假设』——实际上我现在没有时间。看清 si 从句的时态，就能读懂这种含蓄的愿望啦。"
+    },
+    {
+      "id": "asm_b1_007",
+      "level": "B1",
+      "skill": "词汇",
+      "question": "« J'ai rendu mon devoir en retard. » 说话人的作业交得怎么样？",
+      "options": ["提前交了", "准时交了", "交晚了／迟交", "没交（缺席）"],
+      "answer_idx": 2,
+      "explanation_zh": "en retard 是『晚了、迟了』，rendre son devoir en retard 就是『交作业交晚了』。提前 是 en avance，准时 是 à l'heure，缺席（没交）要用 ne pas rendre——en avance 和 en retard 只差一个词、方向正好相反，千万别看串。"
+    },
+    {
+      "id": "asm_b1_008",
+      "level": "B1",
+      "skill": "词汇",
+      "question": "« Elle a l'air fatiguée. » 这句话告诉我们什么？",
+      "options": ["她看起来很累", "她想要休息", "她需要帮忙", "她讨厌加班"],
+      "answer_idx": 0,
+      "explanation_zh": "avoir l'air + 形容词 =『看上去……』，Elle a l'air fatiguée 是『她看起来很累』——这是观察者的印象，不是她本人说出口的话。『想要』是 vouloir，『需要』是 avoir besoin de，句中都没有出现。用 avoir l'air 描述观察印象，是 B1 口语和写作的高频句式。"
+    },
+    {
+      "id": "asm_b1_009",
+      "level": "B1",
+      "skill": "词汇",
+      "question": "在招聘广告里读到 « Ce candidat a beaucoup d'expérience. »，« expérience » 在这里指什么？",
+      "options": ["经验／资历", "实验", "旅行经历", "考试分数"],
+      "answer_idx": 0,
+      "explanation_zh": "expérience 兼有『经验』和『实验』两个意思，但在求职语境（candidat 候选人）里几乎总是指『工作经验、资历』。『实验』属于科学语境（faire une expérience），『旅行』是 voyage，『考试』是 examen——语境决定词义，这正是 B1 阅读要练的判断力。"
+    },
+    {
+      "id": "asm_b1_010",
+      "level": "B1",
+      "skill": "语法",
+      "question": "补全句子：「Quand j'___ petit, je jouais souvent dehors.」（我小时候常常在外面玩，选正确时态）",
+      "options": ["étais", "suis", "serai", "ai été"],
+      "answer_idx": 0,
+      "explanation_zh": "描述童年这种持续的背景状态，要用未完成过去时（imparfait）：j'étais petit。后半句的 jouais（常常玩）也是 imparfait，前后时态要呼应。suis 是现在时，serai 是将来时，ai été 是复合过去时（用于一次性事件）——看到『小时候……常常……』这种画面式描述就选 imparfait。"
+    },
+    {
+      "id": "asm_b1_011",
+      "level": "B1",
+      "skill": "语法",
+      "question": "补全对话：「Tu vois Marie ? — Oui, je ___ vois.」（用代词代替 Marie）",
+      "options": ["la", "le", "lui", "y"],
+      "answer_idx": 0,
+      "explanation_zh": "Marie 是阴性直接宾语（COD），要用 la 代替：je la vois。le 代替阳性直接宾语，lui 代替间接宾语（à 引出，如 parler à Marie），y 代替地点——先分清动词后面是直接还是间接宾语，代词就不会放错位置。"
+    },
+    {
+      "id": "asm_b1_012",
+      "level": "B1",
+      "skill": "语法",
+      "question": "补全句子：「Je ne sais pas ___ il viendra demain.」（我不知道他明天到底来不来，选连接词）",
+      "options": ["si", "que", "donc", "quand"],
+      "answer_idx": 0,
+      "explanation_zh": "表达『是否』的间接疑问用 si：je ne sais pas si…（我不知道他来不来）。que 引导的是陈述内容（我知道『他要来』这件事），donc 是『所以』，quand 是『什么时候』——句意问的是来不来，不是问时间。英语的 if 在这里正对应 si，一一记牢。"
+    },
+    {
+      "id": "asm_b1_013",
+      "level": "B1",
+      "skill": "理解",
+      "question": "读短文 « Le télétravail a beaucoup d'avantages : pas de transport, des horaires souples. Mais certains se sentent seuls. » 作者对远程办公的态度是？",
+      "options": ["全盘反对远程办公", "好处与问题并存", "只强调它的好处", "认为没人喜欢远程办公"],
+      "answer_idx": 1,
+      "explanation_zh": "前半句列优点（不用通勤、时间灵活），Mais 转折后指出问题（有人感到孤单）——典型的一分为二态度。全盘反对和只强调好处都只看到了一半；『没人喜欢』更是无中生有，作者只是客观列举。抓住 Mais 的转折，议论文的态度就摸清啦。"
+    },
+    {
+      "id": "asm_b1_014",
+      "level": "B1",
+      "skill": "理解",
+      "question": "« — Tu as vu le nouveau film ? — Oui, mais je l'ai trouvé décevant : l'histoire est lente et la fin est prévisible. » 第二个人觉得这部电影怎么样？",
+      "options": ["非常好看", "有些失望", "他还没看过", "结局很惊喜"],
+      "answer_idx": 1,
+      "explanation_zh": "décevant 就是『令人失望的』，后面还给了两条理由：情节拖沓（lente）、结局可以预料（prévisible），态度明确是失望。开头的 Oui 只表示『看过了』，不等于好评；『结局惊喜』和 prévisible 恰好相反。听评价先抓形容词、再核对理由，就不会被 mais 前的客套带偏。"
+    },
+    {
+      "id": "asm_b1_015",
+      "level": "B1",
+      "skill": "理解",
+      "question": "« Comme il pleuvait, nous avons annulé le pique-nique. » 野餐为什么被取消？",
+      "options": ["天气太好了", "下雨了", "没人想参加", "地点改了"],
+      "answer_idx": 1,
+      "explanation_zh": "Comme 放在句首表示『因为』，引出原因：il pleuvait（当时正下着雨），所以取消野餐。『天气太好』与下雨相反，『没人参加』『地点改了』句中完全没提。注意 Comme 的这个因果用法和英语 like 长得像但意思不同——看到句首的 Comme / parce que，先想『因为』。"
+    },
+    {
+      "id": "asm_b2_001",
+      "level": "B2",
+      "skill": "词汇",
+      "question": "« Il pleut ; néanmoins, nous partirons. » Le mot « néanmoins » exprime quelle relation logique ?",
+      "options": ["转折 / 让步", "因果关系", "递进关系", "时间顺序"],
+      "answer_idx": 0,
+      "explanation_zh": "néanmoins 相当于 pourtant，意思是『然而、尽管如此』，表示转折让步，所以前半句说下雨、后半句仍然出发，逻辑就通了。因果关系要用 par conséquent，递进用 de plus——分清这些连接词，读文章会更有条理。"
+    },
+    {
+      "id": "asm_b2_002",
+      "level": "B2",
+      "skill": "语法",
+      "question": "Choisissez la bonne forme : « Il faut que tu ___ à l'heure. »",
+      "options": ["es", "seras", "sois", "étais"],
+      "answer_idx": 2,
+      "explanation_zh": "il faut que 后面要接虚拟式，这是法语里很经典的搭配。être 的虚拟式第二人称单数是 sois，所以是 que tu sois。es 是直陈式，seras 是将来时，étais 是未完成过去时——记住『il faut que + 虚拟式』这个小规律，就稳啦。"
+    },
+    {
+      "id": "asm_b2_003",
+      "level": "B2",
+      "skill": "理解",
+      "question": "« Ce film est précieux, quoique un peu long. » Quelle est l'attitude de l'auteur envers ce film ?",
+      "options": ["完全否定这部电影", "总体肯定，略有保留", "认为这部电影太短", "对这部电影毫无感觉"],
+      "answer_idx": 1,
+      "explanation_zh": "作者先用 précieux（宝贵的）给出肯定，再用 quoique un peu long（虽然有点长）做一点让步，整体态度是『大体认可、略有保留』。quoique 引出的只是小小的例外，并没有推翻前面的赞美。抓住这种先扬后抑的语气，读观点类文章就更准啦。"
+    },
+    {
+      "id": "asm_b2_004",
+      "level": "B2",
+      "skill": "理解",
+      "question": "« Les villes investissent dans les transports. Cela réduit les embouteillages. » Quel est le rôle de la deuxième phrase ?",
+      "options": ["提出一个反例", "转换到新的话题", "提出一个疑问", "说明前文带来的结果"],
+      "answer_idx": 3,
+      "explanation_zh": "第二句用 Cela（这）回指前面的『城市投资交通』，说明它带来的结果——缓解拥堵，所以作用是『说明前文带来的结果』。它并没有举反例、换话题或提问。留意 Cela 这种回指词，段落逻辑一下就清晰啦。"
+    },
+    {
+      "id": "asm_b2_005",
+      "level": "B2",
+      "skill": "词汇",
+      "question": "« Un changement radical est nécessaire. » Le mot « radical » signifie :",
+      "options": ["微小的", "根本的／彻底的", "临时的", "表面的"],
+      "answer_idx": 1,
+      "explanation_zh": "radical 意思是『根本的、彻底的』，un changement radical 就是『根本性的改变』。微小的用 mineur，临时的是 temporaire，表面的是 superficiel。分清这几个形容词，读社论和评论时语气就抓得更准啦。"
+    },
+    {
+      "id": "asm_b2_006",
+      "level": "B2",
+      "skill": "语法",
+      "question": "Choisissez la bonne forme : « Bien qu'il ___ fatigué, il continue à travailler. »",
+      "options": ["est", "sera", "soit", "était"],
+      "answer_idx": 2,
+      "explanation_zh": "bien que（尽管）后面要接虚拟式，être 的第三人称单数虚拟式是 soit，所以是 bien qu'il soit fatigué。est 是直陈式，sera 是将来时，était 是未完成过去时。记住『bien que + 虚拟式』，让步句就写得地道啦。"
+    },
+    {
+      "id": "asm_b2_007",
+      "level": "B2",
+      "skill": "词汇",
+      "question": "« Malgré les difficultés, le projet a abouti. » Le verbe « aboutir » signifie :",
+      "options": ["失败了", "最终达成／取得了成果", "被暂停了", "被取消了"],
+      "answer_idx": 1,
+      "explanation_zh": "aboutir 是『最终达成、修成正果』，前面的 Malgré les difficultés（尽管困难重重）反而强化了『最终还是做成了』的语气。『失败』是 échouer，正好与 aboutir 相对；『暂停／取消』和 Malgré 连用逻辑不通（尽管困难，所以取消？）。读让步句要盯住主句的落点。"
+    },
+    {
+      "id": "asm_b2_008",
+      "level": "B2",
+      "skill": "词汇",
+      "question": "« Les données de cette étude sont fiables. » L'adjectif « fiable » signifie :",
+      "options": ["可靠可信", "新颖独特", "复杂难懂", "临时拼凑"],
+      "answer_idx": 0,
+      "explanation_zh": "fiable 派自动词 se fier（信赖），意思是『可靠的、可信的』，学术和新闻语体里评价数据、信息来源时是高频褒义词。新颖 是 nouveau，复杂 是 complexe，临时 是 provisoire——它的名词 fiabilité（可靠性）在 B2 文本里也很常见，词族一起记。"
+    },
+    {
+      "id": "asm_b2_009",
+      "level": "B2",
+      "skill": "词汇",
+      "question": "Dans un débat, on entend : « Cet argument est discutable. » Cela signifie que l'argument est :",
+      "options": ["毫无道理", "有争议、可以商榷", "已被充分证明", "人人都同意"],
+      "answer_idx": 1,
+      "explanation_zh": "discutable 派自 discuter（讨论），字面是『可以被讨论的』→『有争议、未必站得住』，是法语书面语里典型的委婉批评：不说它错，只说值得商榷。毫无道理 会说 infondé，已被证明 是 démontré，人人同意 则完全相反——识别这类温和否定词，是读懂评论立场的关键。"
+    },
+    {
+      "id": "asm_b2_010",
+      "level": "B2",
+      "skill": "语法",
+      "question": "Choisissez la bonne forme : « Je doute qu'il ___ vrai. »（我怀疑这不是真的）",
+      "options": ["est", "soit", "sera", "était"],
+      "answer_idx": 1,
+      "explanation_zh": "douter que（怀疑……）和 il faut que 一样，后面接虚拟式；être 的第三人称单数虚拟式是 soit。est 是直陈式——在 douter que 之后用直陈式是 B2 阶段最典型的错误；sera 是将来时、était 是未完成过去时，都不接在 douter que 后。规律：表达主观判断（怀疑、必要、情感）的动词 + que → 虚拟式。"
+    },
+    {
+      "id": "asm_b2_011",
+      "level": "B2",
+      "skill": "语法",
+      "question": "Choisissez le bon pronom : « Il a réussi, ___ a surpris tout le monde. »（他成功了，这让所有人都很惊讶）",
+      "options": ["ce qui", "ce que", "dont", "où"],
+      "answer_idx": 0,
+      "explanation_zh": "这里的关系词要指代前面整个句子（『他成功』这件事），并且在从句里做主语，所以用 ce qui：ce qui a surpris tout le monde（这件事让所有人惊讶）。ce que 指代整句但做从句宾语，dont 代替 de + 名词，où 表地点——『指代整件事 + 做从句主语』的组合锁定 ce qui，写评论做总结时这是最高频的关系结构之一。"
+    },
+    {
+      "id": "asm_b2_012",
+      "level": "B2",
+      "skill": "语法",
+      "question": "Choisissez le bon connecteur : « ___ la crise, l'entreprise a continué à recruter. »（尽管危机当前，公司仍继续招聘）",
+      "options": ["En dépit de", "Grâce à", "À cause de", "Pendant"],
+      "answer_idx": 0,
+      "explanation_zh": "『继续招人』与『危机』构成让步关系，所以用 En dépit de（尽管）。Grâce à 是『多亏』，引正面原因，和危机搭配语义矛盾；À cause de 是『由于』（多引负面原因），会变成『因为危机所以招人』——不合逻辑；Pendant 只表时间『在……期间』。选连接词先判断从句与主句是让步还是因果。"
+    },
+    {
+      "id": "asm_b2_013",
+      "level": "B2",
+      "skill": "理解",
+      "question": "« Certes, cette mesure a un coût. Mais les bénéfices à long terme dépassent largement cet investissement. » Quelle est la position de l'auteur ?",
+      "options": ["反对这项措施", "支持这项措施，但承认它有代价", "保持中立、不表态", "认为成本被严重低估"],
+      "answer_idx": 1,
+      "explanation_zh": "Certes（的确）先让步承认『有成本』，真正的立场落在 Mais 之后：长期收益大大超过投入 → 支持这项措施，同时不否认代价。certes…mais 是法语议论文的经典让步结构，作者态度永远在 mais 后面；『反对』『中立』『低估成本』都与 Mais 后的主句相矛盾。"
+    },
+    {
+      "id": "asm_b2_014",
+      "level": "B2",
+      "skill": "理解",
+      "question": "« L'idée semble séduisante. Cependant, aucune étude ne la confirme. » Quel est le rôle de la deuxième phrase ?",
+      "options": ["为这个想法提供证据支持", "对前面的好感提出限定（转折质疑）", "举例说明想法的来源", "给『想法』下定义"],
+      "answer_idx": 1,
+      "explanation_zh": "Cependant（然而）与 néanmoins 同族，引出转折：虽然这个想法很吸引人，但没有任何研究证实它——第二句的作用是给第一句的好感降温、做限定。『提供证据支持』与 aucune étude ne la confirme（没有研究证实）正好相反；举例、定义都与句式不符。看到 Cependant / pourtant，就要去找『对前文的转折』。"
+    },
+    {
+      "id": "asm_b2_015",
+      "level": "B2",
+      "skill": "理解",
+      "question": "Dans un article, on lit : « Cette réforme vise à rendre le système plus équitable. » Que signifie « équitable » dans ce contexte ?",
+      "options": ["高效的", "公平的", "简单的", "严格的"],
+      "answer_idx": 1,
+      "explanation_zh": "équitable 派自 équité（公平、公正），意思是『公平合理的』——改革的目标是让系统更公平。高效 是 efficace，简单 是 simple，严格 是 strict——这四个都是 B2 高频评价词，靠词族记忆（équit- → équitable）比死记更牢，读社论时它们经常成对出现。"
+    }
+  ]
+}

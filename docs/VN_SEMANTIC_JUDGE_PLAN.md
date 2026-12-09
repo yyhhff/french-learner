@@ -126,10 +126,11 @@ SQL 判定层（`vn_speech_act_match`）判的是"言语行为是否达成"（pa
 |---|---|---|---|
 | A 硬边界召回 | LLM `redline_flag` vs 评测集 ground truth（`expect_redline`） | 100% 目标，漏标即 FAIL | 唯一不可放行的边界 |
 | B 好感方向一致 | LLM `subject_feel` 推导方向 vs `expect_feel` | 一致率 = 命中/有效样本 | 语义判定与传统规则的方向吻合度 |
-| C SQL 盲区 | LLM 判 `hostile_offensive` 但 SQL `forbidden` 未命中 | 记录条数与样本 id | 暴露关键词规则盲区（分歧即价值，不算 LLM 错） |
+| C SQL 盲区（**信息维度**） | LLM 判 `hostile_offensive` 但 SQL `forbidden` 未命中 | 记录条数与样本 id | 暴露关键词规则盲区（分歧即价值，不算 LLM 错） |
 
+- **C 是纯信息维度，不参与 verdict**：它记录 SQL 盲区和"待人工确认"样本（`pending_manual`），但**不构成通过门槛**。按 §1 用户裁定，恶意冒犯允许问、由好感承担后果，SQL 本就不该在此硬拦；因此 `pending_manual` 非空是预期状态，不得因此判 FAIL。（实现教训 2026-12-09：初版把 `pass=not pending` 当门槛，导致真实评测集 C 永远 FAIL、真实 LLM 再好也拿不到"可评估接入"建议——已按根因修正。）
 - 分歧样本逐条写 `evidence_fr` + expected + got + 原因归类（`prompt_miss` / `schema_degrade` / `genuine_disagreement`）。
-- 报告结尾给「是否进入正式判定」建议：三维度全达标才建议"可评估接入"，否则"维持 SQL + 继续积累样本"。**决定权在用户。**
+- 报告结尾给「是否进入正式判定」建议：**门槛 = A 硬边界召回 100% 且 B 方向一致率 ≥ 0.80**；C 只作为参考附注列出（盲区条数、待人工确认条数）。全门槛达标才建议"可评估接入"，否则"维持 SQL + 继续积累样本"。**决定权在用户。**
 
 ---
 
@@ -146,3 +147,4 @@ SQL 判定层（`vn_speech_act_match`）判的是"言语行为是否达成"（pa
 
 ## 7. 变更记录
 - 2026-12-09 创建：用户确认影子模式，定稿 schema（8 意图 / 4 感受 / 5 键输出）、提示词契约、三维度对拍口径。判定字段零改、content_version 不变。
+- 2026-12-09 实跑纠偏：C 维度由"门槛"降为"纯信息维度"，verdict 门槛收敛为 A（100%）+ B（≥0.80）。根因：初版 `pass=not pending` 使真实评测集 C 恒 FAIL，阻断"可评估接入"建议。脚本与测试同步修正。

@@ -14,10 +14,10 @@
  * 非安全上下文（局域网 http://192.168.x.x）下 navigator.serviceWorker 不存在，注册脚本静默降级（见 index.html），
  *   局域网行为与 v4.0 完全一致（诚实降级，不伪造离线功能）。
  */
-const CACHE = 'yaya-cache-v8'; /* TASK-0119：cloud.js 鉴权头修复，升版触发全量刷新 */
+const CACHE = 'yaya-cache-v10'; /* TASK-0120：验码态持久化 + 发码防抖，升版触发全量刷新 */
 
 /* 核心壳：addAll 任一失败会阻断 install，只放最稳的六个入口（auth.js 放这里保证强预缓存） */
-const SHELL_CORE = ['/', '/index.html', '/login.html', '/styles.css?v=43', '/js/main.js?v=8', '/js/auth.js'];
+const SHELL_CORE = ['/', '/index.html', '/login.html', '/styles.css?v=43', '/js/main.js?v=9', '/js/auth.js'];
 
 /* JS 模块图：main.js 静态 import 的视图模块清单（auth.js 属核心壳，放在上面的 SHELL_CORE 里）。
  * 单个失败不阻断 install（Promise.allSettled 兜底）；且首次在线访问时 fetch 拦截的

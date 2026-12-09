@@ -132,8 +132,9 @@ test('TASK-0117: sessionEmail 同步读本地缓存，email 链路零 getUser', 
   assert.doesNotMatch(apiSrc, /await sessionEmail\(/, 'sessionEmail 同步，api.js 不应再 await');
 });
 
-test('TASK-0117: 验码后用 pending.email 判邀请并持久化，不再从 session 取邮箱', () => {
-  assert.match(loginSrc, /const email = pending\.email;/, '必须用已通过验证码验证的 pending.email');
+test('TASK-0117: 验码后用已验证邮箱判邀请并持久化，不再从 session 取邮箱', () => {
+  // TASK-0120: pending 改为按邮箱解析出的 active（内存态或 sessionStorage 恢复态）。
+  assert.match(loginSrc, /const email = active\.email;/, '必须用已通过验证码验证的 active.email');
   assert.match(loginSrc, /isInvited\(email\)/, '必须用该邮箱做云端邀请判定');
   assert.match(loginSrc, /rememberCloudEmail\(session, email\)/, '必须持久化到 localStorage');
   assert.doesNotMatch(loginSrc, /\.auth\.getUser\(/, '登录页不得调用 getUser（/auth/ 被剥 Bearer 必 401）');

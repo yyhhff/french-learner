@@ -29,7 +29,7 @@ test('TASK-0117 返工契约: boot 校验缓存 + 先持久化再判名单 + 三
 });
 
 test('TASK-0118 契约: 验码成功复用 verifyOtp 返回的 session，getSession 仅作缺失兜底', () => {
-  const iVerify = loginSrc.indexOf('session = await verifyEmailCode(pending, token);');
+  const iVerify = loginSrc.indexOf('session = await verifyEmailCode(active, token);');
   const iRemember = loginSrc.indexOf('rememberCloudEmail(session, email);');
   assert.ok(iVerify > 0 && iRemember > iVerify, '必须用 verifyEmailCode 的返回值绑定邮箱');
   assert.match(loginSrc, /if \(!session\) \{\s*session = await getSession\(\)\.catch\(\(\) => null\);\s*\}/,
@@ -50,6 +50,8 @@ export async function sendEmailCode(email) { return globalThis.__cloudTest.api.s
 export async function verifyEmailCode(pending, token) { return globalThis.__cloudTest.api.verifyEmailCode(pending, token); }
 export async function isInvited(email) { return globalThis.__cloudTest.api.isInvited(email); }
 export async function signOut() { return globalThis.__cloudTest.api.signOut(); }
+export function loadPendingOtp(email) { return globalThis.__cloudTest.api.loadPendingOtp(email); }
+export function clearPendingOtp() { return globalThis.__cloudTest.api.clearPendingOtp(); }
 `;
 
 const tmp = mkdtempSync(join(tmpdir(), 'yaya-cloud-login-'));
@@ -63,6 +65,24 @@ after(() => {
 });
 
 let instance = 0;
+
+function makePendingStorage(initial) {
+  const map = new Map();
+  if (initial) {
+    map.set('yaya_pending_otp', JSON.stringify({
+      email: initial.email,
+      verificationId: initial.verificationId || 'v-restored',
+      isExistingUser: initial.isExistingUser !== false,
+      issuedAt: initial.issuedAt ?? Date.now()
+    }));
+  }
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k),
+    has: (k) => map.has(k)
+  };
+}
 
 function makeNode(tag, byId) {
   const node = {
@@ -97,6 +117,8 @@ function makeCtx(options = {}) {
   const byId = new Map();
   const card = makeNode('div', byId);
   card.className = 'auth-card';
+  const pendingStorage = makePendingStorage(options.pending);
+  globalThis.sessionStorage = pendingStorage;
   const state = {
     session: options.session ?? null,
     cache: options.cache ?? null, // { uid, email }
@@ -109,6 +131,7 @@ function makeCtx(options = {}) {
     signOutCalls: 0,
     getSessionCalls: 0,
     rememberCalls: 0,
+    pendingClears: 0,
     replaced: []
   };
   const api = {
@@ -155,9 +178,25 @@ function makeCtx(options = {}) {
       state.session = null;
       state.cache = null;
       return {};
+    },
+    loadPendingOtp(email) {
+      state.order.push('loadPendingOtp');
+      const raw = pendingStorage.getItem('yaya_pending_otp');
+      if (!raw) return null;
+      const saved = JSON.parse(raw);
+      if (String(saved.email).trim().toLowerCase() !== String(email).trim().toLowerCase()) {
+        pendingStorage.removeItem('yaya_pending_otp');
+        return null;
+      }
+      return saved;
+    },
+    clearPendingOtp() {
+      state.order.push('clearPendingOtp');
+      state.pendingClears += 1;
+      pendingStorage.removeItem('yaya_pending_otp');
     }
   };
-  globalThis.__cloudTest = { api };
+  globalThis.__cloudTest = { api, pendingStorage };
   globalThis.document = {
     createElement(tag) { return makeNode(tag, byId); },
     querySelector(sel) { return sel === '.auth-card' ? card : null; },
@@ -186,8 +225,14 @@ function findButton(ctx, text) {
   return ctx.card.children.find((n) => n.tagName === 'BUTTON' && n.textContent === text);
 }
 
+function sendButton(ctx) {
+  return ctx.card.children.find(
+    (n) => n.tagName === 'BUTTON' && /^(获取验证码|重新发送)/.test(n.textContent)
+  );
+}
+
 async function submitCode(ctx, email = 'invited@example.com', token = '123456') {
-  const sendBtn = findButton(ctx, '获取验证码');
+  const sendBtn = sendButton(ctx);
   const verifyBtn = findButton(ctx, '登录，继续学');
   assert.ok(sendBtn && verifyBtn, '登录表单未渲染完整');
   ctx.byId.get('cloudEmail').value = email;

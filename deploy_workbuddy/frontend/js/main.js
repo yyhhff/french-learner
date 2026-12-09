@@ -1,6 +1,6 @@
 // Wave 0 入口：装配所有模块，发布函数到 window（保 inline onclick），执行顶层副作用。
 import { apiRequest } from './api.js';
-import { requireInvitedUser, cloudUidNumber, signOut } from './cloud.js?v=8';
+import { requireInvitedUser, cloudUidNumber, signOut } from './cloud.js?v=10';
 import {
   bootstrapAuth, redirectToLogin, setCurrentUid, isAuthOffline,
   getCsrf, setCsrf, uidKey, currentUid, clearSession, switchFamilyMember,
@@ -32,6 +32,10 @@ import { closeGrammarPop, dismissGrammarBanner, openGrammarPop } from './views/g
 import { goTodayTask, initToday } from './views/today.js';
 import { vnInit, vnStart, vnReset, vnRefreshState, vnChoose, vnSetChannel, vnSetAgree,
   vnSubmitUtterance, vnVoice, vnStep, vnRender } from './views/vn.js';
+
+// VN 状态机与几处 inline 逻辑按历史约定读 window.state；store.js 的 state 是模块作用域，
+// 不挂出来会让 vnInit 静默 no-op（剧情页空白）。这是装配层的唯一出口。
+window.state = state;
 
 function showCloudGate(reason){
   const box = document.createElement('div');

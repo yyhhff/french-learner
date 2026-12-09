@@ -296,3 +296,15 @@ test('云表：反馈写入与汇总', async () => {
   assert.equal(summary.recent[0].content, '很好');
   assert.equal(summary.by_category.length, 6);
 });
+
+test('云写入：BOOL 列以 0/1 落库，不再触发 22P02', async () => {
+  const { insertRow } = await import('../js/api.js');
+  const before = tables.dialogue_turns.length;
+  await insertRow('dialogue_turns', {
+    scene_id: 'cafe', role: 'assistant', fr: 'Bonjour', is_correction: false,
+    created_at: '2026-12-09T00:00:00Z'
+  });
+  assert.equal(tables.dialogue_turns[before].is_correction, 0);
+  await insertRow('users', { username: 'YaYa', profile_initialized: true });
+  assert.equal(tables.users[tables.users.length - 1].profile_initialized, 1);
+});

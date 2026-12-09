@@ -132,15 +132,99 @@ export async function requireInvitedUser() {
   return { ok: true, session, email };
 }
 
+// 验码态持久化（TASK-0120）：verificationId / isExistingUser 只存在发码响应里，
+// 限流失败、刷新或误关页面都会让内存 pending 丢失，输入框随即锁死。
+// 这里用 sessionStorage 做「本标签页会话」镜像；不写 localStorage，不存 OTP 明文，
+// 不参与跨标签共享。有效期 15 分钟，超时/邮箱不匹配一律丢弃。
+const PENDING_OTP_KEY = 'yaya_pending_otp';
+const PENDING_OTP_TTL_MS = 15 * 60 * 1000;
+
+function pendingStorage() {
+  try {
+    return globalThis.sessionStorage || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+export function savePendingOtp(pending) {
+  const email = cleanEmail(pending && pending.email);
+  const verificationId = pending && pending.verificationId;
+  if (!email || !verificationId) return;
+  const store = pendingStorage();
+  if (!store) return;
+  try {
+    store.setItem(PENDING_OTP_KEY, JSON.stringify({
+      email,
+      verificationId: String(verificationId),
+      isExistingUser: pending.isExistingUser === true,
+      issuedAt: Date.now()
+    }));
+  } catch (e) {
+    // 隐私模式/配额满：静默降级为内存态，不阻断发码主流程。
+  }
+}
+
+export function clearPendingOtp() {
+  const store = pendingStorage();
+  if (!store) return;
+  try {
+    store.removeItem(PENDING_OTP_KEY);
+  } catch (e) {
+    /* 存储不可用，忽略 */
+  }
+}
+
+export function loadPendingOtp(email) {
+  const wanted = cleanEmail(email);
+  if (!wanted) return null;
+  const store = pendingStorage();
+  if (!store) return null;
+  let raw = null;
+  try {
+    raw = store.getItem(PENDING_OTP_KEY);
+  } catch (e) {
+    return null;
+  }
+  if (!raw) return null;
+  let saved = null;
+  try {
+    saved = JSON.parse(raw);
+  } catch (e) {
+    saved = null;
+  }
+  const issuedAt = saved && Number(saved.issuedAt);
+  const valid = saved
+    && cleanEmail(saved.email) === wanted
+    && typeof saved.verificationId === 'string' && saved.verificationId.length > 0
+    && Number.isFinite(issuedAt) && issuedAt > 0
+    && Date.now() - issuedAt < PENDING_OTP_TTL_MS;
+  if (!valid) {
+    // 过期/串号/损坏的凭证不能留给下一次登录使用。
+    clearPendingOtp();
+    return null;
+  }
+  return {
+    email: wanted,
+    verificationId: saved.verificationId,
+    isExistingUser: saved.isExistingUser === true,
+    issuedAt
+  };
+}
+
 // SDK 的 verifyOtp 需要 isExistingUser 选择 signIn/signUp 路径。
-// 内部 WeakMap 传递该位，返回值只含 {email, verificationId}，不向调用方暴露账号存在性。
+// 内部 WeakMap 传递该位，返回值只含 {email, verificationId}，不向调用方暴露账号存在性；
+// 从 sessionStorage 恢复的对象自带该位，verifyEmailCode 优先读对象值。
 const pendingMeta = new WeakMap();
 
 export async function sendEmailCode(email) {
   const { data, error } = await getCloud().auth.sendOtp({ email });
   if (error) throw error;
   const pending = { email, verificationId: data.verificationId };
-  pendingMeta.set(pending, { isExistingUser: data.isExistingUser === true });
+  const isExistingUser = data.isExistingUser === true;
+  pendingMeta.set(pending, { isExistingUser });
+  // 失败路径（含 429 限流）绝不走到这里，已有凭证保持原样供用户继续验码。
+  savePendingOtp({ email: pending.email, verificationId: pending.verificationId, isExistingUser });
   return pending;
 }
 
@@ -151,7 +235,12 @@ export async function verifyEmailCode(pending, token) {
     verificationId: pending.verificationId,
     token
   };
-  if (meta) params.isExistingUser = meta.isExistingUser;
+  // 恢复态优先：持久化对象上的 isExistingUser 必须在刷新后仍能驱动 signIn/signUp。
+  if (typeof pending.isExistingUser === 'boolean') {
+    params.isExistingUser = pending.isExistingUser;
+  } else if (meta) {
+    params.isExistingUser = meta.isExistingUser;
+  }
   const { data, error } = await getCloud().auth.verifyOtp(params);
   if (error) throw error;
   return data;

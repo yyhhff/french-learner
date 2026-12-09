@@ -2,7 +2,7 @@
 // A/A-RPC → cloud.database；C → cloud.llm + 后端后处理；B/D → 后端透传。
 import { notify } from './store.js';
 import { getCsrf, redirectToLogin, showAuthPrompt } from './auth.js';
-import { getCloud, getSession, sessionEmail, llmText, cloudUidNumber, signOut } from './cloud.js?v=8';
+import { getCloud, getSession, sessionEmail, llmText, cloudUidNumber, signOut } from './cloud.js?v=10';
 import { STATIC_DATA } from './generated/static-data.js';
 import { weightedSample } from './vn_engine.js';
 
@@ -21,6 +21,17 @@ const BOOL_FIELDS = new Set([
   'is_correction', 'self_assessed', 'correct', 'email_verified',
   'must_change_password', 'profile_initialized', 'is_preset'
 ]);
+
+// 云表里这些列实际是 INTEGER（0/1），SDK 直接送 boolean 会被 PostgREST 拒为 22P02。
+function dbBoolFields(row) {
+  const out = { ...row };
+  for (const key of BOOL_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(out, key) && typeof out[key] === 'boolean') {
+      out[key] = out[key] ? 1 : 0;
+    }
+  }
+  return out;
+}
 
 function normalizeRow(row) {
   if (!row || typeof row !== 'object' || Array.isArray(row)) return row;
@@ -62,7 +73,7 @@ async function selectRows(table, opts = {}) {
     for (const [column, dir] of orders) q = q.order(column, { ascending: dir !== false });
   }
   if (range) q = q.range(range[0], range[1]);
-  if (count) q = q.count('exact');
+  // SDK 的查询构造器没有 .count()；总数由调用方用独立 id 查询统计，避免 22P02 式的运行时 TypeError。
   if (single) {
     const { data, error } = await q.maybeSingle();
     if (error) throw error;
@@ -76,13 +87,13 @@ async function selectRows(table, opts = {}) {
 }
 
 async function insertRow(table, row) {
-  const { data, error } = await db().from(table).insert(row).select();
+  const { data, error } = await db().from(table).insert(dbBoolFields(row)).select();
   if (error) throw error;
   return normalizeRow(data && data[0]);
 }
 
 async function updateRows(table, row, eq) {
-  let q = db().from(table).update(row);
+  let q = db().from(table).update(dbBoolFields(row));
   for (const [key, value] of Object.entries(eq || {})) q = q.eq(key, value);
   const { data, error } = await q.select();
   if (error) throw error;
@@ -369,10 +380,26 @@ const STATIC_GET_TEMPLATES = {
 
 /* ---------- A / A-RPC：云数据库 ---------- */
 
+// 受邀邮箱首次登录时云端 users 行可能尚未建立；只补最小档案，不写任何学习结果。
+async function ensureUserRow() {
+  const owner = await ownerId();
+  const row = await selectRows('users', { eq: { owner_id: owner }, single: true });
+  if (row) return row;
+  try {
+    return await insertRow('users', {
+      username: 'YaYa', cefr_level: 'A2', target_level: 'B2',
+      xp: 0, streak_days: 0, created_at: isoNow()
+    });
+  } catch (e) {
+    // 并发首登可能已被另一请求建好；再读一次，仍失败才交给上层提示。
+    return selectRows('users', { eq: { owner_id: owner }, single: true }).catch(() => null);
+  }
+}
+
 async function authMe() {
   const session = await getSession();
   if (!session) return null;
-  const row = await selectRows('users', { eq: { owner_id: await ownerId() }, single: true });
+  const row = await ensureUserRow();
   if (!row) return null;
   const out = project(normalizeRow(row), AUTH_FIELDS);
   out.email = row.email || sessionEmail(session);
@@ -380,7 +407,7 @@ async function authMe() {
 }
 
 async function profileData() {
-  const me = await selectRows('users', { eq: { owner_id: await ownerId() }, single: true });
+  const me = await ensureUserRow();
   if (!me) return apiError('还没找到你的学习档案');
   const eq = { owner_id: await ownerId() };
   const [reviews, cards, turns, reads] = await Promise.all([
@@ -452,7 +479,10 @@ async function reviewDue(query) {
   const rows = await selectRows('review_logs', {
     cols: '*,word_cards!inner(*)',
     eq: { owner_id: await ownerId() }, lte: { next_due: isoNow() },
-    order: [['next_due', true], ['id', true]], range: [offset, offset + limit - 1], count: true
+    order: [['next_due', true], ['id', true]], range: [offset, offset + limit - 1]
+  });
+  const allIds = await selectRows('review_logs', {
+    cols: 'id', eq: { owner_id: await ownerId() }, lte: { next_due: isoNow() }
   });
   const items = rows.map((r) => {
     const card = Array.isArray(r.word_cards) ? (r.word_cards[0] || {}) : (r.word_cards || {});
@@ -461,7 +491,7 @@ async function reviewDue(query) {
       review_state: project(r, ['repetitions', 'ease_factor', 'interval_days', 'next_due', 'total_reviews'])
     };
   });
-  return { items, total: rows.count != null ? rows.count : rows.length, today_count: items.length };
+  return { items, total: allIds.length, today_count: items.length };
 }
 
 async function pronProgress() {
@@ -682,7 +712,7 @@ async function vnState(query) {
   const eq = { owner_id: owner, run_id: runId };
   const [row, trace] = await Promise.all([
     selectRows('vn_runs', { eq, single: true }),
-    selectRows('vn_trace', { eq, count: true })
+    selectRows('vn_trace', { eq, cols: 'id' })
   ]);
   if (!row) return apiError('这份存档暂时看不到');
   let sj = row.state_json;
@@ -697,7 +727,7 @@ async function vnState(query) {
     run_id: runId,
     status: row.status || 'running',
     step_no: Number(row.step_no) || 0,
-    trace_count: Number(trace && trace.count) || 0,
+    trace_count: Array.isArray(trace) ? trace.length : 0,
     state_json: project(sj, STATE_FIELDS),
     content_version: row.content_version || sj.content_version || '',
     affinity_config_version: row.affinity_config_version || sj.affinity_config_version || ''
@@ -811,10 +841,12 @@ const CLOUD_POST = {
       p_run_id: clean.run_id,
       p_owner_id: '',
       p_idempotency_key: clean.idempotency_key,
-      p_step_no: clean.step_no,
+      // 客户端记的是已完成步号；RPC 要的是「本次认领的下一步」。
+      p_step_no: Number(clean.step_no || 0) + 1,
       p_content_version: clean.content_version,
       p_affinity_config_version: clean.affinity_config_version,
-      p_event_id: '',
+      // 事件以证据里的 pattern_id 为准；空串会被判成非法 choice_id（41001）。
+      p_event_id: String((clean.user_text_evidence && clean.user_text_evidence.pattern_id) || ''),
       p_state_json: {},
       p_response_json: {},
       p_dialogue_turn_ids: clean.dialogue_turn_ids,

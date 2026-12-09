@@ -197,7 +197,9 @@ test('step：命中 rpcCall(vn_step_atomic)，无 fetch / 无 Bearer，参数只
   assert.deepEqual(call.params.p_dialogue_turn_ids, ['1', '2', '3', '4']);
   // 四个 SQL 内部占位：owner/event/state/response 均不由客户端提供
   assert.equal(call.params.p_owner_id, '');
-  assert.equal(call.params.p_event_id, '');
+  // 真机 41001 根因：客户端 step_no 是「已完成步号」，RPC 认领的是 next；事件取证据 pattern_id。
+  assert.equal(call.params.p_step_no, 2);
+  assert.equal(call.params.p_event_id, 'boulangerie_pain');
   assert.deepEqual(call.params.p_state_json, {});
   assert.deepEqual(call.params.p_response_json, {});
   assert.equal(call.params.affinity, undefined);

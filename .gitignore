@@ -9,6 +9,9 @@ backend/data/
 .venv/
 .venv-asr/
 venv/
+
+# 自签 HTTPS 证书与私钥（含本机 IP，绝不入库；手机端首次点「继续前往」信任）
+certs/
 *.log
 .DS_Store
 
@@ -33,3 +36,9 @@ htmlcov/
 # v2.3 内容工厂缓存/产出（候选、审计、音频批量落盘；input/texts.json 入库语料仍跟踪）
 data/cache/
 data/output/
+
+# 语音模型权重（73M，随发布包落盘但绝不入库；config/tokenizer/vocab 仍跟踪）
+deploy_workbuddy/models/faster-whisper-tiny/model.bin
+
+# WorkBuddy 站点发布标记（内部产物，非源码）
+.wbapp_*.genie

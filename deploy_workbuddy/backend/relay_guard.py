@@ -10,6 +10,7 @@ cloud_relay.py，依赖本地模块会直接崩。本模块只用 time/threading
 """
 import hashlib
 import json
+import math
 import os
 import threading
 import time
@@ -193,18 +194,36 @@ class RelayGuard:
             for store, key in buckets:
                 store[key] = [t for t in store.get(key, []) if now - t < self.send_long_window]
             reason = ""
+            retry_after = 0
+            window = ""
             for store, key in buckets:
                 events = store[key]
                 if events and now - events[-1] < self.cooldown:
                     reason = "send_cooldown"
+                    # 距最后一次发码满 cooldown 的剩余秒数（向上取整，最少 1 秒）。
+                    retry_after = int(math.ceil(self.cooldown - (now - events[-1])))
+                    window = "cooldown"
                     break
                 short = [t for t in events if now - t < self.send_short_window]
                 if len(short) >= self.send_max_short or len(events) >= self.send_max_long:
                     reason = "send_rate_limit"
+                    # 取触发阈值的那个 key 的最早事件到窗口边界；短窗优先（先解封者为准）。
+                    if short and len(short) >= self.send_max_short:
+                        retry_after = int(math.ceil(short[0] + self.send_short_window - now))
+                        window = "short"
+                    elif events:
+                        retry_after = int(math.ceil(events[0] + self.send_long_window - now))
+                        window = "long"
+                    else:
+                        retry_after = 1
+                        window = "long"
                     break
             if reason:
                 decision = self._blocked(429, "blocked", reason,
                                          "验证码发送太频繁，请稍后再试", "rate_limited")
+                # 可观测性：只给前端重试提示用；错误码/文案/审计/头映射语义不变。
+                decision["body"]["retry_after"] = max(1, retry_after)
+                decision["body"]["window"] = window
                 self.audit("send_blocked", email=email, ip=ip,
                            decision="blocked", reason=reason)
                 return decision

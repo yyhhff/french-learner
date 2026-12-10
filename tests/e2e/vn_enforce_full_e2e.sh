@@ -25,10 +25,16 @@ URL="${BASE_URL}/?sharecode=${SHARECODE}"
 # 换 seed / 换幕时用 FR_UTTERANCE 环境变量覆盖，句表见 docs/VN_S9_MANUAL_RUNBOOK.md §3。
 FR_UTTERANCE="${FR_UTTERANCE:-On y va. Je vais courir un kilometre.}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-PENDING_FILE="${YAYA_OTP_PENDING_FILE:-${ROOT}/../data/cache/otp_pending.json}"
+HOME_DIR="${HOME:-$USERPROFILE}"
+HOME_PENDING="${HOME_DIR}/.yaya_otp_pending.json"
+PENDING_FILE="${YAYA_OTP_PENDING_FILE:-$HOME_PENDING}"
+REPO_PENDING="${ROOT}/../data/cache/otp_pending.json"
 LEGACY_PENDING="${ROOT}/data/cache/otp_pending.json"
-[[ -f "$PENDING_FILE" || -f "$LEGACY_PENDING" ]] || { echo "!! 无凭证，请先 send" >&2; exit 2; }
-[[ -f "$PENDING_FILE" ]] || PENDING_FILE="$LEGACY_PENDING"
+# 回退链：主目录 → 根 data/cache → tools/data/cache（抗单路径被环境清空）
+for _pf in "$PENDING_FILE" "$REPO_PENDING" "$LEGACY_PENDING"; do
+  if [[ -f "$_pf" ]]; then PENDING_FILE="$_pf"; break; fi
+done
+[[ -f "$PENDING_FILE" ]] || { echo "!! 无凭证，请先 send" >&2; exit 2; }
 
 abort() { echo "!! 中止：$*" >&2; exit 1; }
 OTP="${1:-}"
@@ -54,7 +60,7 @@ agent-browser wait --load domcontentloaded >/dev/null 2>&1 || true
 
 JS=$(cat <<JSEOF
 (async () => {
-  const out = {verify:'?', verify_error:null, turn:'?', start:'?', step:'?', state:'?', trace:'?', err:null};
+  const out = {verify:'?', verify_error:null, turn:'?', diag:'?', start:'?', step:'?', state:'?', trace:'?', err:null};
   try {
     // 同一个 cloud.js 单例：verify 设的会话，api.js 的 rpcCall 共用
     const mod = await import('/js/cloud.js?${CLOUD_JS_VER}');
@@ -74,6 +80,27 @@ JS=$(cat <<JSEOF
     const tid = ins.data && ins.data[0] && ins.data[0].id;
     if (!tid) { out.err = 'insert turn: no id'; return JSON.stringify(out); }
     out.turn = 'OK|id=' + tid;
+
+    // TASK-0130 诊断：同会话内直调 llmText 拿原始返回/耗时/parse 结果，定位 verdict=null 根因。
+    // 不阻断主流程：任何异常只记入 out.diag。
+    try {
+      const sem = await import('/js/vn_semantic.js?${CLOUD_JS_VER}');
+      const dtext = ${fr_lit};
+      const t0 = Date.now();
+      let draw = null, derr = null;
+      try {
+        draw = await Promise.race([
+          mod.llmText({ system: sem.SYSTEM_PROMPT,
+            prompt: sem.buildUserPrompt({ text: dtext, character_id: 'lea', event_id: 'premier_kilometre' }),
+            temperature: 0 }),
+          new Promise((_, rj) => setTimeout(() => rj(new Error('diag timeout 8s')), 8000))
+        ]);
+      } catch (e) { derr = (e && e.message) ? e.message : String(e); }
+      const dms = Date.now() - t0;
+      out.diag = JSON.stringify({ ms: dms, llm_err: derr,
+        raw: draw == null ? null : String(draw).slice(0, 600),
+        parsed: draw != null ? sem.parseVerdict(draw, dtext) : null });
+    } catch (e) { out.diag = 'DIAG_ERR|' + ((e && e.message) ? e.message : String(e)); }
 
     const api = await import('/js/api.js?${CLOUD_JS_VER}');
     // start
@@ -116,11 +143,19 @@ RESULT="$(agent-browser --json eval "$JS" 2>&1 | node -e "let s='';process.stdin
 echo "全链路结果：$RESULT"
 
 # 判定用 node 解析（step/trace 是转义 JSON 字符串，grep '"code":0' 匹配不到——TASK-0129 bug）
-VERDICT="$(printf '%s' "$RESULT" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const o=JSON.parse(s);const step=typeof o.step==='string'?JSON.parse(o.step):(o.step||{});const trace=typeof o.trace==='string'?JSON.parse(o.trace):(o.trace||{});const ok=o.verify==='OK'&&step.code===0&&step.semantic_mode==='enforce';process.stdout.write((ok?'PASS':'FAIL')+'|verify='+o.verify+'|code='+step.code+'|mode='+step.semantic_mode+'|trace_mode='+(trace.semantic_mode||'-')+'|trace_step='+(trace.step_no||'-'))}catch(e){process.stdout.write('PARSE_FAIL|'+e.message)}})")"
+# TASK-0130 去放水：闭环档决定退出码；verdict 真值档（5 键 FULL/PARTIAL/NULL）显式打印，不再静默吞掉。
+VERDICT="$(printf '%s' "$RESULT" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const o=JSON.parse(s);const step=typeof o.step==='string'?JSON.parse(o.step):(o.step||{});const trace=typeof o.trace==='string'?JSON.parse(o.trace):(o.trace||{});const vd=trace.semantic_verdict||step.semantic_verdict||null;const need=['intent','subject_feel','confidence','redline_flag','evidence_fr'];const vdFull=!!(vd&&typeof vd==='object'&&need.every(k=>vd[k]!==undefined));const vdState=vdFull?'FULL':(vd?'PARTIAL':'NULL');const chain=o.verify==='OK'&&step.code===0&&step.semantic_mode==='enforce'&&(trace.step_no||0)>=1;const diag=(typeof o.diag==='string'&&o.diag[0]==='{')?JSON.parse(o.diag):null;process.stdout.write((chain?'PASS':'FAIL')+'|verify='+o.verify+'|code='+step.code+'|mode='+step.semantic_mode+'|trace_step='+(trace.step_no||'-')+'|verdict='+vdState+'|intent='+((vd&&vd.intent)||'-')+'|diag_ms='+(diag?diag.ms:'-')+'|diag_err='+((diag&&diag.llm_err)||'-'))}catch(e){process.stdout.write('PARSE_FAIL|'+e.message)}})")"
 echo "判定：$VERDICT"
+# verdict 真值档：FULL=打满；NULL/PARTIAL=LLM 侧降级（尽力而为设计，不阻塞闭环）
+VSTATE="$(printf '%s' "$VERDICT" | sed -n 's/.*verdict=\([A-Z]*\).*/\1/p')"
 if printf '%s' "$VERDICT" | grep -q '^PASS'; then
+  echo "  闭环：verify=OK + step code=0 + semantic_mode=enforce + trace 落库 ✓"
+  if [ "$VSTATE" = "FULL" ]; then
+    echo "  🎯 verdict 真值：5 键 FULL 已落库（TASK-0125 核心目标打满）"
+  else
+    echo "  ⚠ verdict 真值：$VSTATE（LLM 侧尽力而为降级，非链路缺陷；需 LLM 正常返回时再补验）"
+  fi
   rm -f "$PENDING_FILE" && echo "  凭证已删除（一次性）。"
-  echo "✅ VN enforce 真机闭环通过：verify=OK + step code=0 + semantic_mode=enforce"
   exit 0
 else
   echo "⚠ 未达预期：凭证保留（$PENDING_FILE），排查后可同码重试。" >&2

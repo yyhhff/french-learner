@@ -35,12 +35,15 @@ SHARECODE="${SHARECODE:?SHARECODE 必填}"
 INVITED_EMAIL="${INVITED_EMAIL:?INVITED_EMAIL 必填}"
 URL="${BASE_URL}/?sharecode=${SHARECODE}"
 
-# 落盘凭证：用根仓库 data/cache（稳定，见 yaya-otp-state.json 长期存活），
-# 不用 tools/data/cache（该目录被环境周期性清空，TASK-0129 两次丢凭证）。
-# 允许 YAYA_OTP_PENDING_FILE 覆盖以便迁移/调试。
+# 落盘凭证：TASK-0130 根治——仓库内 data/cache 会被环境周期性清空（TASK-0129/0130 多次丢凭证，
+# 连根 data/cache 也在发码→给码的调用间隔里被清）。改用用户主目录 ~/.yaya_otp_pending.json 作主落点，
+# 环境清理不会碰项目外文件。仓库内路径保留作双写/兼容回退。允许 YAYA_OTP_PENDING_FILE 覆盖。
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-PENDING_FILE="${YAYA_OTP_PENDING_FILE:-${REPO_ROOT}/../data/cache/otp_pending.json}"
-# 兼容：默认路径不存在但旧路径有凭证时回退读取（历史遗留）
+HOME_DIR="${HOME:-$USERPROFILE}"
+HOME_PENDING="${HOME_DIR}/.yaya_otp_pending.json"
+PENDING_FILE="${YAYA_OTP_PENDING_FILE:-$HOME_PENDING}"
+# 兼容回退链：主目录 → 根 data/cache → tools/data/cache（历史遗留）
+REPO_PENDING="${REPO_ROOT}/../data/cache/otp_pending.json"
 LEGACY_PENDING="${REPO_ROOT}/data/cache/otp_pending.json"
 CLOUD_JS_VER="v=11"   # 与 cloud-config.js 里 import 的版本号一致
 
@@ -87,10 +90,16 @@ JS
     OK\|*)
       local vid="${result#OK|}"
       [[ -n "$vid" ]] || abort "verificationId 为空"
-      mkdir -p "$(dirname "$PENDING_FILE")"
-      printf '{"vid":%s,"issuedAt":%s}' "$(printf '%s' "$vid" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(s)))")" "$(date +%s)" > "$PENDING_FILE"
-      chmod 600 "$PENDING_FILE"
-      echo "  发码成功，verificationId 已落盘（文件权限 600，不打印明文）。"
+      local cred_json
+      cred_json="$(printf '{"vid":%s,"isExistingUser":true,"issuedAt":%s}' "$(printf '%s' "$vid" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(s)))")" "$(date +%s)")"
+      # 双写：主目录（稳定，抗清理）+ 仓库 cache（兼容）；任一路径存在即可 verify。
+      local written=0 pf
+      for pf in "$HOME_PENDING" "$REPO_PENDING"; do
+        mkdir -p "$(dirname "$pf")" 2>/dev/null || continue
+        printf '%s' "$cred_json" > "$pf" && chmod 600 "$pf" 2>/dev/null && written=1
+      done
+      [[ "$written" -eq 1 ]] || abort "凭证落盘失败（主目录+仓库路径都不可写）"
+      echo "  发码成功，verificationId 已双写落盘（主目录~ + 仓库 cache，权限 600，不打印明文）。"
       echo "  下一步：让用户提供 6 位验证码，然后运行 verify <OTP_CODE>。"
       ;;
     ERR\|*)
@@ -118,11 +127,12 @@ JS
 cmd_verify() {
   local otp="${1:-}"
   [[ -n "$otp" ]] || abort "用法：verify <OTP_CODE>（验证码不落盘、不回显）"
-  # 优先新路径；缺失时回退旧路径（兼容历史凭证与迁移窗口）
-  if [[ ! -f "$PENDING_FILE" && -f "$LEGACY_PENDING" ]]; then
-    PENDING_FILE="$LEGACY_PENDING"
-  fi
-  [[ -f "$PENDING_FILE" ]] || abort "找不到落盘凭证 $PENDING_FILE，请先 send"
+  # 回退链：主目录 → 根 data/cache → tools/data/cache（任一存在即用，抗单路径被清）
+  local _pf
+  for _pf in "$PENDING_FILE" "$REPO_PENDING" "$LEGACY_PENDING"; do
+    if [[ -f "$_pf" ]]; then PENDING_FILE="$_pf"; break; fi
+  done
+  [[ -f "$PENDING_FILE" ]] || abort "找不到落盘凭证（已查主目录+仓库两路径），请先 send"
   local vid
   # Windows Git Bash 下 PENDING_FILE 是 MSYS 路径(/d/...)，原生 node 的 require() 不认；
   # 改用 shell cat 经 stdin 传给 node，绕开路径格式差异（TASK-0127 真机暴露）。
@@ -179,7 +189,7 @@ JS
 
   if printf '%s' "$result" | grep -q '"verify":"OK"' && printf '%s' "$result" | grep -q '"insert":"OK"' && printf '%s' "$result" | grep -q '"id":[0-9]'; then
     # 成功才删凭证（一次性）；失败保留凭证，供同一个码排查后重试，不浪费验证码。
-    rm -f "$PENDING_FILE" && echo "  落盘凭证已删除。"
+    rm -f "$HOME_PENDING" "$REPO_PENDING" "$LEGACY_PENDING" && echo "  落盘凭证已删除（三路径）。"
     echo "  ✅ 端到端通过：验码成功 + 写入 dialogue_turns 拿到了新行 id（prefer 头透传生效）。"
   else
     # 失败保留凭证：若是码错/过期以外的原因（如会话抖动），可原样重试，不必重新发码。
@@ -190,7 +200,7 @@ JS
 
 cmd_close() {
   agent-browser close >/dev/null 2>&1 && echo "浏览器已关闭。" || true
-  rm -f "$PENDING_FILE"
+  rm -f "$HOME_PENDING" "$REPO_PENDING" "$LEGACY_PENDING" "$PENDING_FILE"
 }
 
 case "${1:-}" in

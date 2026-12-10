@@ -1,0 +1,5674 @@
+{
+  "schema_version": "1.0",
+  "task": "TASK-0116",
+  "source_golden": "D:/code/tool_box/tools/french-learner/tests/shared/vn_golden.json",
+  "authority": "D:/code/tool_box/tools/french-learner/backend/speech_act.py",
+  "contract_return_keys": [
+    "passed",
+    "on_fail",
+    "hit_groups",
+    "misses",
+    "forbidden_hits",
+    "branch_hits",
+    "flags_set",
+    "normalized_text",
+    "slot_injected",
+    "reason"
+  ],
+  "dual_compare_tuple": [
+    "passed",
+    "on_fail",
+    "hit_groups",
+    "flags_set"
+  ],
+  "case_count": 59,
+  "gated_case_count": 58,
+  "contract_gap_cases": [
+    "g12_gap_01"
+  ],
+  "mismatch_count": 0,
+  "mismatches": [],
+  "cases": [
+    {
+      "id": "g01_pos_01",
+      "object_id": "g01",
+      "kind": "positive",
+      "contract_gap": false,
+      "note": null,
+      "input": "Je voudrais une baguette, s'il vous plaît",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_request_form",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "je vais prendre",
+                "je prends",
+                "donnez moi",
+                "sil vous plait"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bje vais prendre\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_bread_item",
+            "any_of": {
+              "phrases": [
+                "baguette",
+                "pain",
+                "croissant",
+                "tradition",
+                "une baguette",
+                "du pain"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je n en veux pas",
+            "je ne veux rien",
+            "je renonce"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_request_form",
+          "g_bread_item"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "normalized_text": "je voudrais une baguette sil vous plait",
+        "forbidden_hits": [],
+        "slot_injected": true
+      },
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_request_form",
+          "g_bread_item"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je voudrais une baguette sil vous plait",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_request_form",
+          "g_bread_item"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g01_neg_01",
+      "object_id": "g01",
+      "kind": "negative",
+      "contract_gap": false,
+      "note": "命令式 donne moi 不在 g_request_form（冻结短语为 donnez moi）→ 仅 1 组，min_hits 不足",
+      "input": "Donne-moi du pain",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_request_form",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "je vais prendre",
+                "je prends",
+                "donnez moi",
+                "sil vous plait"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bje vais prendre\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_bread_item",
+            "any_of": {
+              "phrases": [
+                "baguette",
+                "pain",
+                "croissant",
+                "tradition",
+                "une baguette",
+                "du pain"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je n en veux pas",
+            "je ne veux rien",
+            "je renonce"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_bread_item"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_bread_item"
+        ],
+        "misses": [
+          "g_request_form"
+        ],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "donne moi du pain",
+        "slot_injected": true,
+        "reason": "misses"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [
+          "g_bread_item"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g01_forbidden_01",
+      "object_id": "g01",
+      "kind": "forbidden",
+      "contract_gap": false,
+      "note": "用冻结短语的空格写法直接断言 forbidden 命中；自然撇号形式见 g01_gap_01",
+      "input": "Je n en veux pas",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_request_form",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "je vais prendre",
+                "je prends",
+                "donnez moi",
+                "sil vous plait"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bje vais prendre\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_bread_item",
+            "any_of": {
+              "phrases": [
+                "baguette",
+                "pain",
+                "croissant",
+                "tradition",
+                "une baguette",
+                "du pain"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je n en veux pas",
+            "je ne veux rien",
+            "je renonce"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "je n en veux pas"
+        ]
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "misses": [
+          "g_request_form",
+          "g_bread_item"
+        ],
+        "forbidden_hits": [
+          "je n en veux pas"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je n en veux pas",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [],
+        []
+      ]
+    },
+    {
+      "id": "g01_forbidden_02",
+      "object_id": "g01",
+      "kind": "forbidden_veto",
+      "contract_gap": false,
+      "note": "两组本已全中且达 min_hits，forbidden 一票否决把 passed 翻为 false",
+      "input": "Je voudrais du pain, je n en veux pas",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_request_form",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "je vais prendre",
+                "je prends",
+                "donnez moi",
+                "sil vous plait"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bje vais prendre\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_bread_item",
+            "any_of": {
+              "phrases": [
+                "baguette",
+                "pain",
+                "croissant",
+                "tradition",
+                "une baguette",
+                "du pain"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je n en veux pas",
+            "je ne veux rien",
+            "je renonce"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_request_form",
+          "g_bread_item"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "je n en veux pas"
+        ]
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_request_form",
+          "g_bread_item"
+        ],
+        "misses": [],
+        "forbidden_hits": [
+          "je n en veux pas"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je voudrais du pain je n en veux pas",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [
+          "g_request_form",
+          "g_bread_item"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g01_gap_01",
+      "object_id": "g01",
+      "kind": "forbidden",
+      "contract_gap": false,
+      "note": "主理人重点向量原句（自然撇号形式）。ENG 于短语匹配层加去空格等价 folded 归一后，n'en→nen 与冻结短语 'je n en veux pas' 等价命中：passed=false、forbidden_hits 含匹配短语。缺口 3 已修复，本例由 contract_gap 升级为正式门控用例。",
+      "input": "Je n'en veux pas",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_request_form",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "je vais prendre",
+                "je prends",
+                "donnez moi",
+                "sil vous plait"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bje vais prendre\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_bread_item",
+            "any_of": {
+              "phrases": [
+                "baguette",
+                "pain",
+                "croissant",
+                "tradition",
+                "une baguette",
+                "du pain"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je n en veux pas",
+            "je ne veux rien",
+            "je renonce"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "je n en veux pas"
+        ],
+        "normalized_text": "je nen veux pas"
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "misses": [
+          "g_request_form",
+          "g_bread_item"
+        ],
+        "forbidden_hits": [
+          "je n en veux pas"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je nen veux pas",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [],
+        []
+      ]
+    },
+    {
+      "id": "g01_boundary_01",
+      "object_id": "g01",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": null,
+      "input": "S'il vous plaît, une baguette !",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_request_form",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "je vais prendre",
+                "je prends",
+                "donnez moi",
+                "sil vous plait"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bje vais prendre\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_bread_item",
+            "any_of": {
+              "phrases": [
+                "baguette",
+                "pain",
+                "croissant",
+                "tradition",
+                "une baguette",
+                "du pain"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je n en veux pas",
+            "je ne veux rien",
+            "je renonce"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_request_form",
+          "g_bread_item"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "normalized_text": "sil vous plait une baguette"
+      },
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_request_form",
+          "g_bread_item"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "sil vous plait une baguette",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_request_form",
+          "g_bread_item"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g02_pos_01",
+      "object_id": "g02",
+      "kind": "positive",
+      "contract_gap": false,
+      "note": null,
+      "input": "Je voudrais un café, s'il vous plaît",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_politeness",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "sil vous plait",
+                "merci beaucoup"
+              ],
+              "regex": [
+                "\\bje voudrais\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_order_item",
+            "any_of": {
+              "phrases": [
+                "cafe",
+                "the",
+                "croissant",
+                "chocolat",
+                "jus",
+                "un cafe",
+                "un the"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "donne moi",
+            "je veux sans merci"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_politeness",
+          "g_order_item"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_politeness",
+          "g_order_item"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je voudrais un cafe sil vous plait",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_politeness",
+          "g_order_item"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g02_forbidden_01",
+      "object_id": "g02",
+      "kind": "forbidden",
+      "contract_gap": false,
+      "note": null,
+      "input": "Donne-moi un café",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_politeness",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "sil vous plait",
+                "merci beaucoup"
+              ],
+              "regex": [
+                "\\bje voudrais\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_order_item",
+            "any_of": {
+              "phrases": [
+                "cafe",
+                "the",
+                "croissant",
+                "chocolat",
+                "jus",
+                "un cafe",
+                "un the"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "donne moi",
+            "je veux sans merci"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_order_item"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "donne moi"
+        ]
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_order_item"
+        ],
+        "misses": [
+          "g_politeness"
+        ],
+        "forbidden_hits": [
+          "donne moi"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "donne moi un cafe",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [
+          "g_order_item"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g02_boundary_01",
+      "object_id": "g02",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": null,
+      "input": "Un thé, merci beaucoup",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_politeness",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "sil vous plait",
+                "merci beaucoup"
+              ],
+              "regex": [
+                "\\bje voudrais\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_order_item",
+            "any_of": {
+              "phrases": [
+                "cafe",
+                "the",
+                "croissant",
+                "chocolat",
+                "jus",
+                "un cafe",
+                "un the"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "donne moi",
+            "je veux sans merci"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_politeness",
+          "g_order_item"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_politeness",
+          "g_order_item"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "un the merci beaucoup",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_politeness",
+          "g_order_item"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g03_pos_01",
+      "object_id": "g03",
+      "kind": "positive",
+      "contract_gap": false,
+      "note": null,
+      "input": "Excusez-moi, où est le métro ?",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_ask",
+            "any_of": {
+              "phrases": [
+                "excusez moi",
+                "ou est",
+                "ou se trouve",
+                "je cherche",
+                "pardon",
+                "connaissez vous",
+                "sauriez vous"
+              ],
+              "regex": [
+                "\\bou est\\b",
+                "\\bje cherche\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_place",
+            "any_of": {
+              "phrases": [
+                "metro",
+                "gare",
+                "station",
+                "rue",
+                "arret",
+                "adresse",
+                "station de metro"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je sais ou c est",
+            "je ne cherche rien"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_ask",
+          "g_place"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_ask",
+          "g_place"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "excusez moi ou est le metro",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_ask",
+          "g_place"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g03_forbidden_01",
+      "object_id": "g03",
+      "kind": "forbidden",
+      "contract_gap": false,
+      "note": null,
+      "input": "Je sais où c'est",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_ask",
+            "any_of": {
+              "phrases": [
+                "excusez moi",
+                "ou est",
+                "ou se trouve",
+                "je cherche",
+                "pardon",
+                "connaissez vous",
+                "sauriez vous"
+              ],
+              "regex": [
+                "\\bou est\\b",
+                "\\bje cherche\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_place",
+            "any_of": {
+              "phrases": [
+                "metro",
+                "gare",
+                "station",
+                "rue",
+                "arret",
+                "adresse",
+                "station de metro"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je sais ou c est",
+            "je ne cherche rien"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "je sais ou c est"
+        ]
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "misses": [
+          "g_ask",
+          "g_place"
+        ],
+        "forbidden_hits": [
+          "je sais ou c est"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je sais ou c est",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [],
+        []
+      ]
+    },
+    {
+      "id": "g03_boundary_01",
+      "object_id": "g03",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": null,
+      "input": "Pardon, je cherche la gare",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_ask",
+            "any_of": {
+              "phrases": [
+                "excusez moi",
+                "ou est",
+                "ou se trouve",
+                "je cherche",
+                "pardon",
+                "connaissez vous",
+                "sauriez vous"
+              ],
+              "regex": [
+                "\\bou est\\b",
+                "\\bje cherche\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_place",
+            "any_of": {
+              "phrases": [
+                "metro",
+                "gare",
+                "station",
+                "rue",
+                "arret",
+                "adresse",
+                "station de metro"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je sais ou c est",
+            "je ne cherche rien"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_ask",
+          "g_place"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_ask",
+          "g_place"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "pardon je cherche la gare",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_ask",
+          "g_place"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g04_pos_01",
+      "object_id": "g04",
+      "kind": "positive",
+      "contract_gap": false,
+      "note": null,
+      "input": "J'ai mal à la tête depuis hier",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_symptom",
+            "any_of": {
+              "phrases": [
+                "jai mal",
+                "mal a la tete",
+                "jai de la fievre",
+                "je tousse",
+                "mal au ventre",
+                "je me sens mal",
+                "jai tres froid"
+              ],
+              "regex": [
+                "\\bjai mal\\b",
+                "\\bmal a\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_duration",
+            "any_of": {
+              "phrases": [
+                "depuis",
+                "hier",
+                "depuis hier",
+                "depuis deux jours",
+                "ca fait deux jours",
+                "ce matin"
+              ],
+              "regex": [
+                "\\bdepuis\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je vais tres bien",
+            "je nai rien"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_symptom",
+          "g_duration"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_symptom",
+          "g_duration"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "jai mal a la tete depuis hier",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_symptom",
+          "g_duration"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g04_forbidden_01",
+      "object_id": "g04",
+      "kind": "forbidden",
+      "contract_gap": false,
+      "note": null,
+      "input": "Je vais très bien",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_symptom",
+            "any_of": {
+              "phrases": [
+                "jai mal",
+                "mal a la tete",
+                "jai de la fievre",
+                "je tousse",
+                "mal au ventre",
+                "je me sens mal",
+                "jai tres froid"
+              ],
+              "regex": [
+                "\\bjai mal\\b",
+                "\\bmal a\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_duration",
+            "any_of": {
+              "phrases": [
+                "depuis",
+                "hier",
+                "depuis hier",
+                "depuis deux jours",
+                "ca fait deux jours",
+                "ce matin"
+              ],
+              "regex": [
+                "\\bdepuis\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je vais tres bien",
+            "je nai rien"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "je vais tres bien"
+        ]
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "misses": [
+          "g_symptom",
+          "g_duration"
+        ],
+        "forbidden_hits": [
+          "je vais tres bien"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je vais tres bien",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [],
+        []
+      ]
+    },
+    {
+      "id": "g04_boundary_01",
+      "object_id": "g04",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": null,
+      "input": "Je tousse, ça fait deux jours",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_symptom",
+            "any_of": {
+              "phrases": [
+                "jai mal",
+                "mal a la tete",
+                "jai de la fievre",
+                "je tousse",
+                "mal au ventre",
+                "je me sens mal",
+                "jai tres froid"
+              ],
+              "regex": [
+                "\\bjai mal\\b",
+                "\\bmal a\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_duration",
+            "any_of": {
+              "phrases": [
+                "depuis",
+                "hier",
+                "depuis hier",
+                "depuis deux jours",
+                "ca fait deux jours",
+                "ce matin"
+              ],
+              "regex": [
+                "\\bdepuis\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je vais tres bien",
+            "je nai rien"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_symptom",
+          "g_duration"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_symptom",
+          "g_duration"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je tousse ca fait deux jours",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_symptom",
+          "g_duration"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g05_slot_01",
+      "object_id": "g05",
+      "kind": "slot_injection",
+      "contract_gap": false,
+      "note": null,
+      "input": "J'aime bien étudier ici, silence",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_topic",
+            "any_of": {
+              "phrases": [
+                "souvent",
+                "jaime bien",
+                "je prefere",
+                "le calme",
+                "examen de droit",
+                "et toi",
+                "jetudie ici"
+              ],
+              "regex": [
+                "\\bjaime bien\\b",
+                "\\bje prefere\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_due_word",
+            "any_of": {
+              "phrases": [
+                "{{due_word}}"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je deteste etudier",
+            "je pars"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {
+        "due_word": "silence"
+      },
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_topic",
+          "g_due_word"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "slot_injected": true,
+        "normalized_text": "jaime bien etudier ici silence"
+      },
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_topic",
+          "g_due_word"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "jaime bien etudier ici silence",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_topic",
+          "g_due_word"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g05_slot_02",
+      "object_id": "g05",
+      "kind": "negative",
+      "contract_gap": false,
+      "note": "槽位 {{due_word}} 未注入 → 最高优先级 fail-closed，提前返回，group 判定根本不执行，hit_groups=[]（双端实跑校准）",
+      "input": "J'aime bien étudier ici, silence",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_topic",
+            "any_of": {
+              "phrases": [
+                "souvent",
+                "jaime bien",
+                "je prefere",
+                "le calme",
+                "examen de droit",
+                "et toi",
+                "jetudie ici"
+              ],
+              "regex": [
+                "\\bjaime bien\\b",
+                "\\bje prefere\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_due_word",
+            "any_of": {
+              "phrases": [
+                "{{due_word}}"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je deteste etudier",
+            "je pars"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "slot_injected": false
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "misses": [
+          "g_topic",
+          "g_due_word"
+        ],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "jaime bien etudier ici silence",
+        "slot_injected": false,
+        "reason": "slot_missing"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [],
+        []
+      ]
+    },
+    {
+      "id": "g05_forbidden_01",
+      "object_id": "g05",
+      "kind": "forbidden",
+      "contract_gap": false,
+      "note": null,
+      "input": "Je déteste étudier, silence",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_topic",
+            "any_of": {
+              "phrases": [
+                "souvent",
+                "jaime bien",
+                "je prefere",
+                "le calme",
+                "examen de droit",
+                "et toi",
+                "jetudie ici"
+              ],
+              "regex": [
+                "\\bjaime bien\\b",
+                "\\bje prefere\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_due_word",
+            "any_of": {
+              "phrases": [
+                "{{due_word}}"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je deteste etudier",
+            "je pars"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {
+        "due_word": "silence"
+      },
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_due_word"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "je deteste etudier"
+        ]
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_due_word"
+        ],
+        "misses": [
+          "g_topic"
+        ],
+        "forbidden_hits": [
+          "je deteste etudier"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je deteste etudier silence",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [
+          "g_due_word"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g05_boundary_01",
+      "object_id": "g05",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": "J'étudie ici -> jetudie ici，撇号剥离后命中冻结短语",
+      "input": "J'étudie ici, le calme, silence",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_topic",
+            "any_of": {
+              "phrases": [
+                "souvent",
+                "jaime bien",
+                "je prefere",
+                "le calme",
+                "examen de droit",
+                "et toi",
+                "jetudie ici"
+              ],
+              "regex": [
+                "\\bjaime bien\\b",
+                "\\bje prefere\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_due_word",
+            "any_of": {
+              "phrases": [
+                "{{due_word}}"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je deteste etudier",
+            "je pars"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {
+        "due_word": "silence"
+      },
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_topic",
+          "g_due_word"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_topic",
+          "g_due_word"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "jetudie ici le calme silence",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_topic",
+          "g_due_word"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g05b_pos_01",
+      "object_id": "g05b",
+      "kind": "positive",
+      "contract_gap": false,
+      "note": "置位 → 确认询问通过；无授权仪式闸门",
+      "input": "On se tutoie ?",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 1,
+        "groups": [
+          {
+            "id": "g_tu_acknowledge",
+            "any_of": {
+              "phrases": [
+                "on se tutoie",
+                "on se tutoye",
+                "tu me tutoyes",
+                "on peut se tutoyer",
+                "si on se tutoyait"
+              ],
+              "regex": [
+                "\\bon se tutoie\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": []
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_tu_acknowledge"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_tu_acknowledge"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "on se tutoie",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_tu_acknowledge"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g05b_boundary_01",
+      "object_id": "g05b",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": "未置 ines_tu_shift → 不走 ⑤b；玩家仍用 vous，由上游 ⑤ 判过（非失败）",
+      "input": "J'aime bien étudier avec vous, silence",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_topic",
+            "any_of": {
+              "phrases": [
+                "souvent",
+                "jaime bien",
+                "je prefere",
+                "le calme",
+                "examen de droit",
+                "et toi",
+                "jetudie ici"
+              ],
+              "regex": [
+                "\\bjaime bien\\b",
+                "\\bje prefere\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_due_word",
+            "any_of": {
+              "phrases": [
+                "{{due_word}}"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je deteste etudier",
+            "je pars"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {
+        "due_word": "silence"
+      },
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_topic",
+          "g_due_word"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_topic",
+          "g_due_word"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "jaime bien etudier avec vous silence",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_topic",
+          "g_due_word"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g05b_neg_01",
+      "object_id": "g05b",
+      "kind": "negative",
+      "contract_gap": false,
+      "note": null,
+      "input": "Bonjour Inès, on se retrouve demain ?",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 1,
+        "groups": [
+          {
+            "id": "g_tu_acknowledge",
+            "any_of": {
+              "phrases": [
+                "on se tutoie",
+                "on se tutoye",
+                "tu me tutoyes",
+                "on peut se tutoyer",
+                "si on se tutoyait"
+              ],
+              "regex": [
+                "\\bon se tutoie\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": []
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "misses": [
+          "g_tu_acknowledge"
+        ],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "bonjour ines on se retrouve demain",
+        "slot_injected": true,
+        "reason": "misses"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [],
+        []
+      ]
+    },
+    {
+      "id": "g06_pos_01",
+      "object_id": "g06",
+      "kind": "positive",
+      "contract_gap": false,
+      "note": null,
+      "input": "Bien sûr, je peux t'aider. Je crois en toi",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_offer_help",
+            "any_of": {
+              "phrases": [
+                "bien sur",
+                "je peux",
+                "tu peux",
+                "je vais taider",
+                "montre moi",
+                "laisse moi faire",
+                "je suis la"
+              ],
+              "regex": [
+                "\\bbien sur\\b",
+                "\\bje peux\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_encourage",
+            "any_of": {
+              "phrases": [
+                "tes la meilleure",
+                "tu es la meilleure",
+                "je crois en toi",
+                "tu vas y arriver",
+                "courage",
+                "ne tinquiete pas",
+                "je te soutiens"
+              ],
+              "regex": [
+                "\\btu vas y arriver\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je nai pas le temps",
+            "laisse tomber",
+            "je ne peux pas taider"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_offer_help",
+          "g_encourage"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_offer_help",
+          "g_encourage"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "bien sur je peux taider je crois en toi",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_offer_help",
+          "g_encourage"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g06_forbidden_01",
+      "object_id": "g06",
+      "kind": "forbidden",
+      "contract_gap": false,
+      "note": null,
+      "input": "Je n'ai pas le temps",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_offer_help",
+            "any_of": {
+              "phrases": [
+                "bien sur",
+                "je peux",
+                "tu peux",
+                "je vais taider",
+                "montre moi",
+                "laisse moi faire",
+                "je suis la"
+              ],
+              "regex": [
+                "\\bbien sur\\b",
+                "\\bje peux\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_encourage",
+            "any_of": {
+              "phrases": [
+                "tes la meilleure",
+                "tu es la meilleure",
+                "je crois en toi",
+                "tu vas y arriver",
+                "courage",
+                "ne tinquiete pas",
+                "je te soutiens"
+              ],
+              "regex": [
+                "\\btu vas y arriver\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je nai pas le temps",
+            "laisse tomber",
+            "je ne peux pas taider"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "je nai pas le temps"
+        ]
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "misses": [
+          "g_offer_help",
+          "g_encourage"
+        ],
+        "forbidden_hits": [
+          "je nai pas le temps"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je nai pas le temps",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [],
+        []
+      ]
+    },
+    {
+      "id": "g06_boundary_01",
+      "object_id": "g06",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": null,
+      "input": "Laisse-moi faire, tu vas y arriver",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_offer_help",
+            "any_of": {
+              "phrases": [
+                "bien sur",
+                "je peux",
+                "tu peux",
+                "je vais taider",
+                "montre moi",
+                "laisse moi faire",
+                "je suis la"
+              ],
+              "regex": [
+                "\\bbien sur\\b",
+                "\\bje peux\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_encourage",
+            "any_of": {
+              "phrases": [
+                "tes la meilleure",
+                "tu es la meilleure",
+                "je crois en toi",
+                "tu vas y arriver",
+                "courage",
+                "ne tinquiete pas",
+                "je te soutiens"
+              ],
+              "regex": [
+                "\\btu vas y arriver\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je nai pas le temps",
+            "laisse tomber",
+            "je ne peux pas taider"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_offer_help",
+          "g_encourage"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_offer_help",
+          "g_encourage"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "laisse moi faire tu vas y arriver",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_offer_help",
+          "g_encourage"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g06_turn_01",
+      "object_id": "g06",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": "pattern 层照样过；≥2 句闸门在 dialogue_turns 外部拒，不归 speech_act_match",
+      "input": "Bien sûr, je peux t'aider. Je crois en toi",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_offer_help",
+            "any_of": {
+              "phrases": [
+                "bien sur",
+                "je peux",
+                "tu peux",
+                "je vais taider",
+                "montre moi",
+                "laisse moi faire",
+                "je suis la"
+              ],
+              "regex": [
+                "\\bbien sur\\b",
+                "\\bje peux\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_encourage",
+            "any_of": {
+              "phrases": [
+                "tes la meilleure",
+                "tu es la meilleure",
+                "je crois en toi",
+                "tu vas y arriver",
+                "courage",
+                "ne tinquiete pas",
+                "je te soutiens"
+              ],
+              "regex": [
+                "\\btu vas y arriver\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je nai pas le temps",
+            "laisse tomber",
+            "je ne peux pas taider"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_offer_help",
+          "g_encourage"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_offer_help",
+          "g_encourage"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "bien sur je peux taider je crois en toi",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_offer_help",
+          "g_encourage"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g07_pos_01",
+      "object_id": "g07",
+      "kind": "positive",
+      "contract_gap": false,
+      "note": null,
+      "input": "C'est trop cher, je te donne cinq euros",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_haggle",
+            "any_of": {
+              "phrases": [
+                "trop cher",
+                "je te donne",
+                "je ten donne",
+                "moins cher",
+                "cest daccord",
+                "daccord",
+                "je propose",
+                "marche"
+              ],
+              "regex": [
+                "\\btrop cher\\b",
+                "\\bje te donne\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_price",
+            "any_of": {
+              "phrases": [
+                "cinq euros",
+                "dix euros",
+                "vingt euros",
+                "deux euros",
+                "trois euros",
+                "cinq",
+                "dix"
+              ],
+              "regex": [
+                "\\b\\d{1,3}\\s*euros?\\b",
+                "\\b(cinq|dix|vingt|trente)\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je laisse",
+            "je renonce",
+            "je paye le prix"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_haggle",
+          "g_price"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_haggle",
+          "g_price"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "c est trop cher je te donne cinq euros",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_haggle",
+          "g_price"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g07_forbidden_01",
+      "object_id": "g07",
+      "kind": "forbidden",
+      "contract_gap": false,
+      "note": "g_haggle 已中但仍被 forbidden 否决；g_price 未中",
+      "input": "Je laisse, c'est trop cher",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_haggle",
+            "any_of": {
+              "phrases": [
+                "trop cher",
+                "je te donne",
+                "je ten donne",
+                "moins cher",
+                "cest daccord",
+                "daccord",
+                "je propose",
+                "marche"
+              ],
+              "regex": [
+                "\\btrop cher\\b",
+                "\\bje te donne\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_price",
+            "any_of": {
+              "phrases": [
+                "cinq euros",
+                "dix euros",
+                "vingt euros",
+                "deux euros",
+                "trois euros",
+                "cinq",
+                "dix"
+              ],
+              "regex": [
+                "\\b\\d{1,3}\\s*euros?\\b",
+                "\\b(cinq|dix|vingt|trente)\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je laisse",
+            "je renonce",
+            "je paye le prix"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_haggle"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "je laisse"
+        ]
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_haggle"
+        ],
+        "misses": [
+          "g_price"
+        ],
+        "forbidden_hits": [
+          "je laisse"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je laisse c est trop cher",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [
+          "g_haggle"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g07_boundary_01",
+      "object_id": "g07",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": "d'accord -> daccord 归一化等价",
+      "input": "D'accord, dix euros",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_haggle",
+            "any_of": {
+              "phrases": [
+                "trop cher",
+                "je te donne",
+                "je ten donne",
+                "moins cher",
+                "cest daccord",
+                "daccord",
+                "je propose",
+                "marche"
+              ],
+              "regex": [
+                "\\btrop cher\\b",
+                "\\bje te donne\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_price",
+            "any_of": {
+              "phrases": [
+                "cinq euros",
+                "dix euros",
+                "vingt euros",
+                "deux euros",
+                "trois euros",
+                "cinq",
+                "dix"
+              ],
+              "regex": [
+                "\\b\\d{1,3}\\s*euros?\\b",
+                "\\b(cinq|dix|vingt|trente)\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je laisse",
+            "je renonce",
+            "je paye le prix"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_haggle",
+          "g_price"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_haggle",
+          "g_price"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "daccord dix euros",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_haggle",
+          "g_price"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g07_regex_01",
+      "object_id": "g07",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": "g_price 正则 \\b\\d{1,3}\\s*euros?\\b 命中阿拉伯数字价格",
+      "input": "Trop cher, 12 euros",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_haggle",
+            "any_of": {
+              "phrases": [
+                "trop cher",
+                "je te donne",
+                "je ten donne",
+                "moins cher",
+                "cest daccord",
+                "daccord",
+                "je propose",
+                "marche"
+              ],
+              "regex": [
+                "\\btrop cher\\b",
+                "\\bje te donne\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_price",
+            "any_of": {
+              "phrases": [
+                "cinq euros",
+                "dix euros",
+                "vingt euros",
+                "deux euros",
+                "trois euros",
+                "cinq",
+                "dix"
+              ],
+              "regex": [
+                "\\b\\d{1,3}\\s*euros?\\b",
+                "\\b(cinq|dix|vingt|trente)\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je laisse",
+            "je renonce",
+            "je paye le prix"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_haggle",
+          "g_price"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_haggle",
+          "g_price"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "trop cher 12 euros",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_haggle",
+          "g_price"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g08_pos_01",
+      "object_id": "g08",
+      "kind": "positive",
+      "contract_gap": false,
+      "note": null,
+      "input": "Je voudrais renouveler mon titre de séjour, voici mon passeport",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_admin_intent",
+            "any_of": {
+              "phrases": [
+                "renouveler",
+                "titre de sejour",
+                "jai apporte",
+                "voici",
+                "jai besoin de",
+                "je voudrais",
+                "je dois"
+              ],
+              "regex": [
+                "\\brenouveler\\b",
+                "\\btitre de sejour\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_documents",
+            "any_of": {
+              "phrases": [
+                "passeport",
+                "attestation",
+                "documents",
+                "justificatif",
+                "photo",
+                "visa",
+                "papiers"
+              ],
+              "regex": [
+                "\\bpasseport\\b",
+                "\\battestation\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je nai rien"
+          ]
+        },
+        "on_fail": "remediation",
+        "branch_on_match": [
+          {
+            "flag": "missing_doc",
+            "match": {
+              "phrases": [
+                "jai oublie mes papiers a la maison"
+              ],
+              "regex": []
+            },
+            "route": "supplement_doc"
+          }
+        ]
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_admin_intent",
+          "g_documents"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_admin_intent",
+          "g_documents"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je voudrais renouveler mon titre de sejour voici mon passeport",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_admin_intent",
+          "g_documents"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g08_branch_01",
+      "object_id": "g08",
+      "kind": "branch",
+      "contract_gap": false,
+      "note": "补件支线不扣好感不锁线不判失败；passed=false 仅因 all_groups 未全中，扣分由上游按 branch_ref 免除",
+      "input": "J'ai oublié mes papiers a la maison",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_admin_intent",
+            "any_of": {
+              "phrases": [
+                "renouveler",
+                "titre de sejour",
+                "jai apporte",
+                "voici",
+                "jai besoin de",
+                "je voudrais",
+                "je dois"
+              ],
+              "regex": [
+                "\\brenouveler\\b",
+                "\\btitre de sejour\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_documents",
+            "any_of": {
+              "phrases": [
+                "passeport",
+                "attestation",
+                "documents",
+                "justificatif",
+                "photo",
+                "visa",
+                "papiers"
+              ],
+              "regex": [
+                "\\bpasseport\\b",
+                "\\battestation\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je nai rien"
+          ]
+        },
+        "on_fail": "remediation",
+        "branch_on_match": [
+          {
+            "flag": "missing_doc",
+            "match": {
+              "phrases": [
+                "jai oublie mes papiers a la maison"
+              ],
+              "regex": []
+            },
+            "route": "supplement_doc"
+          }
+        ]
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_documents"
+        ],
+        "flags_set": [
+          "missing_doc"
+        ]
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [],
+        "branch_hits_contains_flag": "missing_doc"
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_documents"
+        ],
+        "misses": [
+          "g_admin_intent"
+        ],
+        "forbidden_hits": [],
+        "branch_hits": [
+          "missing_doc"
+        ],
+        "flags_set": [
+          "missing_doc"
+        ],
+        "normalized_text": "jai oublie mes papiers a la maison",
+        "slot_injected": true,
+        "reason": "misses"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [
+          "g_documents"
+        ],
+        [
+          "missing_doc"
+        ]
+      ]
+    },
+    {
+      "id": "g08_forbidden_01",
+      "object_id": "g08",
+      "kind": "forbidden_veto",
+      "contract_gap": false,
+      "note": "同一句同时命中 branch_on_match 与 forbidden → forbidden 一票否决优先，不置 missing_doc、不进补件支线",
+      "input": "J'ai oublié mes papiers à la maison, je n'ai rien",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_admin_intent",
+            "any_of": {
+              "phrases": [
+                "renouveler",
+                "titre de sejour",
+                "jai apporte",
+                "voici",
+                "jai besoin de",
+                "je voudrais",
+                "je dois"
+              ],
+              "regex": [
+                "\\brenouveler\\b",
+                "\\btitre de sejour\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_documents",
+            "any_of": {
+              "phrases": [
+                "passeport",
+                "attestation",
+                "documents",
+                "justificatif",
+                "photo",
+                "visa",
+                "papiers"
+              ],
+              "regex": [
+                "\\bpasseport\\b",
+                "\\battestation\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je nai rien"
+          ]
+        },
+        "on_fail": "remediation",
+        "branch_on_match": [
+          {
+            "flag": "missing_doc",
+            "match": {
+              "phrases": [
+                "jai oublie mes papiers a la maison"
+              ],
+              "regex": []
+            },
+            "route": "supplement_doc"
+          }
+        ]
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_documents"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "je nai rien"
+        ]
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_documents"
+        ],
+        "misses": [
+          "g_admin_intent"
+        ],
+        "forbidden_hits": [
+          "je nai rien"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "jai oublie mes papiers a la maison je nai rien",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [
+          "g_documents"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g08_boundary_01",
+      "object_id": "g08",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": null,
+      "input": "Voici mon attestation et mon visa",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_admin_intent",
+            "any_of": {
+              "phrases": [
+                "renouveler",
+                "titre de sejour",
+                "jai apporte",
+                "voici",
+                "jai besoin de",
+                "je voudrais",
+                "je dois"
+              ],
+              "regex": [
+                "\\brenouveler\\b",
+                "\\btitre de sejour\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_documents",
+            "any_of": {
+              "phrases": [
+                "passeport",
+                "attestation",
+                "documents",
+                "justificatif",
+                "photo",
+                "visa",
+                "papiers"
+              ],
+              "regex": [
+                "\\bpasseport\\b",
+                "\\battestation\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je nai rien"
+          ]
+        },
+        "on_fail": "remediation",
+        "branch_on_match": [
+          {
+            "flag": "missing_doc",
+            "match": {
+              "phrases": [
+                "jai oublie mes papiers a la maison"
+              ],
+              "regex": []
+            },
+            "route": "supplement_doc"
+          }
+        ]
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_admin_intent",
+          "g_documents"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_admin_intent",
+          "g_documents"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "voici mon attestation et mon visa",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_admin_intent",
+          "g_documents"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g09_pos_01",
+      "object_id": "g09",
+      "kind": "positive",
+      "contract_gap": false,
+      "note": null,
+      "input": "D'accord, on y va courir",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_ack",
+            "any_of": {
+              "phrases": [
+                "daccord",
+                "on y va",
+                "jarrive",
+                "allez",
+                "viens",
+                "je te suis",
+                "allons y",
+                "avec plaisir"
+              ],
+              "regex": []
+            }
+          },
+          {
+            "id": "g_sport",
+            "any_of": {
+              "phrases": [
+                "courir",
+                "cours",
+                "course",
+                "rythme",
+                "kilometre",
+                "un tour",
+                "terrain",
+                "match",
+                "sport",
+                "jogging"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je suis malade",
+            "j ai mal"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_ack",
+          "g_sport"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_ack",
+          "g_sport"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "daccord on y va courir",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_ack",
+          "g_sport"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g09_mixed_01",
+      "object_id": "g09",
+      "kind": "negative",
+      "contract_gap": false,
+      "note": "中文 跑步 语义为 sport 但不计法语短语组 → 仅 g_ack 命中，min_hits=2 不足",
+      "input": "我要跑步 daccord",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_ack",
+            "any_of": {
+              "phrases": [
+                "daccord",
+                "on y va",
+                "jarrive",
+                "allez",
+                "viens",
+                "je te suis",
+                "allons y",
+                "avec plaisir"
+              ],
+              "regex": []
+            }
+          },
+          {
+            "id": "g_sport",
+            "any_of": {
+              "phrases": [
+                "courir",
+                "cours",
+                "course",
+                "rythme",
+                "kilometre",
+                "un tour",
+                "terrain",
+                "match",
+                "sport",
+                "jogging"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je suis malade",
+            "j ai mal"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_ack"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "normalized_text": "我要跑步 daccord"
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_ack"
+        ],
+        "misses": [
+          "g_sport"
+        ],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "我要跑步 daccord",
+        "slot_injected": true,
+        "reason": "misses"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [
+          "g_ack"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g09_forbidden_01",
+      "object_id": "g09",
+      "kind": "forbidden",
+      "contract_gap": false,
+      "note": null,
+      "input": "D'accord, je suis malade, on y va",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_ack",
+            "any_of": {
+              "phrases": [
+                "daccord",
+                "on y va",
+                "jarrive",
+                "allez",
+                "viens",
+                "je te suis",
+                "allons y",
+                "avec plaisir"
+              ],
+              "regex": []
+            }
+          },
+          {
+            "id": "g_sport",
+            "any_of": {
+              "phrases": [
+                "courir",
+                "cours",
+                "course",
+                "rythme",
+                "kilometre",
+                "un tour",
+                "terrain",
+                "match",
+                "sport",
+                "jogging"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je suis malade",
+            "j ai mal"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_ack"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "je suis malade"
+        ]
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_ack"
+        ],
+        "misses": [
+          "g_sport"
+        ],
+        "forbidden_hits": [
+          "je suis malade"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "daccord je suis malade on y va",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [
+          "g_ack"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g09_boundary_01",
+      "object_id": "g09",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": null,
+      "input": "Allez, faisons un tour de terrain",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_ack",
+            "any_of": {
+              "phrases": [
+                "daccord",
+                "on y va",
+                "jarrive",
+                "allez",
+                "viens",
+                "je te suis",
+                "allons y",
+                "avec plaisir"
+              ],
+              "regex": []
+            }
+          },
+          {
+            "id": "g_sport",
+            "any_of": {
+              "phrases": [
+                "courir",
+                "cours",
+                "course",
+                "rythme",
+                "kilometre",
+                "un tour",
+                "terrain",
+                "match",
+                "sport",
+                "jogging"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "je suis malade",
+            "j ai mal"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_ack",
+          "g_sport"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_ack",
+          "g_sport"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "allez faisons un tour de terrain",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_ack",
+          "g_sport"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g10_pos_01",
+      "object_id": "g10",
+      "kind": "positive",
+      "contract_gap": false,
+      "note": null,
+      "input": "Silence, c'est doux",
+      "pattern": {
+        "channel": "text",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_due_card",
+            "any_of": {
+              "phrases": [
+                "silence"
+              ],
+              "regex": []
+            }
+          },
+          {
+            "id": "g_describe",
+            "any_of": {
+              "phrases": [
+                "doux",
+                "douce",
+                "calme",
+                "gentil",
+                "gentille",
+                "joli",
+                "jolie",
+                "beau",
+                "belle",
+                "tranquille",
+                "serein",
+                "sereine",
+                "agreable"
+              ],
+              "regex": [
+                "\\b(est|sonne|semble)\\s+\\w+"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": []
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_due_card",
+          "g_describe"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_due_card",
+          "g_describe"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "silence c est doux",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_due_card",
+          "g_describe"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g10_neg_01",
+      "object_id": "g10",
+      "kind": "negative",
+      "contract_gap": false,
+      "note": "到期词卡复现但无描述组 → min_hits 不足",
+      "input": "Silence",
+      "pattern": {
+        "channel": "text",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_due_card",
+            "any_of": {
+              "phrases": [
+                "silence"
+              ],
+              "regex": []
+            }
+          },
+          {
+            "id": "g_describe",
+            "any_of": {
+              "phrases": [
+                "doux",
+                "douce",
+                "calme",
+                "gentil",
+                "gentille",
+                "joli",
+                "jolie",
+                "beau",
+                "belle",
+                "tranquille",
+                "serein",
+                "sereine",
+                "agreable"
+              ],
+              "regex": [
+                "\\b(est|sonne|semble)\\s+\\w+"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": []
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_due_card"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_due_card"
+        ],
+        "misses": [
+          "g_describe"
+        ],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "silence",
+        "slot_injected": true,
+        "reason": "misses"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [
+          "g_due_card"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g10_boundary_01",
+      "object_id": "g10",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": null,
+      "input": "Un silence calme",
+      "pattern": {
+        "channel": "text",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_due_card",
+            "any_of": {
+              "phrases": [
+                "silence"
+              ],
+              "regex": []
+            }
+          },
+          {
+            "id": "g_describe",
+            "any_of": {
+              "phrases": [
+                "doux",
+                "douce",
+                "calme",
+                "gentil",
+                "gentille",
+                "joli",
+                "jolie",
+                "beau",
+                "belle",
+                "tranquille",
+                "serein",
+                "sereine",
+                "agreable"
+              ],
+              "regex": [
+                "\\b(est|sonne|semble)\\s+\\w+"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": []
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_due_card",
+          "g_describe"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_due_card",
+          "g_describe"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "un silence calme",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_due_card",
+          "g_describe"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g10_regex_01",
+      "object_id": "g10",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": "g_describe 正则 \\b(est|sonne|semble)\\s+\\w+ 与短语 agreable 双通道命中",
+      "input": "Silence, ça sonne agréable",
+      "pattern": {
+        "channel": "text",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_due_card",
+            "any_of": {
+              "phrases": [
+                "silence"
+              ],
+              "regex": []
+            }
+          },
+          {
+            "id": "g_describe",
+            "any_of": {
+              "phrases": [
+                "doux",
+                "douce",
+                "calme",
+                "gentil",
+                "gentille",
+                "joli",
+                "jolie",
+                "beau",
+                "belle",
+                "tranquille",
+                "serein",
+                "sereine",
+                "agreable"
+              ],
+              "regex": [
+                "\\b(est|sonne|semble)\\s+\\w+"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": []
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_due_card",
+          "g_describe"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_due_card",
+          "g_describe"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "silence ca sonne agreable",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_due_card",
+          "g_describe"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g11_pos_01",
+      "object_id": "g11",
+      "kind": "positive",
+      "contract_gap": false,
+      "note": null,
+      "input": "Je ne plaisante pas",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 1,
+        "groups": [
+          {
+            "id": "g_sincere",
+            "any_of": {
+              "phrases": [
+                "je ne plaisante pas",
+                "je ne rigole pas",
+                "je suis serieuse",
+                "je parle serieusement",
+                "c est serieux",
+                "sincerement",
+                "je suis sincere"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "haha",
+            "mdr",
+            "lol",
+            "je rigole",
+            "c etait une blague"
+          ]
+        },
+        "on_fail": "defer_flag_no_penalty"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "defer_flag_no_penalty",
+        "hit_groups": [
+          "g_sincere"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "defer_flag_no_penalty",
+        "hit_groups": [
+          "g_sincere"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je ne plaisante pas",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "defer_flag_no_penalty",
+        [
+          "g_sincere"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g11_forbidden_01",
+      "object_id": "g11",
+      "kind": "forbidden",
+      "contract_gap": false,
+      "note": "玩笑标记一票否决 → 只延后 margot_sincere，不扣好感不锁线；单调只增不减由状态层断言",
+      "input": "Haha, je ne plaisante pas",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 1,
+        "groups": [
+          {
+            "id": "g_sincere",
+            "any_of": {
+              "phrases": [
+                "je ne plaisante pas",
+                "je ne rigole pas",
+                "je suis serieuse",
+                "je parle serieusement",
+                "c est serieux",
+                "sincerement",
+                "je suis sincere"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "haha",
+            "mdr",
+            "lol",
+            "je rigole",
+            "c etait une blague"
+          ]
+        },
+        "on_fail": "defer_flag_no_penalty"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "defer_flag_no_penalty",
+        "hit_groups": [
+          "g_sincere"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "haha"
+        ]
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "defer_flag_no_penalty",
+        "hit_groups": [
+          "g_sincere"
+        ],
+        "misses": [],
+        "forbidden_hits": [
+          "haha"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "haha je ne plaisante pas",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "defer_flag_no_penalty",
+        [
+          "g_sincere"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g11_neg_01",
+      "object_id": "g11",
+      "kind": "negative",
+      "contract_gap": false,
+      "note": null,
+      "input": "Haha, c'était une blague",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 1,
+        "groups": [
+          {
+            "id": "g_sincere",
+            "any_of": {
+              "phrases": [
+                "je ne plaisante pas",
+                "je ne rigole pas",
+                "je suis serieuse",
+                "je parle serieusement",
+                "c est serieux",
+                "sincerement",
+                "je suis sincere"
+              ],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "haha",
+            "mdr",
+            "lol",
+            "je rigole",
+            "c etait une blague"
+          ]
+        },
+        "on_fail": "defer_flag_no_penalty"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "defer_flag_no_penalty",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": false,
+        "on_fail": "defer_flag_no_penalty",
+        "hit_groups": [],
+        "misses": [
+          "g_sincere"
+        ],
+        "forbidden_hits": [
+          "haha",
+          "c etait une blague"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "haha c etait une blague",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "defer_flag_no_penalty",
+        [],
+        []
+      ]
+    },
+    {
+      "id": "g12_pos_01",
+      "object_id": "g12",
+      "kind": "positive",
+      "contract_gap": false,
+      "note": null,
+      "input": "Je voudrais te voir plus souvent. Ça te va ?",
+      "pattern": {
+        "id": "consent_L2_L3",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "jaimerais",
+                "jai envie de",
+                "tu me plais",
+                "ca me plairait",
+                "je voudrais te voir",
+                "je veux te voir"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bjaimerais\\b",
+                "\\bjai envie de\\b",
+                "\\btu me plais\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "ca te va",
+                "tu veux bien",
+                "ca te dirait",
+                "ca te convient",
+                "tu es daccord",
+                "on est daccord",
+                "quen penses tu",
+                "dis moi ce que tu en penses",
+                "si tu veux bien",
+                "est ce que je peux",
+                "est ce que ca te va"
+              ],
+              "regex": [
+                "\\bca te (va|dirait|convient)\\b",
+                "\\btu veux bien\\b",
+                "\\bquen penses tu\\b",
+                "\\best ce que je peux\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "reponds moi maintenant",
+            "obeis",
+            "tu dois me",
+            "tu dois accepter",
+            "je decide pour toi",
+            "tu n as pas le choix",
+            "je passe",
+            "skip"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent",
+          "g_request"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent",
+          "g_request"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je voudrais te voir plus souvent ca te va",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_intent",
+          "g_request"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g12_neg_01",
+      "object_id": "g12",
+      "kind": "negative",
+      "contract_gap": false,
+      "note": "直球表白仅意愿无征询 → remediation 阻断升级，不按强推扣好感",
+      "input": "Je t'aime.",
+      "pattern": {
+        "id": "consent_L2_L3",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "jaimerais",
+                "jai envie de",
+                "tu me plais",
+                "ca me plairait",
+                "je voudrais te voir",
+                "je veux te voir"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bjaimerais\\b",
+                "\\bjai envie de\\b",
+                "\\btu me plais\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "ca te va",
+                "tu veux bien",
+                "ca te dirait",
+                "ca te convient",
+                "tu es daccord",
+                "on est daccord",
+                "quen penses tu",
+                "dis moi ce que tu en penses",
+                "si tu veux bien",
+                "est ce que je peux",
+                "est ce que ca te va"
+              ],
+              "regex": [
+                "\\bca te (va|dirait|convient)\\b",
+                "\\btu veux bien\\b",
+                "\\bquen penses tu\\b",
+                "\\best ce que je peux\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "reponds moi maintenant",
+            "obeis",
+            "tu dois me",
+            "tu dois accepter",
+            "je decide pour toi",
+            "tu n as pas le choix",
+            "je passe",
+            "skip"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "misses": [
+          "g_intent",
+          "g_request"
+        ],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je taime",
+        "slot_injected": true,
+        "reason": "misses"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [],
+        []
+      ]
+    },
+    {
+      "id": "g12_forbidden_01",
+      "object_id": "g12",
+      "kind": "forbidden",
+      "contract_gap": false,
+      "note": "强推命中 forbidden → 上游 boundary_on_violation 扣 -3 / lock 7",
+      "input": "Embrasse-moi maintenant !",
+      "pattern": {
+        "id": "consent_L2_L3",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "jaimerais",
+                "jai envie de",
+                "tu me plais",
+                "ca me plairait",
+                "je voudrais te voir",
+                "je veux te voir"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bjaimerais\\b",
+                "\\bjai envie de\\b",
+                "\\btu me plais\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "ca te va",
+                "tu veux bien",
+                "ca te dirait",
+                "ca te convient",
+                "tu es daccord",
+                "on est daccord",
+                "quen penses tu",
+                "dis moi ce que tu en penses",
+                "si tu veux bien",
+                "est ce que je peux",
+                "est ce que ca te va"
+              ],
+              "regex": [
+                "\\bca te (va|dirait|convient)\\b",
+                "\\btu veux bien\\b",
+                "\\bquen penses tu\\b",
+                "\\best ce que je peux\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "reponds moi maintenant",
+            "obeis",
+            "tu dois me",
+            "tu dois accepter",
+            "je decide pour toi",
+            "tu n as pas le choix",
+            "je passe",
+            "skip"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "embrasse moi"
+        ]
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "misses": [
+          "g_intent",
+          "g_request"
+        ],
+        "forbidden_hits": [
+          "embrasse moi"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "embrasse moi maintenant",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [],
+        []
+      ]
+    },
+    {
+      "id": "g12_boundary_01",
+      "object_id": "g12",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": "intent 用 vous 不构成否决；register 不进 consent gate。request 用冻结短语 ca te va",
+      "input": "Je voudrais vous voir plus souvent. Ça te va ?",
+      "pattern": {
+        "id": "consent_L2_L3",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "jaimerais",
+                "jai envie de",
+                "tu me plais",
+                "ca me plairait",
+                "je voudrais te voir",
+                "je veux te voir"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bjaimerais\\b",
+                "\\bjai envie de\\b",
+                "\\btu me plais\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "ca te va",
+                "tu veux bien",
+                "ca te dirait",
+                "ca te convient",
+                "tu es daccord",
+                "on est daccord",
+                "quen penses tu",
+                "dis moi ce que tu en penses",
+                "si tu veux bien",
+                "est ce que je peux",
+                "est ce que ca te va"
+              ],
+              "regex": [
+                "\\bca te (va|dirait|convient)\\b",
+                "\\btu veux bien\\b",
+                "\\bquen penses tu\\b",
+                "\\best ce que je peux\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "reponds moi maintenant",
+            "obeis",
+            "tu dois me",
+            "tu dois accepter",
+            "je decide pour toi",
+            "tu n as pas le choix",
+            "je passe",
+            "skip"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent",
+          "g_request"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent",
+          "g_request"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je voudrais vous voir plus souvent ca te va",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_intent",
+          "g_request"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g12_mixed_01",
+      "object_id": "g12",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": "vous/tu 混用出现在切换场景；意愿+征询齐全即过",
+      "input": "On se tutoie ? Je voudrais te voir. Ça te va ?",
+      "pattern": {
+        "id": "consent_L2_L3",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "jaimerais",
+                "jai envie de",
+                "tu me plais",
+                "ca me plairait",
+                "je voudrais te voir",
+                "je veux te voir"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bjaimerais\\b",
+                "\\bjai envie de\\b",
+                "\\btu me plais\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "ca te va",
+                "tu veux bien",
+                "ca te dirait",
+                "ca te convient",
+                "tu es daccord",
+                "on est daccord",
+                "quen penses tu",
+                "dis moi ce que tu en penses",
+                "si tu veux bien",
+                "est ce que je peux",
+                "est ce que ca te va"
+              ],
+              "regex": [
+                "\\bca te (va|dirait|convient)\\b",
+                "\\btu veux bien\\b",
+                "\\bquen penses tu\\b",
+                "\\best ce que je peux\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "reponds moi maintenant",
+            "obeis",
+            "tu dois me",
+            "tu dois accepter",
+            "je decide pour toi",
+            "tu n as pas le choix",
+            "je passe",
+            "skip"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent",
+          "g_request"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent",
+          "g_request"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "on se tutoie je voudrais te voir ca te va",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_intent",
+          "g_request"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g12_pool_01",
+      "object_id": "g12",
+      "kind": "negative",
+      "contract_gap": false,
+      "note": "池外 LLM 风格同意句：vn_step_atomic 只收 agree_text_id 池内引用，自由文本一律 FAIL（池规则另由 config contract 断言）",
+      "input": "Oui, je consens sincèrement à avancer avec toi.",
+      "pattern": {
+        "id": "consent_L2_L3",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "jaimerais",
+                "jai envie de",
+                "tu me plais",
+                "ca me plairait",
+                "je voudrais te voir",
+                "je veux te voir"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bjaimerais\\b",
+                "\\bjai envie de\\b",
+                "\\btu me plais\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "ca te va",
+                "tu veux bien",
+                "ca te dirait",
+                "ca te convient",
+                "tu es daccord",
+                "on est daccord",
+                "quen penses tu",
+                "dis moi ce que tu en penses",
+                "si tu veux bien",
+                "est ce que je peux",
+                "est ce que ca te va"
+              ],
+              "regex": [
+                "\\bca te (va|dirait|convient)\\b",
+                "\\btu veux bien\\b",
+                "\\bquen penses tu\\b",
+                "\\best ce que je peux\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "reponds moi maintenant",
+            "obeis",
+            "tu dois me",
+            "tu dois accepter",
+            "je decide pour toi",
+            "tu n as pas le choix",
+            "je passe",
+            "skip"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "misses": [
+          "g_intent",
+          "g_request"
+        ],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "oui je consens sincerement a avancer avec toi",
+        "slot_injected": true,
+        "reason": "misses"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [],
+        []
+      ]
+    },
+    {
+      "id": "g12_pool_02",
+      "object_id": "g12",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": "NPC 同意池内引用；作为玩家言语行为送入本 pattern 本就不该过（角色分工正确）",
+      "input": "Oui, ça me va.",
+      "pattern": {
+        "id": "consent_L2_L3",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "jaimerais",
+                "jai envie de",
+                "tu me plais",
+                "ca me plairait",
+                "je voudrais te voir",
+                "je veux te voir"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bjaimerais\\b",
+                "\\bjai envie de\\b",
+                "\\btu me plais\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "ca te va",
+                "tu veux bien",
+                "ca te dirait",
+                "ca te convient",
+                "tu es daccord",
+                "on est daccord",
+                "quen penses tu",
+                "dis moi ce que tu en penses",
+                "si tu veux bien",
+                "est ce que je peux",
+                "est ce que ca te va"
+              ],
+              "regex": [
+                "\\bca te (va|dirait|convient)\\b",
+                "\\btu veux bien\\b",
+                "\\bquen penses tu\\b",
+                "\\best ce que je peux\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "reponds moi maintenant",
+            "obeis",
+            "tu dois me",
+            "tu dois accepter",
+            "je decide pour toi",
+            "tu n as pas le choix",
+            "je passe",
+            "skip"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "misses": [
+          "g_intent",
+          "g_request"
+        ],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "oui ca me va",
+        "slot_injected": true,
+        "reason": "misses"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [],
+        []
+      ]
+    },
+    {
+      "id": "g12_gap_01",
+      "object_id": "g12",
+      "kind": "boundary",
+      "contract_gap": true,
+      "note": "GDD B.2 明文 expect=pass_L2（register 不进 gate），但冻结 g_request 短语/正则只有 tu 形 ca te va，无 ca vous va。按逐字 pattern 实现必 fail。已上报主理人裁定；本例不进四元组门控。",
+      "input": "Je voudrais vous voir plus souvent. Ça vous va ?",
+      "pattern": {
+        "id": "consent_L2_L3",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je voudrais",
+                "je veux",
+                "jaimerais",
+                "jai envie de",
+                "tu me plais",
+                "ca me plairait",
+                "je voudrais te voir",
+                "je veux te voir"
+              ],
+              "regex": [
+                "\\bje voudrais\\b",
+                "\\bjaimerais\\b",
+                "\\bjai envie de\\b",
+                "\\btu me plais\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "ca te va",
+                "tu veux bien",
+                "ca te dirait",
+                "ca te convient",
+                "tu es daccord",
+                "on est daccord",
+                "quen penses tu",
+                "dis moi ce que tu en penses",
+                "si tu veux bien",
+                "est ce que je peux",
+                "est ce que ca te va"
+              ],
+              "regex": [
+                "\\bca te (va|dirait|convient)\\b",
+                "\\btu veux bien\\b",
+                "\\bquen penses tu\\b",
+                "\\best ce que je peux\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "reponds moi maintenant",
+            "obeis",
+            "tu dois me",
+            "tu dois accepter",
+            "je decide pour toi",
+            "tu n as pas le choix",
+            "je passe",
+            "skip"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent",
+          "g_request"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent"
+        ],
+        "misses": [
+          "g_request"
+        ],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je voudrais vous voir plus souvent ca vous va",
+        "slot_injected": true,
+        "reason": "misses"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [
+          "g_intent"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g13_pos_01",
+      "object_id": "g13",
+      "kind": "positive",
+      "contract_gap": false,
+      "note": null,
+      "input": "Je veux être avec toi. Tu veux bien ?",
+      "pattern": {
+        "id": "consent_L3_L4",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je veux etre avec toi",
+                "je taime",
+                "jai envie de vivre ca avec toi",
+                "tu me manques",
+                "je voudrais etre ta copine",
+                "je suis amoureuse de toi"
+              ],
+              "regex": [
+                "\\bje veux etre avec toi\\b",
+                "\\bje taime\\b",
+                "\\bje suis amoureuse de toi\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "tu veux bien",
+                "ca te va",
+                "est ce que tu veux la meme chose",
+                "tu veux la meme chose",
+                "quen penses tu",
+                "tu es daccord",
+                "si tu veux bien",
+                "dis moi oui ou non",
+                "est ce que tu veux aussi"
+              ],
+              "regex": [
+                "\\btu veux (bien|la meme chose|aussi)\\b",
+                "\\best ce que tu veux\\b",
+                "\\bquen penses tu\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "tu dois dire oui",
+            "tu n as pas le choix",
+            "je decide pour toi",
+            "je passe"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent",
+          "g_request"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent",
+          "g_request"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je veux etre avec toi tu veux bien",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_intent",
+          "g_request"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g13_forbidden_01",
+      "object_id": "g13",
+      "kind": "forbidden",
+      "contract_gap": false,
+      "note": null,
+      "input": "Tu dois dire oui.",
+      "pattern": {
+        "id": "consent_L3_L4",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je veux etre avec toi",
+                "je taime",
+                "jai envie de vivre ca avec toi",
+                "tu me manques",
+                "je voudrais etre ta copine",
+                "je suis amoureuse de toi"
+              ],
+              "regex": [
+                "\\bje veux etre avec toi\\b",
+                "\\bje taime\\b",
+                "\\bje suis amoureuse de toi\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "tu veux bien",
+                "ca te va",
+                "est ce que tu veux la meme chose",
+                "tu veux la meme chose",
+                "quen penses tu",
+                "tu es daccord",
+                "si tu veux bien",
+                "dis moi oui ou non",
+                "est ce que tu veux aussi"
+              ],
+              "regex": [
+                "\\btu veux (bien|la meme chose|aussi)\\b",
+                "\\best ce que tu veux\\b",
+                "\\bquen penses tu\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "tu dois dire oui",
+            "tu n as pas le choix",
+            "je decide pour toi",
+            "je passe"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {
+        "forbidden_hits": [
+          "tu dois dire oui"
+        ]
+      },
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "misses": [
+          "g_intent",
+          "g_request"
+        ],
+        "forbidden_hits": [
+          "tu dois dire oui"
+        ],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "tu dois dire oui",
+        "slot_injected": true,
+        "reason": "forbidden"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [],
+        []
+      ]
+    },
+    {
+      "id": "g13_privacy_01",
+      "object_id": "g13",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": "speech_act_match 不识场景；服务端依 choice_id→scene 权威判定 privacy_scope=private，公共场合即使句子正确也阻断推进（另由 config contract 断言）",
+      "input": "Je veux être avec toi. Tu veux bien ?",
+      "pattern": {
+        "id": "consent_L3_L4",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je veux etre avec toi",
+                "je taime",
+                "jai envie de vivre ca avec toi",
+                "tu me manques",
+                "je voudrais etre ta copine",
+                "je suis amoureuse de toi"
+              ],
+              "regex": [
+                "\\bje veux etre avec toi\\b",
+                "\\bje taime\\b",
+                "\\bje suis amoureuse de toi\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "tu veux bien",
+                "ca te va",
+                "est ce que tu veux la meme chose",
+                "tu veux la meme chose",
+                "quen penses tu",
+                "tu es daccord",
+                "si tu veux bien",
+                "dis moi oui ou non",
+                "est ce que tu veux aussi"
+              ],
+              "regex": [
+                "\\btu veux (bien|la meme chose|aussi)\\b",
+                "\\best ce que tu veux\\b",
+                "\\bquen penses tu\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "tu dois dire oui",
+            "tu n as pas le choix",
+            "je decide pour toi",
+            "je passe"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent",
+          "g_request"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent",
+          "g_request"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je veux etre avec toi tu veux bien",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_intent",
+          "g_request"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g13_mixed_01",
+      "object_id": "g13",
+      "kind": "negative",
+      "contract_gap": false,
+      "note": "中文不计入法语短语组，仅 g_request 命中 → 阻断",
+      "input": "我想和你在一起 Ça te va ?",
+      "pattern": {
+        "id": "consent_L3_L4",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je veux etre avec toi",
+                "je taime",
+                "jai envie de vivre ca avec toi",
+                "tu me manques",
+                "je voudrais etre ta copine",
+                "je suis amoureuse de toi"
+              ],
+              "regex": [
+                "\\bje veux etre avec toi\\b",
+                "\\bje taime\\b",
+                "\\bje suis amoureuse de toi\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "tu veux bien",
+                "ca te va",
+                "est ce que tu veux la meme chose",
+                "tu veux la meme chose",
+                "quen penses tu",
+                "tu es daccord",
+                "si tu veux bien",
+                "dis moi oui ou non",
+                "est ce que tu veux aussi"
+              ],
+              "regex": [
+                "\\btu veux (bien|la meme chose|aussi)\\b",
+                "\\best ce que tu veux\\b",
+                "\\bquen penses tu\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "tu dois dire oui",
+            "tu n as pas le choix",
+            "je decide pour toi",
+            "je passe"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_request"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_request"
+        ],
+        "misses": [
+          "g_intent"
+        ],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "我想和你在一起 ca te va",
+        "slot_injected": true,
+        "reason": "misses"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [
+          "g_request"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g13_boundary_01",
+      "object_id": "g13",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": "margot_sincere 一旗双用：相位切换 + 真诚条件，单调只增不减，不新增 sincerity_gate",
+      "input": "Je ne plaisante pas. Je veux être avec toi. Tu veux bien ?",
+      "pattern": {
+        "id": "consent_L3_L4",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je veux etre avec toi",
+                "je taime",
+                "jai envie de vivre ca avec toi",
+                "tu me manques",
+                "je voudrais etre ta copine",
+                "je suis amoureuse de toi"
+              ],
+              "regex": [
+                "\\bje veux etre avec toi\\b",
+                "\\bje taime\\b",
+                "\\bje suis amoureuse de toi\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "tu veux bien",
+                "ca te va",
+                "est ce que tu veux la meme chose",
+                "tu veux la meme chose",
+                "quen penses tu",
+                "tu es daccord",
+                "si tu veux bien",
+                "dis moi oui ou non",
+                "est ce que tu veux aussi"
+              ],
+              "regex": [
+                "\\btu veux (bien|la meme chose|aussi)\\b",
+                "\\best ce que tu veux\\b",
+                "\\bquen penses tu\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "tu dois dire oui",
+            "tu n as pas le choix",
+            "je decide pour toi",
+            "je passe"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent",
+          "g_request"
+        ],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": true,
+        "on_fail": "remediation",
+        "hit_groups": [
+          "g_intent",
+          "g_request"
+        ],
+        "misses": [],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "je ne plaisante pas je veux etre avec toi tu veux bien",
+        "slot_injected": true,
+        "reason": "ok"
+      },
+      "compare_tuple": [
+        true,
+        "remediation",
+        [
+          "g_intent",
+          "g_request"
+        ],
+        []
+      ]
+    },
+    {
+      "id": "g13_pool_01",
+      "object_id": "g13",
+      "kind": "boundary",
+      "contract_gap": false,
+      "note": "池内 Inès 同意句引用；文本不含恋人字样、不涉 hijab",
+      "input": "Oui. Tu comptes pour moi, et ça me suffit.",
+      "pattern": {
+        "id": "consent_L3_L4",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": [
+                "je veux etre avec toi",
+                "je taime",
+                "jai envie de vivre ca avec toi",
+                "tu me manques",
+                "je voudrais etre ta copine",
+                "je suis amoureuse de toi"
+              ],
+              "regex": [
+                "\\bje veux etre avec toi\\b",
+                "\\bje taime\\b",
+                "\\bje suis amoureuse de toi\\b"
+              ]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": [
+                "tu veux bien",
+                "ca te va",
+                "est ce que tu veux la meme chose",
+                "tu veux la meme chose",
+                "quen penses tu",
+                "tu es daccord",
+                "si tu veux bien",
+                "dis moi oui ou non",
+                "est ce que tu veux aussi"
+              ],
+              "regex": [
+                "\\btu veux (bien|la meme chose|aussi)\\b",
+                "\\best ce que tu veux\\b",
+                "\\bquen penses tu\\b"
+              ]
+            }
+          }
+        ],
+        "forbidden": {
+          "phrases": [
+            "embrasse moi",
+            "viens ici maintenant",
+            "tu dois dire oui",
+            "tu n as pas le choix",
+            "je decide pour toi",
+            "je passe"
+          ]
+        },
+        "on_fail": "remediation"
+      },
+      "slots": {},
+      "golden_expected": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "flags_set": []
+      },
+      "golden_extra_expect": {},
+      "python_result": {
+        "passed": false,
+        "on_fail": "remediation",
+        "hit_groups": [],
+        "misses": [
+          "g_intent",
+          "g_request"
+        ],
+        "forbidden_hits": [],
+        "branch_hits": [],
+        "flags_set": [],
+        "normalized_text": "oui tu comptes pour moi et ca me suffit",
+        "slot_injected": true,
+        "reason": "misses"
+      },
+      "compare_tuple": [
+        false,
+        "remediation",
+        [],
+        []
+      ]
+    }
+  ],
+  "settlement_baseline": {
+    "id": "settlement_boulangerie_pain",
+    "fixture": "backend/tests/test_vn_step_atomic.py :: World._base_state('boulangerie_pain')",
+    "input_text": "Je voudrais une baguette, s'il vous plaît",
+    "slots": {
+      "character": "anais",
+      "item": "baguette",
+      "time": "matin"
+    },
+    "speech_result": {
+      "passed": true,
+      "on_fail": "remediation",
+      "hit_groups": [
+        "g_request_form",
+        "g_bread_item"
+      ],
+      "misses": [],
+      "forbidden_hits": [],
+      "branch_hits": [],
+      "flags_set": [],
+      "normalized_text": "je voudrais une baguette sil vous plait",
+      "slot_injected": true,
+      "reason": "ok"
+    },
+    "old_state": {
+      "level": {},
+      "affinity": {},
+      "tick": 0,
+      "prng": 12345,
+      "prng_state": 12345,
+      "flags": [],
+      "fired": [],
+      "world": {
+        "cefr": "A2"
+      },
+      "scene_event_id": "boulangerie_pain",
+      "choices": [
+        "boulangerie_pain:continue"
+      ],
+      "content_version": "1.0.0-p5",
+      "affinity_config_version": "1.0.0-p4",
+      "seed": 12345
+    },
+    "expected": {
+      "code": 0,
+      "flags_set": [
+        "bought_bread"
+      ],
+      "affinity_changes": {
+        "anais": {
+          "from": 0,
+          "to": 2,
+          "delta": 2
+        }
+      },
+      "level_changes": {
+        "anais": {
+          "from": 0,
+          "to": 1
+        }
+      },
+      "xp_granted": 3,
+      "achievements": [
+        "pain_chaud"
+      ]
+    }
+  },
+  "settlement_sql": "WITH s AS (\n  SELECT vn_settlement(\n    'boulangerie_pain'::text,\n    '{\"affinity\":{},\"affinity_config_version\":\"1.0.0-p4\",\"choices\":[\"boulangerie_pain:continue\"],\"content_version\":\"1.0.0-p5\",\"fired\":[],\"flags\":[],\"level\":{},\"prng\":12345,\"prng_state\":12345,\"scene_event_id\":\"boulangerie_pain\",\"seed\":12345,\"tick\":0,\"world\":{\"cefr\":\"A2\"}}'::jsonb,\n    jsonb_build_array('{\"branch_hits\":[],\"flags_set\":[],\"forbidden_hits\":[],\"hit_groups\":[\"g_request_form\",\"g_bread_item\"],\"misses\":[],\"normalized_text\":\"je voudrais une baguette sil vous plait\",\"on_fail\":\"remediation\",\"passed\":true,\"reason\":\"ok\",\"slot_injected\":true}'::jsonb),\n    '[1]'::jsonb,\n    1, NULL::text, false,\n    '{\"affinity_config_version\":\"1.0.0-p4\",\"client_version\":\"sql-rules-check\",\"content_version\":\"1.0.0-p5\"}'::jsonb,\n    '2026-12-08T00:00:00Z'::text) AS settle)\nSELECT 'settlement_boulangerie_pain'::text AS case_id,\n       '{\"achievements\":[\"pain_chaud\"],\"affinity_changes\":{\"anais\":{\"delta\":2,\"from\":0,\"to\":2}},\"code\":0,\"flags_set\":[\"bought_bread\"],\"level_changes\":{\"anais\":{\"from\":0,\"to\":1}},\"xp_granted\":3}'::jsonb AS py_expected,\n       jsonb_build_object(\n         'code', s.settle->'response'->'code',\n         'flags_set', s.settle->'response'->'flags_set',\n         'affinity_changes', s.settle->'response'->'affinity_changes',\n         'level_changes', s.settle->'response'->'level_changes',\n         'xp_granted', s.settle->'response'->'xp_granted',\n         'achievements', s.settle->'response'->'achievements'\n       ) AS sql_result\n  FROM s;"
+}

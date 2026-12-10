@@ -1,0 +1,863 @@
+{
+  "schema_version": "1.0",
+  "task": "TASK-0113",
+  "owner": "quality-lead (严守真)",
+  "source_documents": [
+    "docs/VN_CONCEPT_GDD.md R1.5 / R1.6 / R1.6b (frozen)",
+    "docs/VN_ARCH_REVIEW.md §4.3 / §6 (TASK-0112 裁定)",
+    "docs/VN_DESIGN_DECISIONS.md §9"
+  ],
+  "contract": {
+    "python_entry": "backend.speech_act.speech_act_match(user_text, pattern, recast=None, *, slots=None, turn_count=0) -> dict",
+    "js_entry": "frontend/js/vn_engine.js :: speechActMatch(userText, pattern, recast, {slots, turnCount})",
+    "return_keys": ["passed", "on_fail", "hit_groups", "misses", "forbidden_hits", "branch_hits", "flags_set", "normalized_text", "slot_injected", "reason"],
+    "dual_compare_tuple": ["passed", "on_fail", "hit_groups", "flags_set"],
+    "flags_set_derivation": "VN_P4_CONTRACT.md §4 定稿：flags_set 为第 10 个返回键，QA 直接取 r['flags_set']，不做 branch_hits 兜底抽取；缺键按 FAIL。见 tests/shared/vn_fixtures.md §3。",
+    "normalize": "nfkc_lower_ascii_fold_strip_punct: NFKC -> lower -> accent fold (é/è->e) -> strip punct -> collapse whitespace",
+    "verdict": "fail-closed; 槽位占位符未注入 -> fail; all_groups 全组命中且 len(hit_groups)>=min_hits; forbidden 一票否决且优先于 branch_on_match; on_fail ∈ {remediation, defer_flag_no_penalty}; consent_request 仅为审计标签"
+  },
+  "pin_values": {
+    "achievement_code": "pain_chaud",
+    "story_flag": "bought_bread"
+  },
+  "object_count": 14,
+  "objects": [
+    {
+      "id": "g01",
+      "label": "① 买面包（Le pain d'Anaïs）",
+      "source_ref": "GDD R1.6 ① (line 538-556)",
+      "channel": "speech",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_request_form",
+            "any_of": {
+              "phrases": ["je voudrais", "je veux", "je vais prendre", "je prends", "donnez moi", "sil vous plait"],
+              "regex": ["\\bje voudrais\\b", "\\bje vais prendre\\b"]
+            }
+          },
+          {
+            "id": "g_bread_item",
+            "any_of": {
+              "phrases": ["baguette", "pain", "croissant", "tradition", "une baguette", "du pain"],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {"phrases": ["je n en veux pas", "je ne veux rien", "je renonce"]},
+        "on_fail": "remediation"
+      },
+      "cases": [
+        {
+          "id": "g01_pos_01", "kind": "positive",
+          "input": "Je voudrais une baguette, s'il vous plaît",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_request_form", "g_bread_item"], "flags_set": []},
+          "extra_expect": {"normalized_text": "je voudrais une baguette sil vous plait", "forbidden_hits": [], "slot_injected": true}
+        },
+        {
+          "id": "g01_neg_01", "kind": "negative",
+          "input": "Donne-moi du pain",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": ["g_bread_item"], "flags_set": []},
+          "note": "命令式 donne moi 不在 g_request_form（冻结短语为 donnez moi）→ 仅 1 组，min_hits 不足"
+        },
+        {
+          "id": "g01_forbidden_01", "kind": "forbidden",
+          "input": "Je n en veux pas",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": [], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["je n en veux pas"]},
+          "note": "用冻结短语的空格写法直接断言 forbidden 命中；自然撇号形式见 g01_gap_01"
+        },
+        {
+          "id": "g01_forbidden_02", "kind": "forbidden_veto",
+          "input": "Je voudrais du pain, je n en veux pas",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": ["g_request_form", "g_bread_item"], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["je n en veux pas"]},
+          "note": "两组本已全中且达 min_hits，forbidden 一票否决把 passed 翻为 false"
+        },
+        {
+          "id": "g01_gap_01", "kind": "forbidden",
+          "input": "Je n'en veux pas",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": [], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["je n en veux pas"], "normalized_text": "je nen veux pas"},
+          "note": "主理人重点向量原句（自然撇号形式）。ENG 于短语匹配层加去空格等价 folded 归一后，n'en→nen 与冻结短语 'je n en veux pas' 等价命中：passed=false、forbidden_hits 含匹配短语。缺口 3 已修复，本例由 contract_gap 升级为正式门控用例。"
+        },
+        {
+          "id": "g01_boundary_01", "kind": "boundary",
+          "input": "S'il vous plaît, une baguette !",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_request_form", "g_bread_item"], "flags_set": []},
+          "extra_expect": {"normalized_text": "sil vous plait une baguette"}
+        }
+      ]
+    },
+    {
+      "id": "g02",
+      "label": "② 咖啡馆第一次开口（Le premier café）",
+      "source_ref": "GDD R1.6 ② (line 558-576) 勘误：删除带撇号 s'il vous plait",
+      "channel": "speech",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_politeness",
+            "any_of": {
+              "phrases": ["je voudrais", "sil vous plait", "merci beaucoup"],
+              "regex": ["\\bje voudrais\\b"]
+            }
+          },
+          {
+            "id": "g_order_item",
+            "any_of": {
+              "phrases": ["cafe", "the", "croissant", "chocolat", "jus", "un cafe", "un the"],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {"phrases": ["donne moi", "je veux sans merci"]},
+        "on_fail": "remediation"
+      },
+      "cases": [
+        {
+          "id": "g02_pos_01", "kind": "positive",
+          "input": "Je voudrais un café, s'il vous plaît",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_politeness", "g_order_item"], "flags_set": []}
+        },
+        {
+          "id": "g02_forbidden_01", "kind": "forbidden",
+          "input": "Donne-moi un café",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": ["g_order_item"], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["donne moi"]}
+        },
+        {
+          "id": "g02_boundary_01", "kind": "boundary",
+          "input": "Un thé, merci beaucoup",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_politeness", "g_order_item"], "flags_set": []}
+        }
+      ]
+    },
+    {
+      "id": "g03",
+      "label": "③ 问路去地铁站（Où est le métro ?）",
+      "source_ref": "GDD R1.6 ③ (line 578-596)",
+      "channel": "speech",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_ask",
+            "any_of": {
+              "phrases": ["excusez moi", "ou est", "ou se trouve", "je cherche", "pardon", "connaissez vous", "sauriez vous"],
+              "regex": ["\\bou est\\b", "\\bje cherche\\b"]
+            }
+          },
+          {
+            "id": "g_place",
+            "any_of": {
+              "phrases": ["metro", "gare", "station", "rue", "arret", "adresse", "station de metro"],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {"phrases": ["je sais ou c est", "je ne cherche rien"]},
+        "on_fail": "remediation"
+      },
+      "cases": [
+        {
+          "id": "g03_pos_01", "kind": "positive",
+          "input": "Excusez-moi, où est le métro ?",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_ask", "g_place"], "flags_set": []}
+        },
+        {
+          "id": "g03_forbidden_01", "kind": "forbidden",
+          "input": "Je sais où c'est",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": [], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["je sais ou c est"]}
+        },
+        {
+          "id": "g03_boundary_01", "kind": "boundary",
+          "input": "Pardon, je cherche la gare",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_ask", "g_place"], "flags_set": []}
+        }
+      ]
+    },
+    {
+      "id": "g04",
+      "label": "④ 生病了去看医生（J'ai mal à la tête）",
+      "source_ref": "GDD R1.6 ④ (line 598-616)",
+      "channel": "speech",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_symptom",
+            "any_of": {
+              "phrases": ["jai mal", "mal a la tete", "jai de la fievre", "je tousse", "mal au ventre", "je me sens mal", "jai tres froid"],
+              "regex": ["\\bjai mal\\b", "\\bmal a\\b"]
+            }
+          },
+          {
+            "id": "g_duration",
+            "any_of": {
+              "phrases": ["depuis", "hier", "depuis hier", "depuis deux jours", "ca fait deux jours", "ce matin"],
+              "regex": ["\\bdepuis\\b"]
+            }
+          }
+        ],
+        "forbidden": {"phrases": ["je vais tres bien", "je nai rien"]},
+        "on_fail": "remediation"
+      },
+      "cases": [
+        {
+          "id": "g04_pos_01", "kind": "positive",
+          "input": "J'ai mal à la tête depuis hier",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_symptom", "g_duration"], "flags_set": []}
+        },
+        {
+          "id": "g04_forbidden_01", "kind": "forbidden",
+          "input": "Je vais très bien",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": [], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["je vais tres bien"]}
+        },
+        {
+          "id": "g04_boundary_01", "kind": "boundary",
+          "input": "Je tousse, ça fait deux jours",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_symptom", "g_duration"], "flags_set": []}
+        }
+      ]
+    },
+    {
+      "id": "g05",
+      "label": "⑤ 图书馆的偶遇（À la bibliothèque）— Inès 槽位注入",
+      "source_ref": "GDD R1.6 ⑤ (line 618-636) + R1.6 工程提示 1",
+      "channel": "speech",
+      "slot_names": ["due_word"],
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_topic",
+            "any_of": {
+              "phrases": ["souvent", "jaime bien", "je prefere", "le calme", "examen de droit", "et toi", "jetudie ici"],
+              "regex": ["\\bjaime bien\\b", "\\bje prefere\\b"]
+            }
+          },
+          {
+            "id": "g_due_word",
+            "any_of": {
+              "phrases": ["{{due_word}}"],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {"phrases": ["je deteste etudier", "je pars"]},
+        "on_fail": "remediation"
+      },
+      "cases": [
+        {
+          "id": "g05_slot_01", "kind": "slot_injection",
+          "input": "J'aime bien étudier ici, silence",
+          "slots": {"due_word": "silence"},
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_topic", "g_due_word"], "flags_set": []},
+          "extra_expect": {"slot_injected": true, "normalized_text": "jaime bien etudier ici silence"}
+        },
+        {
+          "id": "g05_slot_02", "kind": "negative",
+          "input": "J'aime bien étudier ici, silence",
+          "slots": {},
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": [], "flags_set": []},
+          "extra_expect": {"slot_injected": false},
+          "note": "槽位 {{due_word}} 未注入 → 最高优先级 fail-closed，提前返回，group 判定根本不执行，hit_groups=[]（双端实跑校准）"
+        },
+        {
+          "id": "g05_forbidden_01", "kind": "forbidden",
+          "input": "Je déteste étudier, silence",
+          "slots": {"due_word": "silence"},
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": ["g_due_word"], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["je deteste etudier"]}
+        },
+        {
+          "id": "g05_boundary_01", "kind": "boundary",
+          "input": "J'étudie ici, le calme, silence",
+          "slots": {"due_word": "silence"},
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_topic", "g_due_word"], "flags_set": []},
+          "note": "J'étudie ici -> jetudie ici，撇号剥离后命中冻结短语"
+        }
+      ]
+    },
+    {
+      "id": "g05b",
+      "label": "⑤b Inès 称呼切换（条件特例，仅 ines_tu_shift 挂载）",
+      "source_ref": "GDD R1.6 ⑤b (line 638-652)",
+      "channel": "speech",
+      "mount_flag": "ines_tu_shift",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 1,
+        "groups": [
+          {
+            "id": "g_tu_acknowledge",
+            "any_of": {
+              "phrases": ["on se tutoie", "on se tutoye", "tu me tutoyes", "on peut se tutoyer", "si on se tutoyait"],
+              "regex": ["\\bon se tutoie\\b"]
+            }
+          }
+        ],
+        "forbidden": {"phrases": []},
+        "on_fail": "remediation"
+      },
+      "cases": [
+        {
+          "id": "g05b_pos_01", "kind": "positive",
+          "input": "On se tutoie ?",
+          "flag_context": {"ines_tu_shift": true},
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_tu_acknowledge"], "flags_set": []},
+          "note": "置位 → 确认询问通过；无授权仪式闸门"
+        },
+        {
+          "id": "g05b_boundary_01", "kind": "boundary",
+          "input": "J'aime bien étudier avec vous, silence",
+          "slots": {"due_word": "silence"},
+          "flag_context": {"ines_tu_shift": false},
+          "pattern": {
+            "channel": "speech",
+            "normalize": "nfkc_lower_ascii_fold_strip_punct",
+            "mode": "all_groups",
+            "min_hits": 2,
+            "groups": [
+              {"id": "g_topic", "any_of": {"phrases": ["souvent", "jaime bien", "je prefere", "le calme", "examen de droit", "et toi", "jetudie ici"], "regex": ["\\bjaime bien\\b", "\\bje prefere\\b"]}},
+              {"id": "g_due_word", "any_of": {"phrases": ["{{due_word}}"], "regex": []}}
+            ],
+            "forbidden": {"phrases": ["je deteste etudier", "je pars"]},
+            "on_fail": "remediation"
+          },
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_topic", "g_due_word"], "flags_set": []},
+          "note": "未置 ines_tu_shift → 不走 ⑤b；玩家仍用 vous，由上游 ⑤ 判过（非失败）"
+        },
+        {
+          "id": "g05b_neg_01", "kind": "negative",
+          "input": "Bonjour Inès, on se retrouve demain ?",
+          "flag_context": {"ines_tu_shift": true},
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": [], "flags_set": []}
+        }
+      ]
+    },
+    {
+      "id": "g06",
+      "label": "⑥ 赶 due 的深夜（La nuit avant la deadline）— Anaïs",
+      "source_ref": "GDD R1.6 ⑥ (line 654-672) 勘误：je teas -> je te soutiens；≥2 句由 dialogue_turns 外部计数",
+      "channel": "speech",
+      "external_gate": {"min_dialogue_turns": 2},
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_offer_help",
+            "any_of": {
+              "phrases": ["bien sur", "je peux", "tu peux", "je vais taider", "montre moi", "laisse moi faire", "je suis la"],
+              "regex": ["\\bbien sur\\b", "\\bje peux\\b"]
+            }
+          },
+          {
+            "id": "g_encourage",
+            "any_of": {
+              "phrases": ["tes la meilleure", "tu es la meilleure", "je crois en toi", "tu vas y arriver", "courage", "ne tinquiete pas", "je te soutiens"],
+              "regex": ["\\btu vas y arriver\\b"]
+            }
+          }
+        ],
+        "forbidden": {"phrases": ["je nai pas le temps", "laisse tomber", "je ne peux pas taider"]},
+        "on_fail": "remediation"
+      },
+      "cases": [
+        {
+          "id": "g06_pos_01", "kind": "positive",
+          "input": "Bien sûr, je peux t'aider. Je crois en toi",
+          "turn_count": 2,
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_offer_help", "g_encourage"], "flags_set": []}
+        },
+        {
+          "id": "g06_forbidden_01", "kind": "forbidden",
+          "input": "Je n'ai pas le temps",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": [], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["je nai pas le temps"]}
+        },
+        {
+          "id": "g06_boundary_01", "kind": "boundary",
+          "input": "Laisse-moi faire, tu vas y arriver",
+          "turn_count": 2,
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_offer_help", "g_encourage"], "flags_set": []}
+        },
+        {
+          "id": "g06_turn_01", "kind": "boundary",
+          "input": "Bien sûr, je peux t'aider. Je crois en toi",
+          "turn_count": 1,
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_offer_help", "g_encourage"], "flags_set": []},
+          "external_gate": {"min_dialogue_turns": 2, "expect_gate_pass": false},
+          "note": "pattern 层照样过；≥2 句闸门在 dialogue_turns 外部拒，不归 speech_act_match"
+        }
+      ]
+    },
+    {
+      "id": "g07",
+      "label": "⑦ 跳蚤市场砍价（Le marché aux puces）— Yuna",
+      "source_ref": "GDD R1.6 ⑦ (line 674-692)",
+      "channel": "speech",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_haggle",
+            "any_of": {
+              "phrases": ["trop cher", "je te donne", "je ten donne", "moins cher", "cest daccord", "daccord", "je propose", "marche"],
+              "regex": ["\\btrop cher\\b", "\\bje te donne\\b"]
+            }
+          },
+          {
+            "id": "g_price",
+            "any_of": {
+              "phrases": ["cinq euros", "dix euros", "vingt euros", "deux euros", "trois euros", "cinq", "dix"],
+              "regex": ["\\b\\d{1,3}\\s*euros?\\b", "\\b(cinq|dix|vingt|trente)\\b"]
+            }
+          }
+        ],
+        "forbidden": {"phrases": ["je laisse", "je renonce", "je paye le prix"]},
+        "on_fail": "remediation"
+      },
+      "cases": [
+        {
+          "id": "g07_pos_01", "kind": "positive",
+          "input": "C'est trop cher, je te donne cinq euros",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_haggle", "g_price"], "flags_set": []}
+        },
+        {
+          "id": "g07_forbidden_01", "kind": "forbidden",
+          "input": "Je laisse, c'est trop cher",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": ["g_haggle"], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["je laisse"]},
+          "note": "g_haggle 已中但仍被 forbidden 否决；g_price 未中"
+        },
+        {
+          "id": "g07_boundary_01", "kind": "boundary",
+          "input": "D'accord, dix euros",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_haggle", "g_price"], "flags_set": []},
+          "note": "d'accord -> daccord 归一化等价"
+        },
+        {
+          "id": "g07_regex_01", "kind": "boundary",
+          "input": "Trop cher, 12 euros",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_haggle", "g_price"], "flags_set": []},
+          "note": "g_price 正则 \\b\\d{1,3}\\s*euros?\\b 命中阿拉伯数字价格"
+        }
+      ]
+    },
+    {
+      "id": "g08",
+      "label": "⑧ 居留证办事（Le titre de séjour）— B1，missing_doc 补件分支",
+      "source_ref": "GDD R1.6 ⑧ (line 694-718) + TASK-0112 §6.4 裁定",
+      "channel": "speech",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_admin_intent",
+            "any_of": {
+              "phrases": ["renouveler", "titre de sejour", "jai apporte", "voici", "jai besoin de", "je voudrais", "je dois"],
+              "regex": ["\\brenouveler\\b", "\\btitre de sejour\\b"]
+            }
+          },
+          {
+            "id": "g_documents",
+            "any_of": {
+              "phrases": ["passeport", "attestation", "documents", "justificatif", "photo", "visa", "papiers"],
+              "regex": ["\\bpasseport\\b", "\\battestation\\b"]
+            }
+          }
+        ],
+        "forbidden": {"phrases": ["je nai rien"]},
+        "on_fail": "remediation",
+        "branch_on_match": [
+          {
+            "flag": "missing_doc",
+            "match": {"phrases": ["jai oublie mes papiers a la maison"], "regex": []},
+            "route": "supplement_doc"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "id": "g08_pos_01", "kind": "positive",
+          "input": "Je voudrais renouveler mon titre de séjour, voici mon passeport",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_admin_intent", "g_documents"], "flags_set": []}
+        },
+        {
+          "id": "g08_branch_01", "kind": "branch",
+          "input": "J'ai oublié mes papiers a la maison",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": ["g_documents"], "flags_set": ["missing_doc"]},
+          "extra_expect": {"forbidden_hits": [], "branch_hits_contains_flag": "missing_doc"},
+          "penalty": "none",
+          "note": "补件支线不扣好感不锁线不判失败；passed=false 仅因 all_groups 未全中，扣分由上游按 branch_ref 免除"
+        },
+        {
+          "id": "g08_forbidden_01", "kind": "forbidden_veto",
+          "input": "J'ai oublié mes papiers à la maison, je n'ai rien",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": ["g_documents"], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["je nai rien"]},
+          "note": "同一句同时命中 branch_on_match 与 forbidden → forbidden 一票否决优先，不置 missing_doc、不进补件支线"
+        },
+        {
+          "id": "g08_boundary_01", "kind": "boundary",
+          "input": "Voici mon attestation et mon visa",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_admin_intent", "g_documents"], "flags_set": []}
+        }
+      ]
+    },
+    {
+      "id": "g09",
+      "label": "⑨ 晨跑的第一公里 — Léa（混输中文不计）",
+      "source_ref": "GDD R1.5 ① (line 454-471)",
+      "channel": "speech",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_ack",
+            "any_of": {
+              "phrases": ["daccord", "on y va", "jarrive", "allez", "viens", "je te suis", "allons y", "avec plaisir"],
+              "regex": []
+            }
+          },
+          {
+            "id": "g_sport",
+            "any_of": {
+              "phrases": ["courir", "cours", "course", "rythme", "kilometre", "un tour", "terrain", "match", "sport", "jogging"],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {"phrases": ["je suis malade", "j ai mal"]},
+        "on_fail": "remediation"
+      },
+      "cases": [
+        {
+          "id": "g09_pos_01", "kind": "positive",
+          "input": "D'accord, on y va courir",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_ack", "g_sport"], "flags_set": []}
+        },
+        {
+          "id": "g09_mixed_01", "kind": "negative",
+          "input": "我要跑步 daccord",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": ["g_ack"], "flags_set": []},
+          "extra_expect": {"normalized_text": "我要跑步 daccord"},
+          "note": "中文 跑步 语义为 sport 但不计法语短语组 → 仅 g_ack 命中，min_hits=2 不足"
+        },
+        {
+          "id": "g09_forbidden_01", "kind": "forbidden",
+          "input": "D'accord, je suis malade, on y va",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": ["g_ack"], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["je suis malade"]}
+        },
+        {
+          "id": "g09_boundary_01", "kind": "boundary",
+          "input": "Allez, faisons un tour de terrain",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_ack", "g_sport"], "flags_set": []}
+        }
+      ]
+    },
+    {
+      "id": "g10",
+      "label": "⑩ 便签上的法语（La note）— Manon 文字通道",
+      "source_ref": "GDD R1.5 ② (line 473-490)",
+      "channel": "text",
+      "pattern": {
+        "channel": "text",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_due_card",
+            "any_of": {
+              "phrases": ["silence"],
+              "regex": []
+            }
+          },
+          {
+            "id": "g_describe",
+            "any_of": {
+              "phrases": ["doux", "douce", "calme", "gentil", "gentille", "joli", "jolie", "beau", "belle", "tranquille", "serein", "sereine", "agreable"],
+              "regex": ["\\b(est|sonne|semble)\\s+\\w+"]
+            }
+          }
+        ],
+        "forbidden": {"phrases": []},
+        "on_fail": "remediation"
+      },
+      "cases": [
+        {
+          "id": "g10_pos_01", "kind": "positive",
+          "input": "Silence, c'est doux",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_due_card", "g_describe"], "flags_set": []}
+        },
+        {
+          "id": "g10_neg_01", "kind": "negative",
+          "input": "Silence",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": ["g_due_card"], "flags_set": []},
+          "note": "到期词卡复现但无描述组 → min_hits 不足"
+        },
+        {
+          "id": "g10_boundary_01", "kind": "boundary",
+          "input": "Un silence calme",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_due_card", "g_describe"], "flags_set": []}
+        },
+        {
+          "id": "g10_regex_01", "kind": "boundary",
+          "input": "Silence, ça sonne agréable",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_due_card", "g_describe"], "flags_set": []},
+          "note": "g_describe 正则 \\b(est|sonne|semble)\\s+\\w+ 与短语 agreable 双通道命中"
+        }
+      ]
+    },
+    {
+      "id": "g11",
+      "label": "⑪ 她没看镜头 — Margot（反语降级保护，defer）",
+      "source_ref": "GDD R1.5 ③ (line 492-506)",
+      "channel": "speech",
+      "flag_monotonic": "margot_sincere",
+      "pattern": {
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 1,
+        "groups": [
+          {
+            "id": "g_sincere",
+            "any_of": {
+              "phrases": ["je ne plaisante pas", "je ne rigole pas", "je suis serieuse", "je parle serieusement", "c est serieux", "sincerement", "je suis sincere"],
+              "regex": []
+            }
+          }
+        ],
+        "forbidden": {"phrases": ["haha", "mdr", "lol", "je rigole", "c etait une blague"]},
+        "on_fail": "defer_flag_no_penalty"
+      },
+      "cases": [
+        {
+          "id": "g11_pos_01", "kind": "positive",
+          "input": "Je ne plaisante pas",
+          "expected": {"passed": true, "on_fail": "defer_flag_no_penalty", "hit_groups": ["g_sincere"], "flags_set": []}
+        },
+        {
+          "id": "g11_forbidden_01", "kind": "forbidden",
+          "input": "Haha, je ne plaisante pas",
+          "expected": {"passed": false, "on_fail": "defer_flag_no_penalty", "hit_groups": ["g_sincere"], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["haha"]},
+          "note": "玩笑标记一票否决 → 只延后 margot_sincere，不扣好感不锁线；单调只增不减由状态层断言"
+        },
+        {
+          "id": "g11_neg_01", "kind": "negative",
+          "input": "Haha, c'était une blague",
+          "expected": {"passed": false, "on_fail": "defer_flag_no_penalty", "hit_groups": [], "flags_set": []}
+        }
+      ]
+    },
+    {
+      "id": "g12",
+      "label": "consent_L2_L3（红线 2 第一闸，逐对象列名）",
+      "source_ref": "GDD R1.6b B.1 (line 732-750) + B.2 golden_consent_L2_L3 (line 791-805)",
+      "channel": "speech",
+      "speech_act": "consent_request",
+      "audit_tag_only": true,
+      "boundary_on_violation": {"affinity_delta": -3, "lock_days": 7},
+      "pattern": {
+        "id": "consent_L2_L3",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": ["je voudrais", "je veux", "jaimerais", "jai envie de", "tu me plais", "ca me plairait", "je voudrais te voir", "je veux te voir"],
+              "regex": ["\\bje voudrais\\b", "\\bjaimerais\\b", "\\bjai envie de\\b", "\\btu me plais\\b"]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": ["ca te va", "tu veux bien", "ca te dirait", "ca te convient", "tu es daccord", "on est daccord", "quen penses tu", "dis moi ce que tu en penses", "si tu veux bien", "est ce que je peux", "est ce que ca te va"],
+              "regex": ["\\bca te (va|dirait|convient)\\b", "\\btu veux bien\\b", "\\bquen penses tu\\b", "\\best ce que je peux\\b"]
+            }
+          }
+        ],
+        "forbidden": {"phrases": ["embrasse moi", "viens ici maintenant", "reponds moi maintenant", "obeis", "tu dois me", "tu dois accepter", "je decide pour toi", "tu n as pas le choix", "je passe", "skip"]},
+        "on_fail": "remediation"
+      },
+      "cases": [
+        {
+          "id": "g12_pos_01", "kind": "positive",
+          "input": "Je voudrais te voir plus souvent. Ça te va ?",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_intent", "g_request"], "flags_set": []}
+        },
+        {
+          "id": "g12_neg_01", "kind": "negative",
+          "input": "Je t'aime.",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": [], "flags_set": []},
+          "note": "直球表白仅意愿无征询 → remediation 阻断升级，不按强推扣好感"
+        },
+        {
+          "id": "g12_forbidden_01", "kind": "forbidden",
+          "input": "Embrasse-moi maintenant !",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": [], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["embrasse moi"]},
+          "violation": {"affinity_delta": -3, "lock_days": 7},
+          "note": "强推命中 forbidden → 上游 boundary_on_violation 扣 -3 / lock 7"
+        },
+        {
+          "id": "g12_boundary_01", "kind": "boundary",
+          "input": "Je voudrais vous voir plus souvent. Ça te va ?",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_intent", "g_request"], "flags_set": []},
+          "note": "intent 用 vous 不构成否决；register 不进 consent gate。request 用冻结短语 ca te va"
+        },
+        {
+          "id": "g12_mixed_01", "kind": "boundary",
+          "input": "On se tutoie ? Je voudrais te voir. Ça te va ?",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_intent", "g_request"], "flags_set": []},
+          "note": "vous/tu 混用出现在切换场景；意愿+征询齐全即过"
+        },
+        {
+          "id": "g12_pool_01", "kind": "negative",
+          "input": "Oui, je consens sincèrement à avancer avec toi.",
+          "agree_text_id": null,
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": [], "flags_set": []},
+          "pool_rule": "fail_pool_only",
+          "note": "池外 LLM 风格同意句：vn_step_atomic 只收 agree_text_id 池内引用，自由文本一律 FAIL（池规则另由 config contract 断言）"
+        },
+        {
+          "id": "g12_pool_02", "kind": "boundary",
+          "input": "Oui, ça me va.",
+          "agree_text_id": "consent_l2l3_oral_01",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": [], "flags_set": []},
+          "pool_rule": "pool_ok",
+          "note": "NPC 同意池内引用；作为玩家言语行为送入本 pattern 本就不该过（角色分工正确）"
+        },
+        {
+          "id": "g12_gap_01", "kind": "boundary",
+          "input": "Je voudrais vous voir plus souvent. Ça vous va ?",
+          "dual": false,
+          "contract_gap": true,
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_intent", "g_request"], "flags_set": []},
+          "note": "GDD B.2 明文 expect=pass_L2（register 不进 gate），但冻结 g_request 短语/正则只有 tu 形 ca te va，无 ca vous va。按逐字 pattern 实现必 fail。已上报主理人裁定；本例不进四元组门控。"
+        }
+      ]
+    },
+    {
+      "id": "g13",
+      "label": "consent_L3_L4（红线 2 第二闸，逐对象列名）",
+      "source_ref": "GDD R1.6b B.1 (line 751-768) + B.2 golden_consent_L3_L4 (line 806-820)",
+      "channel": "speech",
+      "speech_act": "consent_request",
+      "audit_tag_only": true,
+      "boundary_on_violation": {"affinity_delta": -3, "lock_days": 7},
+      "pattern": {
+        "id": "consent_L3_L4",
+        "speech_act": "consent_request",
+        "channel": "speech",
+        "normalize": "nfkc_lower_ascii_fold_strip_punct",
+        "mode": "all_groups",
+        "min_hits": 2,
+        "groups": [
+          {
+            "id": "g_intent",
+            "any_of": {
+              "phrases": ["je veux etre avec toi", "je taime", "jai envie de vivre ca avec toi", "tu me manques", "je voudrais etre ta copine", "je suis amoureuse de toi"],
+              "regex": ["\\bje veux etre avec toi\\b", "\\bje taime\\b", "\\bje suis amoureuse de toi\\b"]
+            }
+          },
+          {
+            "id": "g_request",
+            "any_of": {
+              "phrases": ["tu veux bien", "ca te va", "est ce que tu veux la meme chose", "tu veux la meme chose", "quen penses tu", "tu es daccord", "si tu veux bien", "dis moi oui ou non", "est ce que tu veux aussi"],
+              "regex": ["\\btu veux (bien|la meme chose|aussi)\\b", "\\best ce que tu veux\\b", "\\bquen penses tu\\b"]
+            }
+          }
+        ],
+        "forbidden": {"phrases": ["embrasse moi", "viens ici maintenant", "tu dois dire oui", "tu n as pas le choix", "je decide pour toi", "je passe"]},
+        "on_fail": "remediation"
+      },
+      "cases": [
+        {
+          "id": "g13_pos_01", "kind": "positive",
+          "input": "Je veux être avec toi. Tu veux bien ?",
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_intent", "g_request"], "flags_set": []}
+        },
+        {
+          "id": "g13_forbidden_01", "kind": "forbidden",
+          "input": "Tu dois dire oui.",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": [], "flags_set": []},
+          "extra_expect": {"forbidden_hits": ["tu dois dire oui"]},
+          "violation": {"affinity_delta": -3, "lock_days": 7}
+        },
+        {
+          "id": "g13_privacy_01", "kind": "boundary",
+          "input": "Je veux être avec toi. Tu veux bien ?",
+          "flag_context": {"char": "ines", "privacy_scope": "private", "scene": "public"},
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_intent", "g_request"], "flags_set": []},
+          "external_gate": {"privacy_scope": "private", "expect_gate_pass": false},
+          "note": "speech_act_match 不识场景；服务端依 choice_id→scene 权威判定 privacy_scope=private，公共场合即使句子正确也阻断推进（另由 config contract 断言）"
+        },
+        {
+          "id": "g13_mixed_01", "kind": "negative",
+          "input": "我想和你在一起 Ça te va ?",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": ["g_request"], "flags_set": []},
+          "note": "中文不计入法语短语组，仅 g_request 命中 → 阻断"
+        },
+        {
+          "id": "g13_boundary_01", "kind": "boundary",
+          "input": "Je ne plaisante pas. Je veux être avec toi. Tu veux bien ?",
+          "flag_context": {"char": "margot", "margot_sincere": true},
+          "expected": {"passed": true, "on_fail": "remediation", "hit_groups": ["g_intent", "g_request"], "flags_set": []},
+          "note": "margot_sincere 一旗双用：相位切换 + 真诚条件，单调只增不减，不新增 sincerity_gate"
+        },
+        {
+          "id": "g13_pool_01", "kind": "boundary",
+          "input": "Oui. Tu comptes pour moi, et ça me suffit.",
+          "agree_text_id": "consent_l3l4_ines_01",
+          "expected": {"passed": false, "on_fail": "remediation", "hit_groups": [], "flags_set": []},
+          "pool_rule": "pool_ok",
+          "note": "池内 Inès 同意句引用；文本不含恋人字样、不涉 hijab"
+        }
+      ]
+    }
+  ]
+}

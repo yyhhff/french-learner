@@ -21,8 +21,10 @@ from relay_guard import guard
 
 router = APIRouter()
 
+# TASK-0127：云服务已从另一账号的老应用迁到站点应用自身（同域）。
+#  relay 保留为同域转发层（SDK 的 createRelayFetch 头搬运依赖它），仅上游改指向新应用。
 CLOUD_UPSTREAM = os.environ.get(
-    "YAYA_CLOUD_UPSTREAM", "https://yaya-french-cloud.app.workbuddy.host"
+    "YAYA_CLOUD_UPSTREAM", "https://yaya-french.app.workbuddy.host"
 ).rstrip("/")
 
 # 只转发 SDK 必需的头：沙箱分享网关会在入站请求里注入会话头，

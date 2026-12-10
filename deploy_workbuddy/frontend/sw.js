@@ -14,7 +14,7 @@
  * 非安全上下文（局域网 http://192.168.x.x）下 navigator.serviceWorker 不存在，注册脚本静默降级（见 index.html），
  *   局域网行为与 v4.0 完全一致（诚实降级，不伪造离线功能）。
  */
-const CACHE = 'yaya-cache-v13'; /* TASK-0125 P7：新增 js/vn_semantic.js，升版触发全量刷新（本期不发布，真机签收后再上线） */
+const CACHE = 'yaya-cache-v15'; /* TASK-0125：语义判定 enforce 上线，SEMANTIC_V2_ENABLED=true，升版强制刷新 */
 
 /* 核心壳：addAll 任一失败会阻断 install，只放最稳的六个入口（auth.js 放这里保证强预缓存） */
 const SHELL_CORE = ['/', '/index.html', '/login.html', '/styles.css?v=43', '/js/main.js?v=9', '/js/auth.js'];

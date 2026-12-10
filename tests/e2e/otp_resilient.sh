@@ -98,7 +98,9 @@ cmd_verify() {
   [[ -n "$otp" ]] || abort "用法：verify <OTP_CODE>（验证码不落盘、不回显）"
   [[ -f "$PENDING_FILE" ]] || abort "找不到落盘凭证 $PENDING_FILE，请先 send"
   local vid
-  vid="$(node -e "const d=require('${PENDING_FILE}');process.stdout.write(d.vid||'')")" || abort "读取凭证失败"
+  # Windows Git Bash 下 PENDING_FILE 是 MSYS 路径(/d/...)，原生 node 的 require() 不认；
+  # 改用 shell cat 经 stdin 传给 node，绕开路径格式差异（TASK-0127 真机暴露）。
+  vid="$(cat "$PENDING_FILE" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{process.stdout.write((JSON.parse(s).vid)||'')}catch(e){}})")" || abort "读取凭证失败"
   [[ -n "$vid" ]] || abort "凭证 vid 为空"
 
   echo "== [verify] 验码 + 写入回读 id（单命令内完成，凭证用完即删）=="

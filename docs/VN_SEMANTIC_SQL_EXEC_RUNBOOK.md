@@ -1,8 +1,11 @@
-# VN P7 语义结算 SQL 上云 + 切 enforce 执行手册（TASK-0126）
+# VN P7 语义结算 SQL 上云 + 切 enforce 执行手册（TASK-0125）
 
-> 状态：**代码/SQL 全部就绪并本地验证通过，待账号切换后执行**。
-> 本文是唯一执行入口。所有 SQL 已由 `scripts/vn_semantic_sql_build.py` 从 12-08 上云原文精确生成，
-> 并由 `scripts/vn_semantic_sql_split.py` 拆成 12 条单语句（step_01..12.sql）。
+> 状态：**已于 2026-12-10 全部执行完成**。目标应用改为站点应用 `wbapp_EJ9n73H0NPfXIMXefG2J9F`
+> （TASK-0127 单账号迁移后云库在站点应用自身，原 §0 账号阻塞失效）。因新库为空，实际执行 =
+> ①基础层重建（CLOUD_MIGRATION_MAP §6.1 两表+RLS+策略 / §6.3 vn_start/vn_reset/vn_simulate_admin /
+> VN_SQL_RULES_MIGRATION §3-§5 十三函数）→ ②本文 step_01..12 → ③DCL → ④切 enforce → ⑤前端开关+发布。
+> 22 函数已逐行指纹与 golden 通过源 100% 对齐；执行中发现并修复 `vn_semantic_delta` STRICT 与
+> settlement NULL delta 两个边界缺陷（详见 TASK-0125 变更记录 2026-12-10 第二条）。本文其余内容保留作回滚参考。
 
 ## 0. 前置阻塞：账号归属（必须用户操作）
 

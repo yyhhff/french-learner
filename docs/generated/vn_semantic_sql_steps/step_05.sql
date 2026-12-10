@@ -174,7 +174,7 @@ BEGIN
     END IF;
     v_delta := r.dv::numeric * v_m;
     IF p_semantic_char IS NOT NULL AND r.name = p_semantic_char THEN
-      v_delta := v_delta + p_semantic_delta;   -- 单步语义微调封顶 ±1（§3 保证）
+      v_delta := v_delta + coalesce(p_semantic_delta, 0);   -- 单步语义微调封顶 ±1（§3 保证）；NULL 视为不调整
     END IF;
     v_after := greatest(0, v_before + round(v_delta)::integer);
     v_aff := jsonb_set(v_aff, ARRAY[r.name], to_jsonb(v_after));

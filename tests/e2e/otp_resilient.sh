@@ -59,10 +59,19 @@ cmd_send() {
     // 落盘的凭证只含必要字段；isExistingUser 从 sendEmailCode 的 weakmap 不可见，
     // 但 verifyOtp 不强依赖它（账号存在性由 SDK 服务端判定）。
     return 'OK|' + pending.verificationId;
-  } catch (e) {
-    const msg = (e && e.message) ? e.message : String(e);
-    return 'ERR|' + msg;
-  }
+    } catch (e) {
+      var msg = (e && e.message) ? e.message : String(e);
+      var meta = {};
+      if (e && typeof e === 'object') {
+        for (var k in e) {
+          if (Object.prototype.hasOwnProperty.call(e, k)) {
+            var v = e[k];
+            if (v != null && (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')) meta[k] = v;
+          }
+        }
+      }
+      return 'ERR|' + msg + '|' + JSON.stringify(meta);
+    }
 })()
 JS
 )
@@ -81,11 +90,20 @@ JS
       echo "  下一步：让用户提供 6 位验证码，然后运行 verify <OTP_CODE>。"
       ;;
     ERR\|*)
-      local msg="${result#ERR|}"
+      local msg="${result#ERR|}" meta="${result#*|}" retry_after=""
+      # result 形如 ERR|<msg>|<meta-json>；msg 可能含 |，取最后一个 | 之后为 meta。
+      msg="${result#ERR|}"
+      meta="${result##*|}"
+      if [[ "$meta" == *"retry_after"* ]]; then
+        retry_after="$(printf '%s' "$meta" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);const r=j.retry_after;process.stdout.write(r!=null?String(r):'')}catch(e){}})")"
+      fi
       echo "!! 发码失败：$msg" >&2
-      # 命中频控：解析一次 retry_after 提示（若 SDK error 带），不重试。
       if printf '%s' "$msg" | grep -q "频繁\|rate\|429"; then
-        echo "!! 命中发码频控（10min≤3 / 1h≤5）。等冷却后再 send；本脚本绝不自动重试。" >&2
+        if [[ -n "$retry_after" ]]; then
+          echo "!! 命中发码频控：需再等约 ${retry_after} 秒（retry_after，服务端返回）。本脚本绝不自动重试。" >&2
+        else
+          echo "!! 命中发码频控（10min≤3 / 1h≤5），服务端未回传 retry_after。等冷却后再 send；本脚本绝不自动重试。" >&2
+        fi
       fi
       exit 2
       ;;
@@ -109,22 +127,28 @@ cmd_verify() {
 
   # 页内：verifyOtp 验码 → SDK 内部 setSession → 写 dialogue_turns + select 回读 id。
   # 这就是 prefer 修复的端到端验收：能拿到 id = prefer 头透传成功。
-  local email_lit otp_lit
+  local email_lit otp_lit existing_lit
   email_lit="$(printf '%s' "$INVITED_EMAIL" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(s)))")"
   otp_lit="$(printf '%s' "$otp" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(s)))")"
+  # isExistingUser 选 signIn/signUp 路径：凭证里有则带上，缺失时默认 true（受邀邮箱多为老用户）。
+  local existing_flag
+  existing_flag="$(cat "$PENDING_FILE" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);process.stdout.write(j.isExistingUser===false?'false':'true')}catch(e){process.stdout.write('true')}})")"
+  existing_lit="$existing_flag"
   local js raw
   js=$(cat <<JS
 (async () => {
-  const out = {verify:'?', insert:'?', id:null, err:null};
+  const out = {verify:'?', verify_error:null, insert:'?', id:null, err:null};
   try {
     const mod = await import('/js/cloud.js?${CLOUD_JS_VER}');
     const c = mod.getCloud();
     const v = await c.auth.verifyOtp({
       email: ${email_lit},
       verificationId: $(printf '%s' "$vid" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(s)))"),
-      token: ${otp_lit}
+      token: ${otp_lit},
+      isExistingUser: ${existing_lit}
     });
-    out.verify = (v && v.data) ? 'OK' : 'EMPTY';
+    if (v && v.data) { out.verify = 'OK'; }
+    else { out.verify = 'EMPTY'; out.verify_error = v && v.error ? JSON.stringify(v.error) : (v ? 'no-data/no-error' : 'null-result'); }
     // 验码成功即 setSession；下面用 SDK database 写入，走 relay 的 prefer 头。
     const stamp = new Date().toISOString();
     const ins = await c.database.from('dialogue_turns')
@@ -145,13 +169,13 @@ JS
   result="$(printf '%s' "$raw" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);process.stdout.write(j.data.result)}catch(e){process.stdout.write('PARSE_ERR|'+s.slice(0,200))}})")"
   echo "  验码/写入结果：$result"
 
-  # 凭证无论成败都删除（一次性）。
-  rm -f "$PENDING_FILE" && echo "  落盘凭证已删除。"
-
   if printf '%s' "$result" | grep -q '"verify":"OK"' && printf '%s' "$result" | grep -q '"insert":"OK"' && printf '%s' "$result" | grep -q '"id":[0-9]'; then
+    # 成功才删凭证（一次性）；失败保留凭证，供同一个码排查后重试，不浪费验证码。
+    rm -f "$PENDING_FILE" && echo "  落盘凭证已删除。"
     echo "  ✅ 端到端通过：验码成功 + 写入 dialogue_turns 拿到了新行 id（prefer 头透传生效）。"
   else
-    echo "  ⚠ 未达预期：见上方结果。若 verify=ERR 且提示码错/过期，检查验证码；若 insert=ERR，检查 RLS/网络。" >&2
+    # 失败保留凭证：若是码错/过期以外的原因（如会话抖动），可原样重试，不必重新发码。
+    echo "  ⚠ 未达预期：凭证已保留（$PENDING_FILE），排查后可重试 verify <同一码>。" >&2
     exit 3
   fi
 }

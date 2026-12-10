@@ -35,9 +35,13 @@ SHARECODE="${SHARECODE:?SHARECODE 必填}"
 INVITED_EMAIL="${INVITED_EMAIL:?INVITED_EMAIL 必填}"
 URL="${BASE_URL}/?sharecode=${SHARECODE}"
 
-# 落盘凭证：相对本仓库根目录，data/cache 已被 .gitignore 忽略
+# 落盘凭证：用根仓库 data/cache（稳定，见 yaya-otp-state.json 长期存活），
+# 不用 tools/data/cache（该目录被环境周期性清空，TASK-0129 两次丢凭证）。
+# 允许 YAYA_OTP_PENDING_FILE 覆盖以便迁移/调试。
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-PENDING_FILE="${REPO_ROOT}/data/cache/otp_pending.json"
+PENDING_FILE="${YAYA_OTP_PENDING_FILE:-${REPO_ROOT}/../data/cache/otp_pending.json}"
+# 兼容：默认路径不存在但旧路径有凭证时回退读取（历史遗留）
+LEGACY_PENDING="${REPO_ROOT}/data/cache/otp_pending.json"
 CLOUD_JS_VER="v=11"   # 与 cloud-config.js 里 import 的版本号一致
 
 abort() { echo "!! 中止：$*" >&2; exit 1; }
@@ -114,6 +118,10 @@ JS
 cmd_verify() {
   local otp="${1:-}"
   [[ -n "$otp" ]] || abort "用法：verify <OTP_CODE>（验证码不落盘、不回显）"
+  # 优先新路径；缺失时回退旧路径（兼容历史凭证与迁移窗口）
+  if [[ ! -f "$PENDING_FILE" && -f "$LEGACY_PENDING" ]]; then
+    PENDING_FILE="$LEGACY_PENDING"
+  fi
   [[ -f "$PENDING_FILE" ]] || abort "找不到落盘凭证 $PENDING_FILE，请先 send"
   local vid
   # Windows Git Bash 下 PENDING_FILE 是 MSYS 路径(/d/...)，原生 node 的 require() 不认；

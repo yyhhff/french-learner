@@ -6,6 +6,7 @@ import re
 import string
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -34,6 +35,91 @@ ASR_SERVICE_URL = os.environ.get(
     "YAYA_ASR_URL", "http://127.0.0.1:8011"
 ).rstrip("/")
 
+# ---------------------------------------------------------------- 公网零成本 ASR
+# 沙箱只有一个端口，跑不了独立 ASR 服务；把 tiny 模型随应用打包，在 FastAPI
+# 同进程 CPU int8 推理。YAYA_ASR_INPROCESS=1 由 serve.py 在模型存在时自动打开。
+
+ASR_MODEL_DIR = Path(__file__).resolve().parents[2] / "models" / "faster-whisper-tiny"
+_inprocess_model = None
+_inprocess_lock = threading.Lock()
+
+
+def _inprocess_ready() -> bool:
+    return (
+        os.environ.get("YAYA_ASR_INPROCESS", "") == "1"
+        and (ASR_MODEL_DIR / "model.bin").is_file()
+    )
+
+
+def _load_inprocess_model():
+    global _inprocess_model
+    if _inprocess_model is None:
+        with _inprocess_lock:
+            if _inprocess_model is None:
+                from faster_whisper import WhisperModel  # 延迟导入：本地/测试零依赖
+
+                logger.info("加载内置 Whisper tiny 模型（CPU int8）：%s", ASR_MODEL_DIR)
+                _inprocess_model = WhisperModel(
+                    str(ASR_MODEL_DIR), device="cpu", compute_type="int8", cpu_threads=2
+                )
+    return _inprocess_model
+
+
+def _transcribe_inprocess(
+    audio: bytes, filename: str, content_type: str, language: str,
+    hints: str, context: str,
+) -> dict:
+    """同进程转写；返回与本地 ASR 服务一致的 data 契约，前端零改动消费。"""
+    suffix = Path(filename or "").suffix
+    if not suffix:
+        if "mp4" in content_type:
+            suffix = ".m4a"
+        elif "ogg" in content_type:
+            suffix = ".ogg"
+        elif "wav" in content_type:
+            suffix = ".wav"
+        else:
+            suffix = ".webm"
+    tmp_path = ""
+    try:
+        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as fh:
+            fh.write(audio)
+            tmp_path = fh.name
+        model = _load_inprocess_model()
+        prompt = " ".join(x for x in (hints[:500], context[:200]) if x).strip()[:700] or None
+        segments, _info = model.transcribe(
+            tmp_path,
+            language=(language or "fr"),
+            initial_prompt=prompt,
+            beam_size=1,
+            condition_on_previous_text=False,
+            vad_filter=False,
+        )
+        parts, logprobs, no_speech = [], [], []
+        for seg in segments:
+            text = (getattr(seg, "text", "") or "").strip()
+            if text:
+                parts.append(text)
+            logprobs.append(float(getattr(seg, "avg_logprob", -1.0)))
+            no_speech.append(float(getattr(seg, "no_speech_prob", 0.0)))
+        text = " ".join(parts).strip()
+        avg_logprob = sum(logprobs) / len(logprobs) if logprobs else -1.0
+        avg_no_speech = sum(no_speech) / len(no_speech) if no_speech else 0.0
+        confidence = max(0.0, min(1.0, 1.0 + avg_logprob / 2.0))
+        low = (not text) or avg_logprob < -0.9 or avg_no_speech > 0.6
+        return {
+            "text": text,
+            "raw_text": text,
+            "corrected": False,
+            "language": language or "fr",
+            "confidence": round(confidence, 3),
+            "low_confidence": low,
+            "engine": "inprocess-whisper-tiny",
+        }
+    finally:
+        if tmp_path:
+            Path(tmp_path).unlink(missing_ok=True)
+
 
 # ---------------------------------------------------------------- 语音服务懒加载（TASK-0090 D2）
 # 默认语音服务（.venv-asr，端口 8011）不常驻：首次转发请求前自动拉起，
@@ -56,7 +142,10 @@ _asr_orig_urlopen = urllib.request.urlopen  # 包装前的原始 urlopen
 
 
 def _asr_always() -> bool:
-    """YAYA_ASR_ALWAYS=1 → 常驻模式：不自动拉起、不自动杀。"""
+    """YAYA_ASR_ALWAYS=1 → 常驻模式：不自动拉起、不自动杀。
+    非 Windows 部署环境没有本地 .venv-asr 可拉起，默认按常驻处理，避免首请求白等。"""
+    if os.name != "nt":
+        return True
     return os.environ.get("YAYA_ASR_ALWAYS", "") == "1"
 
 
@@ -282,6 +371,8 @@ async def asr_status():
     懒加载永远没有触发机会（audio.js/shadow.js/pron_coach.js 均以本端点为准）。
     真正的拉起发生在首次转写/合成转发时；本端点只探测，不触发 spawn。
     """
+    if _inprocess_ready():
+        return ok({"available": True, "engine": "inprocess-whisper-tiny", "model": "tiny"})
     healthy, info = _asr_health_info(timeout=2)
     if healthy:
         return ok({"available": True, **info})
@@ -318,6 +409,13 @@ async def asr_transcribe(request: Request):
         context = ctx_m.group(1).strip()[:200]
     if not audio:
         raise ApiError(40001, 400, "空音频文件")
+
+    # 公网零成本模式：同进程 tiny 模型直接转写，不经过 8011 也不拉起本地服务。
+    if _inprocess_ready():
+        data = await asyncio.to_thread(
+            _transcribe_inprocess, audio, filename, audio_ct, language, hints, context
+        )
+        return ok(data)
 
     # D2 lazy：转发前确保本地语音服务可用（未起则自动拉起，最长等 45 秒）。
     # 同步轮询放进线程池，避免阻塞事件循环；失败给明确中文提示，前端降级为打字。

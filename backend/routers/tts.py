@@ -33,6 +33,10 @@ async def tts(text: str = ""):
     text = (text or "").strip()
     if not text:
         raise ApiError(40001, 400, "空文本")
+    # 公网零成本模式没有本地神经语音服务；立即失败，让前端走浏览器
+    # SpeechSynthesis 兜底，避免每次朗读白等 30 秒再降级。
+    if os.environ.get("YAYA_ASR_INPROCESS", "") == "1":
+        raise ApiError(50001, 500, "浏览器朗读")
     qs = urllib.parse.urlencode({"text": text})
     try:
         with urllib.request.urlopen(

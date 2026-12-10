@@ -30,7 +30,8 @@ def optional_user_id(request: Request) -> int | None:
 def cookie_secure(request: Request) -> bool:
     """HTTPS 才给 cookie 加 Secure；本地 HTTP 预览（8001）必须放行，
     否则浏览器不回传 cookie，登录完立刻变回未登录。兼容反代 X-Forwarded-Proto。"""
-    if request.headers.get("x-forwarded-proto", "").lower() == "https":
+    forwarded = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    if forwarded == "https":
         return True
     return request.url.scheme == "https"
 

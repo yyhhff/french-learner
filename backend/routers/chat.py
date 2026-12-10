@@ -138,7 +138,7 @@ async def chat(request: Request, uid: int = Depends(current_uid)):
     result = ai.recast(scene_id, user_text, history, uid)
 
     user_id = uid
-    db.add_dialogue_turn(
+    user_turn = db.add_dialogue_turn(
         user_id=user_id,
         scene_id=scene_id,
         role="user",
@@ -172,6 +172,8 @@ async def chat(request: Request, uid: int = Depends(current_uid)):
     grammar_card = grammar.on_recast(user_id, scene_id, user_text, result)
     if grammar_card:
         payload["grammar_card"] = grammar_card
+    # TASK-0116：回传 user turn id，供 VN step 按 dialogue_turn_ids 回表取权威文本
+    payload["user_turn_id"] = str(user_turn["id"])
 
     return ok(payload)
 

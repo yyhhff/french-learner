@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+# 公网零成本语音：随应用打包 tiny 模型，在单端口沙箱内 CPU 推理
+faster-whisper
+# faster-whisper 1.2.1 与 PyAV 19 不兼容（av.open 参数被移除），锁到 18.1.0
+av==18.1.0

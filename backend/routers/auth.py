@@ -26,7 +26,17 @@ def _client_ip(request: Request) -> str:
 
 
 def _request_base(request: Request) -> str:
-    return str(request.base_url).rstrip("/")
+    """反代下生成外链用真实公网 origin，避免 verification/reset 链接变成 http 或内网地址。"""
+    proto = (
+        request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+        or request.url.scheme
+    )
+    host = (
+        request.headers.get("x-forwarded-host", "").split(",")[0].strip()
+        or request.headers.get("host", "")
+        or request.url.netloc
+    )
+    return f"{proto}://{host}".rstrip("/")
 
 
 def _set_session_cookies(response, session_token: str, csrf_token: str, secure: bool = True) -> None:

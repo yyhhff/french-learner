@@ -5,6 +5,8 @@ import { getCsrf, redirectToLogin, showAuthPrompt } from './auth.js';
 import { getCloud, getSession, sessionEmail, llmText, cloudUidNumber, signOut } from './cloud.js?v=11';
 import { STATIC_DATA } from './generated/static-data.js';
 import { weightedSample } from './vn_engine.js';
+// TASK-0125 P7 语义判定：默认总开关关闭，step 链零 LLM 调用、零第 12 参（线上零影响）。
+import { SEMANTIC_V2_ENABLED, requestSemanticVerdict } from './vn_semantic.js';
 
 /* ---------- 通用工具 ---------- */
 
@@ -843,7 +845,17 @@ const CLOUD_POST = {
   // step 由 shim 接管后直调 RPC，不再落 backendRequest / 不注入鉴权头。
   '/api/vn/step': async (body) => {
     const clean = vnStepBody(body || {});
-    const raw = await rpcCall('vn_step_atomic', {
+    // TASK-0125 P7：语义判定仅在总开关开启时调 SDK LLM（合规前端调用），5 键判定随 RPC 入参提交。
+    // 开关关闭 / 判定失败 → semanticVerdict=null → 不传第 12 参，保持 11 参签名无关云端函数行为。
+    let semanticVerdict = null;
+    if (SEMANTIC_V2_ENABLED) {
+      const evText = (clean.user_text_evidence && clean.user_text_evidence.text) || '';
+      const evEvent = String((clean.user_text_evidence && clean.user_text_evidence.pattern_id) || '');
+      semanticVerdict = await requestSemanticVerdict({
+        llmText, text: evText, eventId: evEvent, timeoutMs: 3500
+      });
+    }
+    const rpcParams = {
       p_run_id: clean.run_id,
       p_owner_id: '',
       p_idempotency_key: clean.idempotency_key,
@@ -857,7 +869,10 @@ const CLOUD_POST = {
       p_response_json: {},
       p_dialogue_turn_ids: clean.dialogue_turn_ids,
       p_choice_id: clean.choice_id
-    });
+    };
+    // 仅当判定合法时附第 12 参；否则绝不传，兼容当前 11 参云端函数（线上零影响）。
+    if (semanticVerdict) rpcParams.p_semantic_verdict = semanticVerdict;
+    const raw = await rpcCall('vn_step_atomic', rpcParams);
     if (typeof raw === 'string') {
       try { return JSON.parse(raw); } catch (e) { /* 非 JSON 字符串原样回传，由视图层温和降级 */ }
     }

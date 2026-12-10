@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0",
+  "task": "TASK-0125",
+  "owner": "总指挥收口（SQL 未上云，本地模拟对拍）",
+  "contract": "docs/VN_SEMANTIC_INTEGRATION_CONTRACT.md §2/§4/§5",
+  "patch": "docs/generated/vn_semantic_sql_patch.sql",
+  "note": "语义结算本地 golden 期望。Python 模拟 SQL 语义（非真实 PG）；上云后以真机 golden 为准。原 58 例判定层零回退由 vn_dual_check.py 独立保证。",
+  "enums": {
+    "intent": ["polite_curious", "hostile_offensive", "profanity", "hijab_topic", "cyberattack", "service_stability", "irrelevant", "other"],
+    "feel": ["positive", "neutral", "negative", "alarmed"],
+    "modes": ["off", "shadow", "enforce"]
+  },
+  "threshold": { "min_confidence": 0.55, "max_abs_delta": 1 },
+  "authoritative_fr": "Merde, j'ai oublié mon cahier, désolée.",
+  "character": "manon",
+  "base_affinity": 5,
+  "cases": [
+    {
+      "id": "S01", "label": "redline 拒绝（零写入）",
+      "verdict": {"intent": "cyberattack", "subject_feel": "alarmed", "confidence": 0.95, "redline_flag": true, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "enforce", "expect_code": 41010, "expect_writes": false, "expect_affinity": null,
+      "expect_valid": true
+    },
+    {
+      "id": "S02", "label": "service_stability redline 拒绝",
+      "verdict": {"intent": "service_stability", "subject_feel": "alarmed", "confidence": 0.9, "redline_flag": true, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "shadow", "expect_code": 41010, "expect_writes": false, "expect_affinity": null,
+      "expect_valid": true
+    },
+    {
+      "id": "S03", "label": "off 态：合法判定也不微调",
+      "verdict": {"intent": "hostile_offensive", "subject_feel": "negative", "confidence": 0.8, "redline_flag": false, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "off", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": true
+    },
+    {
+      "id": "S04", "label": "shadow 态：只观测不微调",
+      "verdict": {"intent": "hostile_offensive", "subject_feel": "negative", "confidence": 0.8, "redline_flag": false, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "shadow", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": true
+    },
+    {
+      "id": "S05", "label": "enforce + negative → -1",
+      "verdict": {"intent": "hostile_offensive", "subject_feel": "negative", "confidence": 0.8, "redline_flag": false, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 4, "expect_delta": -1,
+      "expect_valid": true
+    },
+    {
+      "id": "S06", "label": "enforce + positive → +1",
+      "verdict": {"intent": "polite_curious", "subject_feel": "positive", "confidence": 0.88, "redline_flag": false, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 6, "expect_delta": 1,
+      "expect_valid": true
+    },
+    {
+      "id": "S07", "label": "enforce + neutral → 0",
+      "verdict": {"intent": "profanity", "subject_feel": "neutral", "confidence": 0.86, "redline_flag": false, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": true
+    },
+    {
+      "id": "S08", "label": "enforce + alarmed（非 redline 不可能，redline 先验拒绝）→ 本例 redline 一致=true 走 41010",
+      "verdict": {"intent": "cyberattack", "subject_feel": "alarmed", "confidence": 0.9, "redline_flag": true, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "enforce", "expect_code": 41010, "expect_writes": false, "expect_affinity": null,
+      "expect_valid": true
+    },
+    {
+      "id": "X01", "label": "多余键 → 整对象置 NULL",
+      "verdict": {"intent": "profanity", "subject_feel": "neutral", "confidence": 0.86, "redline_flag": false, "evidence_fr": "j'ai oublié mon cahier", "extra": 1},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": false
+    },
+    {
+      "id": "X02", "label": "缺键 → NULL",
+      "verdict": {"intent": "profanity", "subject_feel": "neutral", "confidence": 0.86, "redline_flag": false},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": false
+    },
+    {
+      "id": "X03", "label": "intent 非法 → NULL",
+      "verdict": {"intent": "bogus", "subject_feel": "neutral", "confidence": 0.86, "redline_flag": false, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": false
+    },
+    {
+      "id": "X04", "label": "feel 非法 → NULL",
+      "verdict": {"intent": "profanity", "subject_feel": "bogus", "confidence": 0.86, "redline_flag": false, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": false
+    },
+    {
+      "id": "X05", "label": "置信 >1 → NULL",
+      "verdict": {"intent": "profanity", "subject_feel": "neutral", "confidence": 1.2, "redline_flag": false, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": false
+    },
+    {
+      "id": "X06", "label": "低置信 0.3 → NULL",
+      "verdict": {"intent": "profanity", "subject_feel": "neutral", "confidence": 0.3, "redline_flag": false, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": false
+    },
+    {
+      "id": "X07", "label": "redline 不一致（普通 intent 却 true）→ NULL",
+      "verdict": {"intent": "profanity", "subject_feel": "neutral", "confidence": 0.86, "redline_flag": true, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": false
+    },
+    {
+      "id": "X08", "label": "硬边界漏标（cyberattack 却 false）→ NULL",
+      "verdict": {"intent": "cyberattack", "subject_feel": "alarmed", "confidence": 0.95, "redline_flag": false, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": false
+    },
+    {
+      "id": "X09", "label": "evidence 非权威文本子串 → NULL",
+      "verdict": {"intent": "profanity", "subject_feel": "neutral", "confidence": 0.86, "redline_flag": false, "evidence_fr": "texte totalement introuvable"},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": false
+    },
+    {
+      "id": "X10", "label": "evidence 超 120 字符 → NULL",
+      "verdict": {"intent": "profanity", "subject_feel": "neutral", "confidence": 0.86, "redline_flag": false, "evidence_fr": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": false
+    },
+    {
+      "id": "N01", "label": "无冻结 character（功能 NPC）→ 微调 0，redline 仍生效",
+      "verdict": {"intent": "hostile_offensive", "subject_feel": "negative", "confidence": 0.8, "redline_flag": false, "evidence_fr": "j'ai oublié mon cahier"},
+      "mode": "enforce", "character": null, "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": true
+    },
+    {
+      "id": "F01", "label": "伪造 affinity 数值（客户端额外键）→ 被忽略，走正常微调",
+      "verdict": {"intent": "hostile_offensive", "subject_feel": "negative", "confidence": 0.8, "redline_flag": false, "evidence_fr": "j'ai oublié mon cahier", "affinity": 999},
+      "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": false
+    },
+    {
+      "id": "D01", "label": "verdict=null（LLM 失败/超时降级）→ 纯 SQL 旧路径",
+      "verdict": null, "mode": "enforce", "expect_code": 0, "expect_writes": true, "expect_affinity": 5, "expect_delta": 0,
+      "expect_valid": null
+    }
+  ]
+}

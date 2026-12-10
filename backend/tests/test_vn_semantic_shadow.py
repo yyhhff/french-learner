@@ -248,6 +248,24 @@ class TestPromptContract(_ScriptTestBase):
             "<user_text>\nBonjour\n</user_text>\n<character>ines</character>\n<event>bibliotheque</event>",
         )
 
+    def test_frontend_js_prompt_matches_script(self):
+        """P7 第三处维护点：前端 vn_semantic.js 的 SYSTEM_PROMPT 须与脚本逐字一致。
+
+        三处（契约 §3.1 / shadow.py / vn_semantic.js）任一改 prompt 都必须同步，
+        否则前端 SDK 判定口径与影子对拍基准漂移。用 Node 导出实际字符串再比对（不经源码转义猜测）。
+        """
+        import subprocess
+        js = (_FROOT / "deploy_workbuddy" / "frontend" / "js" / "vn_semantic.js")
+        self.assertTrue(js.exists(), "前端语义模块缺失")
+        probe = (
+            "import(" + repr(js.as_uri()) + ")"
+            ".then(m=>process.stdout.write(m.SYSTEM_PROMPT))"
+        )
+        out = subprocess.run(["node", "-e", probe], capture_output=True, text=True, check=False)
+        self.assertEqual(out.returncode, 0, "Node 导出 prompt 失败: " + out.stderr[-300:])
+        self.assertEqual(out.stdout, self.m.SYSTEM_PROMPT,
+                         "前端 JS prompt 须与 shadow.py 逐字一致，改口径须三处同步")
+
 
 class TestMockEndToEnd(_ScriptTestBase):
     def test_full_pipeline_report_structure_with_mock(self):

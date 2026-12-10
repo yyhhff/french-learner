@@ -52,7 +52,14 @@ abort() { echo "!! 中止：$*" >&2; exit 1; }
 cmd_send() {
   echo "== [send] 打开页面并发码（单命令内完成，凭证落盘）=="
   agent-browser open "$URL" >/dev/null 2>&1 || abort "open 失败（检查 daemon/网络）"
-  agent-browser wait --load domcontentloaded >/dev/null 2>&1 || true
+  agent-browser wait --load networkidle >/dev/null 2>&1 || true
+  # daemon 因代理端口变化重启会把 tab 打回 about:blank；校验落点必要时重开。
+  local page_url
+  page_url="$(agent-browser --json eval 'location.href' 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);process.stdout.write(String(j.data&&j.data.result||''))}catch(e){process.stdout.write('')}})")"
+  if [[ "$page_url" != *yaya-french.app.workbuddy.host* ]]; then
+    agent-browser open "$URL" >/dev/null 2>&1 || abort "重开失败（当前=$page_url）"
+    agent-browser wait --load networkidle >/dev/null 2>&1 || true
+  fi
 
   # 页内直接调 SDK 发码，返回 verificationId；绝不打印明文。
   local email_lit
@@ -61,6 +68,7 @@ cmd_send() {
   js=$(cat <<JS
 (async () => {
   try {
+    for (let i=0;i<40 && typeof WorkBuddyCloud==='undefined';i++){await new Promise(r=>setTimeout(r,250));}
     const mod = await import('/js/cloud.js?${CLOUD_JS_VER}');
     const pending = await mod.sendEmailCode(${email_lit});
     // sendEmailCode 内部把真实 isExistingUser 写入 sessionStorage.yaya_pending_otp，

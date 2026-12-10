@@ -135,7 +135,7 @@
 | 4.4 幂等重放 | `[~]` | 同 `run_id` / 同 `idempotency_key` / 同 turn 重放，返回 `replayed=true`、`code=0`、`flags` 与 XP 不变；`vn_trace` 仍 1 行。 |
 | 4.5 41006 同意双闸 | `[~]` | 自然剧情未走到临界，未构造受控存档；不冒充通过。 |
 | 4.6 authenticated 直调 / 伪造 owner | `[~]` | 有效会话直调 RPC 成功；伪造 owner 需 B 账号，条件不足。 |
-| 4.7 匿名 / 伪造身份闸门 | `[x]` | TASK-0131 真机：未登录状态直调 `vn_step_atomic` 被拒（`DATABASE_42501 permission denied for function`，SQL 层强拒绝）；伪造 owner（B 写 A_run）返回 41008。证据脚本 `tests/e2e/vn_gates_anon.sh` / `vn_gates_b.sh`。B 自身 run 推进（code=0）与 TASK-0125 enforce 闭环等价，已真机通过。 |
+| 4.7 匿名 / 伪造身份闸门 | `[x]` | TASK-0131 真机：①未登录直调 `vn_step_atomic` 被 `DATABASE_42501 permission denied`（SQL 层强拒绝）；②B 写 A_run 返回 41008；③B 用自己的 run 推进 `code=0`（event=premier_kilometre，重发码独立取证）。证据脚本 `tests/e2e/vn_gates_anon.sh` / `vn_gates_b.sh`。 |
 | 4.8 零 xp_events | `[~]` | 推进后 `xp_events` 查询 0 行；结果卡片 XP 3 仅展示。 |
 
 ### 5.1 真机暴露的五个前端缺陷（已修源码，本地回归通过）

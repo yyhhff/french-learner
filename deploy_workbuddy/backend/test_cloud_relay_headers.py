@@ -79,6 +79,46 @@ class ForwardHeadersTests(unittest.TestCase):
             "content-type": "application/json",
         })
 
+    # TASK-0126：SDK .insert().select() 依赖 prefer: return=representation 回读新行 id。
+    def test_prefer_return_representation_is_forwarded(self):
+        incoming = [
+            ("authorization", "Bearer gateway-injected-session"),
+            ("x-yaya-cloud-token", "sdk-token-123"),
+            ("content-type", "application/json"),
+            ("prefer", "return=representation"),
+        ]
+        out = _forward_headers(incoming, ".cloud/database/rest/dialogue_turns?select=*")
+        self.assertEqual(out.get("prefer"), "return=representation")
+        self.assertEqual(out.get("authorization"), "Bearer sdk-token-123")
+        self.assertNotIn("x-yaya-cloud-token", out)
+        self.assertNotIn("authorization", [k for k, v in out.items() if v == "Bearer gateway-injected-session"])
+
+    def test_prefer_forwarded_case_insensitively(self):
+        out = _forward_headers([("Prefer", "return=representation")], DATA_PATH)
+        self.assertEqual(out.get("prefer"), "return=representation")
+
+    def test_prefer_without_sdk_token_still_isolated_from_gateway_auth(self):
+        # prefer 加入白名单不得成为网关注入 authorization 的旁路。
+        incoming = [
+            ("authorization", "Bearer gateway-injected-session"),
+            ("prefer", "return=representation"),
+        ]
+        out = _forward_headers(incoming, DATA_PATH)
+        self.assertEqual(out, {"prefer": "return=representation"})
+        self.assertNotIn("authorization", out)
+
+    def test_auth_path_prefer_forwarded_but_no_token(self):
+        # auth 路径即便带 prefer，也绝不透传 SDK token / 网关 authorization。
+        incoming = [
+            ("authorization", "Bearer gateway-injected-session"),
+            ("x-yaya-cloud-token", "sdk-token-123"),
+            ("prefer", "return=representation"),
+        ]
+        out = _forward_headers(incoming, AUTH_PATH)
+        self.assertEqual(out, {"prefer": "return=representation"})
+        self.assertNotIn("authorization", out)
+        self.assertNotIn("x-yaya-cloud-token", out)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -27,7 +27,9 @@ CLOUD_UPSTREAM = os.environ.get(
 
 # 只转发 SDK 必需的头：沙箱分享网关会在入站请求里注入会话头，
 # 若一并带到云 API，会被判定为「属于另一个 client 的 session」而 401。
-_BASE_FORWARD_HEADERS = {"content-type", "x-wb-webapp-access-key", "accept"}
+# prefer：SDK 的 .insert().select() / .upsert() 靠 prefer: return=representation 让云 API
+# 回传新行 representation（含 id）。TASK-0126：缺此头导致 POST 201 空体、前端拿不到 turn id。
+_BASE_FORWARD_HEADERS = {"content-type", "x-wb-webapp-access-key", "accept", "prefer"}
 # 前端把 SDK 的 Bearer token 搬到这个自定义头；后端只认它重建 Authorization。
 _CLOUD_TOKEN_HEADER = "x-yaya-cloud-token"
 _RESPONSE_SKIP = {
@@ -43,7 +45,7 @@ def _forward_headers(headers, path):
     分享网关在入站请求里注入的 Authorization 属于另一个 client，带给云 API 会 401。
     非 auth 路径：只从自定义头读取 SDK token（兼容可选 Bearer 前缀），重建 Authorization。
     auth 路径：完全不带 Authorization（发码/验码无需 token；网关注入的 token 必 401）。
-    自定义头本身不转发；只保留 content-type / x-wb-webapp-access-key / accept 白名单。
+    自定义头本身不转发；只保留 content-type / x-wb-webapp-access-key / accept / prefer 白名单。
     """
     is_auth = "/auth/" in path
     out = {}

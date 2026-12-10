@@ -26,10 +26,10 @@
   - 云服务应用（OTP / `is_invited` 名单）：A `iayuhg@qq.com`（原 Runbook 4.1 使用）与 B `2273508857@qq.com` 各自 `is_invited` **200 true**；
   - VN 应用（`users` / `run_id`）：A、B 各对应**独立 uid**，各自 `run_id` 归属与登录邮箱一致，不共用 uid、不误绑；
   - 记录时只写 `uid` 与邮箱地址，不写 token / cookie。
-- [ ] **线上当前版本说明**：
-  - 线上 Service Worker 为 **v11**（`yaya-cache-v11`）；旧 Runbook 第 0 节的 v8、第 5.1 节的 v10 均为历史记录，以本轮 v11 为准。
-  - **本轮 P5 Inès 台词改动尚未发布**：补验时线上仍是 **P4 行为**（台词/事件按 `docs/VN_P4_CONTRACT.md`）。
-  - 因此本补验针对现有线上版本；P5 发布后需另跑回归（见第 4 节）。
+- [x] **线上当前版本说明**（2026-12-10 实测修正）：
+  - 线上 Service Worker 为 **v15**（`yaya-cache-v15`，TASK-0125 语义 enforce 升版）；本文件原写 v11 已过期。
+  - **P5 Inès 台词改动早已发布**：2026-12-10 md5 对账确认线上 6 核心文件（`sw.js`/`index.html`/`vn.js`/`static-data.js`/`api.js`/`vn_semantic.js`）与本地 `deploy_workbuddy/frontend/` 副本逐字节一致，`vn.js` 含 `character_lines`/角色名呈现、`static-data.js` 含 `1.0.0-p5`（`npc_lines_fr`×12）。原写"P5 未发布、线上 P4"为陈旧记载，已证伪。
+  - 因此本补验直接针对当前线上版本（含 P5 + 语义 enforce），无需先发布 P5。
 - [ ] 浏览器准备：两个独立**无痕窗口**（A 会话、B 会话），另备一个**未登录**无痕窗口用于 4.7；F12 → Network → 勾选 **Preserve log**。
 - [ ] 法语证据速查表沿用原 Runbook 第 3 节（按当前幕选句；不要中文或纯点击跳过）。
 
@@ -88,8 +88,9 @@
 
 ## 4. 发布边界声明
 
-> **本轮 P5 Inès 台词未发布，补验针对现有线上版本（P4 行为）；P5 发布后需另跑回归。**
+> **2026-12-10 修正：P5 台词 + 语义 enforce 均已上线（线上 SW v15、md5 与本地逐字节一致），本补验针对当前线上版本，无"P5 待发布"前提。**
 
-- 线上当前 SW v11，但 Inès 相关台词/事件仍是 P4 契约；4.5 的同意区是否出现以 P4 剧情为准。
-- P5 发布后：SW 版本与 `?v=` 会再升，需重跑原 Runbook 4.1–4.8 全量 + 本补验 4.3 / 4.5 / 4.7，并单独复核 Inès 台词相关幕（如 `ines_tu_shift`）与同意双闸。
+- 线上当前 SW v15、`main.js?v=12`、`vn.js`/`static-data.js` 含 P5 角色台词（`npc_lines_fr`×12、`1.0.0-p5`）+ 语义 enforce。
+- 4.5 的同意区是否出现以当前线上剧情为准；若 UI 未走到 L2→L3 临界，按第 2 节标 `[~]` 并用受控 state 直调 RPC 补证（注明非真机 UI）。
+- 后续若再有版本升级（SW/`?v=` 变更），需重跑原 Runbook 4.1–4.8 全量 + 本补验 4.3 / 4.5 / 4.7。
 - 本文件只覆盖第二邮箱补验，不替代原 Runbook 的签收记录。

@@ -63,9 +63,15 @@ cmd_send() {
   try {
     const mod = await import('/js/cloud.js?${CLOUD_JS_VER}');
     const pending = await mod.sendEmailCode(${email_lit});
-    // 落盘的凭证只含必要字段；isExistingUser 从 sendEmailCode 的 weakmap 不可见，
-    // 但 verifyOtp 不强依赖它（账号存在性由 SDK 服务端判定）。
-    return 'OK|' + pending.verificationId;
+    // sendEmailCode 内部把真实 isExistingUser 写入 sessionStorage.yaya_pending_otp，
+    // 必须读回并落盘：新用户走 signUp、老用户走 signIn，传反会报 User not exist / user already exists。
+    let existing = true;
+    try {
+      const raw = sessionStorage.getItem('yaya_pending_otp');
+      const saved = raw ? JSON.parse(raw) : null;
+      if (saved && typeof saved.isExistingUser === 'boolean') existing = saved.isExistingUser;
+    } catch (e) {}
+    return 'OK|' + pending.verificationId + '|' + (existing ? 'true' : 'false');
     } catch (e) {
       var msg = (e && e.message) ? e.message : String(e);
       var meta = {};
@@ -88,10 +94,13 @@ JS
 
   case "$result" in
     OK\|*)
-      local vid="${result#OK|}"
+      local rest="${result#OK|}"
+      local vid="${rest%%|*}"
+      local existing="${rest##*|}"
       [[ -n "$vid" ]] || abort "verificationId 为空"
+      [[ "$existing" == "true" || "$existing" == "false" ]] || existing=true
       local cred_json
-      cred_json="$(printf '{"vid":%s,"isExistingUser":true,"issuedAt":%s}' "$(printf '%s' "$vid" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(s)))")" "$(date +%s)")"
+      cred_json="$(printf '{"vid":%s,"isExistingUser":%s,"issuedAt":%s}' "$(printf '%s' "$vid" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(s)))")" "$existing" "$(date +%s)")"
       # 双写：主目录（稳定，抗清理）+ 仓库 cache（兼容）；任一路径存在即可 verify。
       local written=0 pf
       for pf in "$HOME_PENDING" "$REPO_PENDING"; do

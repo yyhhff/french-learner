@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+# =============================================================================
+# TASK-0126 · 抗重启 OTP 真机脚本（agent-browser CLI 编排）
+# -----------------------------------------------------------------------------
+# 解决的历史踩坑（本脚本存在的唯一理由）：
+#   坑① agent-browser daemon 空闲重启 → sessionStorage 的 verificationId 丢失
+#        → 用户验证码作废。根治：verificationId 落盘到 data/cache/otp_pending.json
+#        （不入 git），验码阶段从文件读，完全不依赖 sessionStorage。
+#   坑② 跨工具调用之间浏览器重启 → snapshot 的交互 ref（e5/e6）失效、页面 about:blank。
+#        根治：不碰 UI 交互，全程页内 `import('/js/cloud.js')` 调 SDK 底层 API。
+#   坑③ Node 裸 fetch 打分享域 → 403 HTML（分享网关拦）。
+#        根治：所有网络请求都在浏览器页内 eval 里用 SDK / 页内 fetch 发起。
+#   坑④ 短时间反复发码触发 hourly 频控（10min≤3 / 1h≤5）。
+#        根治：send 只调用一次；命中 429 直接带 retry_after 退出，绝不重试。
+#
+# 设计纪律：
+#   - 验证码由用户给出，作为 verify 阶段的位置参数传入；用完即弃，不回显、不落盘。
+#   - verificationId 是敏感凭证，落盘文件权限 600，验码成功后立即删除。
+#   - 两个子命令（send / verify）各自是「单条 Bash 调用内完成」的原子单元，
+#     中间用户给码的间隔里 daemon 重启也无所谓——凭证在磁盘上。
+#   - 敏感值（邮箱/分享码/验证码/token）一律不写进本文件、不打印明文。
+#
+# 用法：
+#   export BASE_URL="https://yaya-french.app.workbuddy.host"
+#   export SHARECODE="<SHARECODE>"  INVITED_EMAIL="<受邀邮箱>"
+#   bash otp_resilient.sh send                 # 阶段1：发码 + verificationId 落盘
+#   # （用户去邮箱收码，把 6 位码给主理人）
+#   bash otp_resilient.sh verify <OTP_CODE>    # 阶段2：验码 + 写入回读 id + 清理凭证
+#   bash otp_resilient.sh close                # 收尾：关闭浏览器
+# =============================================================================
+set -euo pipefail
+
+BASE_URL="${BASE_URL:-https://yaya-french.app.workbuddy.host}"
+SHARECODE="${SHARECODE:?SHARECODE 必填}"
+INVITED_EMAIL="${INVITED_EMAIL:?INVITED_EMAIL 必填}"
+URL="${BASE_URL}/?sharecode=${SHARECODE}"
+
+# 落盘凭证：相对本仓库根目录，data/cache 已被 .gitignore 忽略
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+PENDING_FILE="${REPO_ROOT}/data/cache/otp_pending.json"
+CLOUD_JS_VER="v=11"   # 与 cloud-config.js 里 import 的版本号一致
+
+abort() { echo "!! 中止：$*" >&2; exit 1; }
+
+cmd_send() {
+  echo "== [send] 打开页面并发码（单命令内完成，凭证落盘）=="
+  agent-browser open "$URL" >/dev/null 2>&1 || abort "open 失败（检查 daemon/网络）"
+  agent-browser wait --load domcontentloaded >/dev/null 2>&1 || true
+
+  # 页内直接调 SDK 发码，返回 verificationId；绝不打印明文。
+  local email_lit
+  email_lit="$(printf '%s' "$INVITED_EMAIL" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(s)))")"
+  local js raw
+  js=$(cat <<JS
+(async () => {
+  try {
+    const mod = await import('/js/cloud.js?${CLOUD_JS_VER}');
+    const pending = await mod.sendEmailCode(${email_lit});
+    // 落盘的凭证只含必要字段；isExistingUser 从 sendEmailCode 的 weakmap 不可见，
+    // 但 verifyOtp 不强依赖它（账号存在性由 SDK 服务端判定）。
+    return 'OK|' + pending.verificationId;
+  } catch (e) {
+    const msg = (e && e.message) ? e.message : String(e);
+    return 'ERR|' + msg;
+  }
+})()
+JS
+)
+  raw=$(agent-browser --json eval "$js" 2>&1) || abort "eval 失败：$raw"
+  local result
+  result="$(printf '%s' "$raw" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);process.stdout.write(j.data.result)}catch(e){process.stdout.write('PARSE_ERR|'+s.slice(0,200))}})")"
+
+  case "$result" in
+    OK\|*)
+      local vid="${result#OK|}"
+      [[ -n "$vid" ]] || abort "verificationId 为空"
+      mkdir -p "$(dirname "$PENDING_FILE")"
+      printf '{"vid":%s,"issuedAt":%s}' "$(printf '%s' "$vid" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(s)))")" "$(date +%s)" > "$PENDING_FILE"
+      chmod 600 "$PENDING_FILE"
+      echo "  发码成功，verificationId 已落盘（文件权限 600，不打印明文）。"
+      echo "  下一步：让用户提供 6 位验证码，然后运行 verify <OTP_CODE>。"
+      ;;
+    ERR\|*)
+      local msg="${result#ERR|}"
+      echo "!! 发码失败：$msg" >&2
+      # 命中频控：解析一次 retry_after 提示（若 SDK error 带），不重试。
+      if printf '%s' "$msg" | grep -q "频繁\|rate\|429"; then
+        echo "!! 命中发码频控（10min≤3 / 1h≤5）。等冷却后再 send；本脚本绝不自动重试。" >&2
+      fi
+      exit 2
+      ;;
+    *) abort "发码返回未知结果：$result" ;;
+  esac
+}
+
+cmd_verify() {
+  local otp="${1:-}"
+  [[ -n "$otp" ]] || abort "用法：verify <OTP_CODE>（验证码不落盘、不回显）"
+  [[ -f "$PENDING_FILE" ]] || abort "找不到落盘凭证 $PENDING_FILE，请先 send"
+  local vid
+  vid="$(node -e "const d=require('${PENDING_FILE}');process.stdout.write(d.vid||'')")" || abort "读取凭证失败"
+  [[ -n "$vid" ]] || abort "凭证 vid 为空"
+
+  echo "== [verify] 验码 + 写入回读 id（单命令内完成，凭证用完即删）=="
+  agent-browser open "$URL" >/dev/null 2>&1 || abort "open 失败（daemon 可能已重启，重新 open 即可）"
+  agent-browser wait --load domcontentloaded >/dev/null 2>&1 || true
+
+  # 页内：verifyOtp 验码 → SDK 内部 setSession → 写 dialogue_turns + select 回读 id。
+  # 这就是 prefer 修复的端到端验收：能拿到 id = prefer 头透传成功。
+  local email_lit otp_lit
+  email_lit="$(printf '%s' "$INVITED_EMAIL" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(s)))")"
+  otp_lit="$(printf '%s' "$otp" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(s)))")"
+  local js raw
+  js=$(cat <<JS
+(async () => {
+  const out = {verify:'?', insert:'?', id:null, err:null};
+  try {
+    const mod = await import('/js/cloud.js?${CLOUD_JS_VER}');
+    const c = mod.getCloud();
+    const v = await c.auth.verifyOtp({
+      email: ${email_lit},
+      verificationId: $(printf '%s' "$vid" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.stringify(s)))"),
+      token: ${otp_lit}
+    });
+    out.verify = (v && v.data) ? 'OK' : 'EMPTY';
+    // 验码成功即 setSession；下面用 SDK database 写入，走 relay 的 prefer 头。
+    const stamp = new Date().toISOString();
+    const ins = await c.database.from('dialogue_turns')
+      .insert({scene_id:'otp-resilient-probe', role:'user', fr:'prefer-probe', cn:'（自测探针）', created_at:stamp})
+      .select('id').limit(1);
+    if (ins.error) { out.insert = 'ERR'; out.err = ins.error.message; }
+    else { out.insert = 'OK'; out.id = (ins.data && ins.data[0]) ? ins.data[0].id : null; }
+  } catch (e) {
+    out.verify = (out.verify === '?') ? 'ERR' : out.verify;
+    out.err = (e && e.message) ? e.message : String(e);
+  }
+  return JSON.stringify(out);
+})()
+JS
+)
+  raw=$(agent-browser --json eval "$js" 2>&1) || abort "eval 失败：$raw"
+  local result
+  result="$(printf '%s' "$raw" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);process.stdout.write(j.data.result)}catch(e){process.stdout.write('PARSE_ERR|'+s.slice(0,200))}})")"
+  echo "  验码/写入结果：$result"
+
+  # 凭证无论成败都删除（一次性）。
+  rm -f "$PENDING_FILE" && echo "  落盘凭证已删除。"
+
+  if printf '%s' "$result" | grep -q '"verify":"OK"' && printf '%s' "$result" | grep -q '"insert":"OK"' && printf '%s' "$result" | grep -q '"id":[0-9]'; then
+    echo "  ✅ 端到端通过：验码成功 + 写入 dialogue_turns 拿到了新行 id（prefer 头透传生效）。"
+  else
+    echo "  ⚠ 未达预期：见上方结果。若 verify=ERR 且提示码错/过期，检查验证码；若 insert=ERR，检查 RLS/网络。" >&2
+    exit 3
+  fi
+}
+
+cmd_close() {
+  agent-browser close >/dev/null 2>&1 && echo "浏览器已关闭。" || true
+  rm -f "$PENDING_FILE"
+}
+
+case "${1:-}" in
+  send)   cmd_send ;;
+  verify) shift; cmd_verify "${1:-}" ;;
+  close)  cmd_close ;;
+  *) echo "用法：$0 {send|verify <OTP_CODE>|close}"; exit 64 ;;
+esac

@@ -42,3 +42,9 @@ deploy_workbuddy/models/faster-whisper-tiny/model.bin
 
 # WorkBuddy 站点发布标记（内部产物，非源码）
 .wbapp_*.genie
+
+# 12-07/08 旧云版部署副本（78MB 含模型权重，已被单账号方案 deploy_workbuddy/ 取代，非源码）
+deploy_workbuddy_cloud/
+
+# WorkBuddy 内部配置与记忆（locator ID + 会话日志，非源码）
+.workbuddy/

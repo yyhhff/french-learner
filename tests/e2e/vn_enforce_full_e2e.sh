@@ -20,7 +20,10 @@ SHARECODE="${SHARECODE:?SHARECODE 必填}"
 INVITED_EMAIL="${INVITED_EMAIL:?INVITED_EMAIL 必填}"
 CLOUD_JS_VER="${CLOUD_JS_VER:-v=11}"
 URL="${BASE_URL}/?sharecode=${SHARECODE}"
-FR_UTTERANCE="${FR_UTTERANCE:-Je voudrais une baguette}"
+# 默认句匹配 start seed=20261210 抽到的 premier_kilometre 幕（g_ack "on y va" + g_sport "courir/kilometre"）。
+# 无撇号：避开 bash ${VAR:-default} 默认值内单引号导致的引号失衡（TASK-0129 踩过）。
+# 换 seed / 换幕时用 FR_UTTERANCE 环境变量覆盖，句表见 docs/VN_S9_MANUAL_RUNBOOK.md §3。
+FR_UTTERANCE="${FR_UTTERANCE:-On y va. Je vais courir un kilometre.}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 PENDING_FILE="${YAYA_OTP_PENDING_FILE:-${ROOT}/../data/cache/otp_pending.json}"
 LEGACY_PENDING="${ROOT}/data/cache/otp_pending.json"

@@ -4,6 +4,9 @@ import { submitUserText } from './chat.js';
 import { showReadDetail } from './reading.js';
 
 let _ttsAudio = null;
+// 「听整篇」逐句连播令牌：每次新播放/停止递增，让上一轮 onended 链自动失效
+let _wholeToken = 0;
+let _wholeFallbackTimer = null; // 兜底朗读的超时保险：voice 缺失致 onend 不触发时强制推进
 // Chrome 自动播放策略：音频必须由用户手势"解锁"后才允许出声。
 // 首次任意点击时用一段静音 audio 解锁，之后 fetch 回调里的 play() 才不会被拒。
 
@@ -23,6 +26,7 @@ function speak(btn){
   const text = btn.getAttribute('data-text')||'';
   if(!text) return;
   unlockAudio();
+  stopWholePlayback(); // 单句/单词发音打断「听整篇」连播并清高亮
   if(window.speechSynthesis) window.speechSynthesis.cancel();
   if(_ttsAudio){ try{ _ttsAudio.pause(); }catch(e){} _ttsAudio=null; }
   btn.classList.add('speaking');
@@ -57,8 +61,8 @@ function fallbackSpeak(text){
   window.speechSynthesis.speak(u);
 }
 
-/* 语音输入：MediaRecorder 录音 → 上传本地 Whisper 服务转写（不依赖境外服务）
-   降级顺序：本地 ASR 服务 → 浏览器自带识别（若在境外网络可用）→ 打字 */
+/* 语音输入：MediaRecorder 录音 → 上传 /api/asr/transcribe
+   公网版由应用内置 Whisper tiny 同进程转写；降级顺序：内置/本地 ASR → 浏览器识别 → 打字 */
 
 let mediaRecorder = null, audioChunks = [], recording = false;
 
@@ -207,7 +211,7 @@ function browserRecognizeFallback(){
   return new Promise((resolve)=>{
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if(!SpeechRec){
-      setMicStatus('本地语音服务未启动，请直接打字（或先启动 ASR 服务）。');
+      setMicStatus('语音识别暂不可用，请直接打字。');
       document.getElementById('userInput').focus();
       resolve(); return;
     }
@@ -220,7 +224,7 @@ function browserRecognizeFallback(){
     };
     rec.onerror=(e)=>{
       const msg = e.error==='network'
-        ? '本地语音服务未启动，浏览器识别也连不上（境外服务）。请直接打字。'
+        ? '语音识别暂时连不上，请直接打字。'
         : '识别未成功（'+e.error+'），请直接打字。';
       setMicStatus(msg); document.getElementById('userInput').focus(); resolve();
     };
@@ -230,28 +234,122 @@ function browserRecognizeFallback(){
 
 /* ---------- 复习：4 档评分调 POST /api/cards/{id}/review ---------- */
 
+// 停止「听整篇」连播：递增令牌让在途 onended 链失效，清理音频与高亮。
+// 供切文章、切视图、连播自然结束、再次点击（切换为停止）复用。
+function stopWholePlayback(){
+  _wholeToken++;
+  clearTimeout(_wholeFallbackTimer); _wholeFallbackTimer = null;
+  if(_ttsAudio){ try{ _ttsAudio.pause(); }catch(e){} _ttsAudio=null; }
+  if(window.speechSynthesis){ try{ window.speechSynthesis.cancel(); }catch(e){} }
+  const btn = document.getElementById('readAudioBtn');
+  if(btn) btn.classList.remove('speaking');
+  document.querySelectorAll('#readBody .rline.playing').forEach(el=>el.classList.remove('playing'));
+}
+
+// 听整篇：按 lines 逐句连播落盘音频（每句 audio_url 100% 覆盖），一句 onended 接下一句。
+// 单句音频缺失/出错时，退回该句 /api/tts 合成；整篇无 lines 时用 audio_text/body_fr 走 speak()。
 function playCurrentAudio(){
   const t = state.read.current;
   if(!t) return;
   unlockAudio();
   const btn = document.getElementById('readAudioBtn');
   if(!btn) return;
-  if(_ttsAudio){ try{ _ttsAudio.pause(); }catch(e){} _ttsAudio=null; }
-  if(t.audio_url){
-    btn.classList.add('speaking');
-    try{
-      const a = new Audio(t.audio_url);
-      _ttsAudio = a;
-      a.onended = ()=>btn.classList.remove('speaking');
-      const fb = ()=>{ btn.classList.remove('speaking'); fallbackSpeak(t.audio_text || t.body_fr || ''); };
-      a.onerror = fb;
-      a.play().catch(fb);
-      return;
-    }catch(e){ /* 落到 TTS 兜底 */ }
+
+  // 连播中再点一次 = 停止（与单句按钮的 toggle 语义一致）
+  if(btn.classList.contains('speaking')){ stopWholePlayback(); return; }
+  stopWholePlayback();
+  const token = _wholeToken;
+  btn.classList.add('speaking');
+
+  const lines = Array.isArray(t.lines) ? t.lines.filter(l=>l && l.fr) : [];
+  if(!lines.length){
+    // 无逐句数据：整篇走既有 TTS/浏览器兜底
+    const text = t.audio_text || t.body_fr || '';
+    if(!text){ btn.classList.remove('speaking'); return; }
+    const a = fetch('/api/tts?text='+encodeURIComponent(text))
+      .then(r=>{ if(!r.ok) throw new Error('tts '+r.status); return r.blob(); })
+      .then(blob=>{
+        if(token!==_wholeToken) return;
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        _ttsAudio = audio;
+        audio.onended = ()=>{ URL.revokeObjectURL(url); if(token===_wholeToken) stopWholePlayback(); };
+        audio.onerror = ()=>{ URL.revokeObjectURL(url); if(token===_wholeToken){ stopWholePlayback(); fallbackSpeak(text); } };
+        return audio.play();
+      })
+      .catch(()=>{ if(token===_wholeToken){ stopWholePlayback(); fallbackSpeak(text); } });
+    return a;
   }
-  speak(btn); // data-text 已在 showReadDetail 设为 audio_text || body_fr
+
+  // 逐句连播：用落盘音频，避免整篇文本超 TTS 500 字上限，也保留逐句音色
+  let i = 0;
+  let warned = false; // 兜底提示节流：一个连播周期最多温和提示一次
+  const playNext = ()=>{
+    if(token!==_wholeToken) return;           // 已停止/切篇/切视图
+    if(i>=lines.length){ stopWholePlayback(); return; } // 自然播完
+    const line = lines[i++];
+    const row = document.querySelector('#readBody .rline[data-seq="'+line.seq+'"]');
+    document.querySelectorAll('#readBody .rline.playing').forEach(el=>el.classList.remove('playing'));
+    if(row) row.classList.add('playing');
+
+    // 落盘音频与在线合成都不可用：用浏览器朗读这一句再接下一句，避免静默跳句。
+    // once 防止 onend/onerror/超时三者竞态重复推进；超时保险应对法语 voice 缺失导致 onend 不触发。
+    const giveUp = ()=>{
+      if(token!==_wholeToken) return;
+      if(!warned){ warned = true; notify('有一句没听清，已用浏览器语音接着读～'); }
+      let once = false;
+      const done = ()=>{
+        if(once) return;
+        once = true;
+        clearTimeout(_wholeFallbackTimer); _wholeFallbackTimer = null;
+        if(token===_wholeToken) playNext();
+      };
+      try{
+        if('speechSynthesis' in window){
+          const u = new SpeechSynthesisUtterance(line.fr);
+          u.lang = 'fr-FR'; u.rate = 0.95;
+          u.onend = done;
+          u.onerror = done;
+          window.speechSynthesis.speak(u);
+          _wholeFallbackTimer = setTimeout(done, 6000); // 6s 上限，防卡死
+        }else{
+          done();
+        }
+      }catch(e){ done(); }
+    };
+
+    const speakOne = ()=>{
+      // 单句音频不可用：退回逐句在线合成（不会触发整篇 500 字上限）
+      if(token!==_wholeToken) return;
+      fetch('/api/tts?text='+encodeURIComponent(line.fr))
+        .then(r=>{ if(!r.ok) throw new Error('tts '+r.status); return r.blob(); })
+        .then(blob=>{
+          if(token!==_wholeToken) return;
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          _ttsAudio = audio;
+          audio.onended = ()=>{ URL.revokeObjectURL(url); playNext(); };
+          audio.onerror = ()=>{ URL.revokeObjectURL(url); giveUp(); };
+          audio.play().catch(()=>giveUp());
+        })
+        .catch(()=>{ if(token===_wholeToken) giveUp(); });
+    };
+
+    if(line.audio_url){
+      try{
+        const audio = new Audio(line.audio_url);
+        _ttsAudio = audio;
+        audio.onended = playNext;
+        audio.onerror = speakOne;
+        audio.play().catch(speakOne);
+      }catch(e){ speakOne(); }
+    }else{
+      speakOne();
+    }
+  };
+  playNext();
 }
 
 // 14) POST /api/input/texts/{id}/collect —— 单收传 words，收全部省略 words
 
-export { _audioUnlocked, _ttsAudio, asrAvailable, browserRecognizeFallback, buildAsrContext, buildAsrHints, checkAsr, fallbackSpeak, mediaRecorder, pickMimeType, playCurrentAudio, speak, toggleMic, transcribeAudio, unlockAudio };
+export { _audioUnlocked, _ttsAudio, asrAvailable, browserRecognizeFallback, buildAsrContext, buildAsrHints, checkAsr, fallbackSpeak, mediaRecorder, pickMimeType, playCurrentAudio, speak, stopWholePlayback, toggleMic, transcribeAudio, unlockAudio };

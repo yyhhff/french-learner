@@ -1,16 +1,17 @@
 import { apiRequest } from '../api.js';
 import { FALLBACK_PROFILE, esc, fmtNum, state } from '../store.js';
 import { initAssessment } from './assessment.js';
-import { speak } from './audio.js';
+import { speak, stopWholePlayback } from './audio.js';
 import { initExam } from './exam.js';
 import { loadPronProgress, updatePronBookEntry } from './pron.js';
 import { loadReadLevels } from './reading.js';
 import { initToday } from './today.js';
 
 function switchView(name){
-  // 七个视图：today / chat / read / assessment / exam / growth / roadmap；其他值一律按 today 处理（TASK-0070 今日置首）
-  const view = (name==='today'||name==='read'||name==='assessment'||name==='exam'||name==='growth'||name==='roadmap') ? name
+  // 视图白名单：today / chat / read / assessment / exam / growth / roadmap / vn；其他值一律按 today 处理（TASK-0070 今日置首）
+  const view = (name==='today'||name==='read'||name==='assessment'||name==='exam'||name==='growth'||name==='roadmap'||name==='vn') ? name
              : (name==='chat' ? 'chat' : 'today');
+  stopWholePlayback(); // 桌面切 tab 停掉「听整篇」连播
   // 发音教练视图由 pron_coach.js 自管（TASK-0067）；从它切回视图时必须兜底隐藏，否则两视图重叠（TASK-0068 验收缺陷）
   const pv = document.getElementById('viewProncoach');
   if(pv) pv.classList.add('hidden');
@@ -33,6 +34,8 @@ function switchView(name){
   if(gv) gv.classList.toggle('hidden', view!=='growth');
   const rv = document.getElementById('viewRoadmap');
   if(rv) rv.classList.toggle('hidden', view!=='roadmap');
+  const nv = document.getElementById('viewVn');
+  if(nv) nv.classList.toggle('hidden', view!=='vn');
   const tt = document.getElementById('tabToday');
   if(tt) tt.classList.toggle('on', view==='today');
   document.getElementById('tabChat').classList.toggle('on', view==='chat');
@@ -45,6 +48,8 @@ function switchView(name){
   if(gt) gt.classList.toggle('on', view==='growth');
   const rt = document.getElementById('tabRoadmap');
   if(rt) rt.classList.toggle('on', view==='roadmap');
+  const nt = document.getElementById('tabVn');
+  if(nt) nt.classList.toggle('on', view==='vn');
   // 进入今日视图时刷新数据（每次都拉，保证任务状态真实）
   if(view==='today'){ initToday(); }
   // 进入词卡（对话）视图时确保进度加载一次；init 已加载则不重复请求
@@ -64,6 +69,8 @@ function switchView(name){
   if(view==='growth') renderGrowth();
   // 切到路线图：每次进入都拉最新（后端常量），点亮状态随维护即时反映
   if(view==='roadmap') renderRoadmap();
+  // 切到剧情模式：defs 懒加载 + 存档版本回读由 vn.js 自治
+  if(view==='vn' && typeof window.vnInit==='function') window.vnInit();
   // 目标视图滚动复位（tv 已被 viewToday 占用，此处用 targetV）
   const targetV = document.getElementById('view'+view.charAt(0).toUpperCase()+view.slice(1));
   if(targetV) targetV.scrollTop = 0;

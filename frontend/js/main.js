@@ -12,7 +12,7 @@ import {
 import { a1PathDone, a1PathFinish, a1PathGo, a1PathNext, closeA1Path, openA1Path } from './views/a1-path.js';
 import { FALLBACK_PROFILE, FALLBACK_SCENES, buildFallbackCards, capitalize, esc, fmtNum, normalizeTurn, notify, setMicStatus, state, userTurn } from './store.js';
 import { answerAssessment, goAssessmentRecommend, initAssessment, jumpAssessmentLevel, nextAssessment, prevAssessment, renderAssessmentQuestion, renderAssessmentResult, showAssessmentPane, startAssessment, submitAssessment } from './views/assessment.js';
-import { browserRecognizeFallback, buildAsrContext, buildAsrHints, checkAsr, fallbackSpeak, pickMimeType, playCurrentAudio, speak, toggleMic, transcribeAudio, unlockAudio } from './views/audio.js';
+import { browserRecognizeFallback, buildAsrContext, buildAsrHints, checkAsr, fallbackSpeak, pickMimeType, playCurrentAudio, speak, stopWholePlayback, toggleMic, transcribeAudio, unlockAudio } from './views/audio.js';
 import { applyChatResult, chatLinkBtnHTML, cleanToken, detailFromFallback, detectLinkingPairs, fallbackChat, messageHTML, renderChat, renderHeader, renderLedger, renderScenes, renderTop, renderTries, renderVocab, resetChat, sceneCards, selectScene, sendTyped, sentenceTokensHTML, submitUserText, translateTurns, tryIt, wordTokensHTML } from './views/chat.js';
 import { answerExamChoice, backExamToPapers, examAnswerDone, examTypeName, initExam, nextExam, onExamTextInput, openExamPaper, prevExam, renderExamPapers, renderExamQuestion, renderExamResult, saveExamCurrentText, showExamPane, submitExam, toggleExamRecord, transcribeExamAudio } from './views/exam.js';
 import { closeFeedback, openFeedback, selectFbCat, submitFeedback } from './views/feedback.js';
@@ -29,6 +29,8 @@ import { closePronPopover, openFullFromPop, openWordPopover, pronPopOutside, tog
 import { initPronCoach, nextPronCoachSentence, setPronCoachFocus, switchPronCoachView, togglePronCoachRecord } from './views/pron_coach.js';
 import { closeGrammarPop, dismissGrammarBanner, openGrammarPop } from './views/grammar.js';
 import { goTodayTask, initToday } from './views/today.js';
+import { vnInit, vnStart, vnReset, vnRefreshState, vnChoose, vnSetChannel, vnSetAgree,
+  vnSubmitUtterance, vnVoice, vnStep, vnRender } from './views/vn.js';
 
 async function init(){
   // 账号系统：必须先确定 uid，再拉场景/卡片/profile，最后才判断引导键。
@@ -323,6 +325,18 @@ window.micNextSentence = micNextSentence;
 window.micPlayMine = micPlayMine;
 window.micRetryProbe = micRetryProbe;
 window.micRetranscribe = micRetranscribe;
+// TASK-0116 S9 剧情模式 handlers（inline onclick 出口）
+window.vnInit = vnInit;
+window.vnStart = vnStart;
+window.vnReset = vnReset;
+window.vnRefreshState = vnRefreshState;
+window.vnChoose = vnChoose;
+window.vnSetChannel = vnSetChannel;
+window.vnSetAgree = vnSetAgree;
+window.vnSubmitUtterance = vnSubmitUtterance;
+window.vnVoice = vnVoice;
+window.vnStep = vnStep;
+window.vnRender = vnRender;
 
 // ===== 为你推荐：对话/听力/阅读页顶部卡（各页独立容器，失败静默温和降级） =====
 // 切页 hook 覆盖两条路径：桌面 tab 走 window.switchView / window.switchListenView（下面包装）；
@@ -433,23 +447,24 @@ window.refreshRec = refreshRec;
 // 均不隐藏 viewSpeaking（桌面靠 speaking.js 捕获监听 .view-tab 兜底，TASK-0068 教训），
 // 移动导航按钮不带 .view-tab 类，绕过了该监听，故在此复刻 switchSpeakingView 的全量隐藏模式。
 const M_VIEW_IDS = ['viewToday','viewChat','viewRead','viewListen','viewAssessment','viewExam',
-  'viewGrowth','viewRoadmap','viewProncoach','viewSpeaking','viewMicCheck'];
+  'viewGrowth','viewRoadmap','viewProncoach','viewSpeaking','viewMicCheck','viewVn'];
 const M_SWITCH_FNS = {
   today: switchView, chat: switchView, read: switchView,
   listen: switchListenView, assessment: switchView, exam: switchView,
   growth: switchView, roadmap: switchView,
   proncoach: switchPronCoachView, speaking: switchSpeakingView,
-  miccheck: switchMicCheckView
+  miccheck: switchMicCheckView, vn: switchView
 };
 function mGo(view){
   const fn = M_SWITCH_FNS[view];
   if(!fn) return;
+  stopWholePlayback(); // 切视图停掉「听整篇」连播，避免声音跨页继续
   const targetId = 'view'+view.charAt(0).toUpperCase()+view.slice(1);
   M_VIEW_IDS.forEach(id=>{
     const v = document.getElementById(id);
     if(v) v.classList.toggle('hidden', id!==targetId);
   });
-  fn(view);
+  fn(view); // fn 为视图切换本体，内部已统一触发 refreshRec（含 listen 自管视图）
   // 同步移动导航高亮（底部 5 + 抽屉 5；「更多」按钮无 data-view 不参与）
   document.querySelectorAll('#mNav [data-view], #mMorePanel [data-view]').forEach(b=>{
     b.classList.toggle('on', b.getAttribute('data-view')===view);

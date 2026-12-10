@@ -1,6 +1,6 @@
 import { apiRequest } from '../api.js';
 import { FALLBACK_PROFILE, FALLBACK_SCENES, buildFallbackCards, esc, notify, state } from '../store.js';
-import { speak } from './audio.js';
+import { speak, stopWholePlayback } from './audio.js';
 import { chatLinkBtnHTML, renderLedger, renderScenes, renderTop, sentenceTokensHTML } from './chat.js';
 import { grammarChipHTML, loadGrammarCards } from './grammar.js';
 import { readOfflineNote, updateReadVocabBadge } from './review.js';
@@ -80,6 +80,7 @@ async function openReadText(id){
 
 function showReadDetail(detail){
   if(!detail) return;
+  stopWholePlayback(); // 切换文章时停掉上一篇的整篇连播
   state.read.current = detail;
   state.read.currentId = detail.id;
   if(detail.id && state.read.readIds.indexOf(detail.id)<0) state.read.readIds.push(detail.id);
@@ -146,7 +147,7 @@ function renderReadLines(detail){
     const speaker = isDia ? (l.speaker==='B'?'B':'A') : null;
     const cls = isDia ? (speaker==='B'?'dialogue b':'dialogue a') : 'mono';
     const who = isDia ? (speaker==='B'?'呀':'我') : '📄';
-    html += `<div class="rline ${cls}">
+    html += `<div class="rline ${cls}" data-seq="${l.seq}">
       <div class="rspk">${who}</div>
       <div class="rbubble">
         <span class="fr">${sentenceTokensHTML(l.fr)}<button class="rplay" onclick="speak(this)" data-text="${esc(l.fr)}" title="听这句">🔊</button>${chatLinkBtnHTML(l.fr)}${grammarChipHTML(l.fr)}</span>

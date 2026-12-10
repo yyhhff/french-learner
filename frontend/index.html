@@ -45,6 +45,7 @@
     <button class="view-tab" id="tabProncoach" onclick="switchPronCoachView('proncoach')">🎤 发音教练</button>
     <button class="view-tab" id="tabSpeaking" onclick="switchSpeakingView('speaking')">🗣️ 口语体检</button>
     <button class="view-tab" id="tabMicCheck" onclick="switchMicCheckView('miccheck')">🧪 麦克风测试</button>
+    <button class="view-tab" id="tabVn" onclick="switchView('vn')">🎬 剧情模式</button>
     <span class="read-vocab-badge" id="readVocabBadge">词库 0 词</span>
   </div>
 
@@ -232,6 +233,11 @@
     <div id="roadmapWrap" class="roadmap-wrap"></div>
   </div>
 
+  <!-- TASK-0116 S9 剧情模式：状态机/证据白名单由 js/views/vn.js 填充，客户端不持判定权 -->
+  <div id="viewVn" class="view hidden">
+    <div id="vnWrap" class="vn-wrap"></div>
+  </div>
+
   <!-- TASK-0067 v3.2 发音教练：选句器选句 + 跟读三维评分，全部由 pron_coach.js 填充 -->
   <div id="viewProncoach" class="view hidden">
     <div class="proncoach-wrap">
@@ -290,6 +296,9 @@
     <button class="m-drawer-btn" data-view="roadmap" onclick="mGo('roadmap')"><span class="m-nav-ico">🗺️</span><span class="m-drawer-name">路线图</span><small>建设里程</small></button>
     <button class="m-drawer-btn" data-view="speaking" onclick="mGo('speaking')"><span class="m-nav-ico">🗣️</span><span class="m-drawer-name">口语体检</span><small>四维雷达</small></button>
     <button class="m-drawer-btn" data-view="miccheck" onclick="mGo('miccheck')"><span class="m-nav-ico">🧪</span><span class="m-drawer-name">麦克风测试</span><small>收音自检</small></button>
+    <button class="m-drawer-btn" data-view="vn" onclick="mGo('vn')"><span class="m-nav-ico">🎬</span><span class="m-drawer-name">剧情模式</span><small>分支与关系</small></button>
+    <button class="m-drawer-btn" onclick="mToggleMore();openFeedback()"><span class="m-nav-ico">💌</span><span class="m-drawer-name">说说想法</span><small>给我们留言</small></button>
+    <button class="m-drawer-btn" onclick="mToggleMore();reopenOnboarding()"><span class="m-nav-ico">🌱</span><span class="m-drawer-name">重温引导</span><small>新手引导</small></button>
     <button class="m-drawer-btn" onclick="mToggleMore();openAccountPanel()"><span class="m-nav-ico">👤</span><span class="m-drawer-name">账号与家庭</span><small>登录信息与成员互切</small></button>
   </div>
 </div>

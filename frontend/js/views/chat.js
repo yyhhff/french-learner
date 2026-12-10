@@ -323,14 +323,16 @@ async function submitUserText(text, rawText){
   if(!state.online){
     state.chatLog[userIdx].cn = '（离线演示，暂无中文翻译）';
     applyChatResult(fallbackChat(state.currentSceneId, text));
-    return;
+    return null;
   }
   try {
     const data = await apiRequest('/api/chat', {
       method:'POST',
       body:{ scene_id:state.currentSceneId, user_text:text, history:history }
     });
-    if(data==null) return; // 业务错误，已提示
+    if(data==null) return null; // 业务错误，已提示
+    // TASK-0116 S9：回传的 user_turn_id 是 VN step 的 dialogue_turn_ids 来源
+    if(data.user_turn_id) state.chatLog[userIdx].user_turn_id = String(data.user_turn_id);
     const assistantIdx = applyChatResult(data);
     translateTurns([text, data.ai_text||''], [userIdx, assistantIdx]);
     if(Array.isArray(data.new_words)&&data.new_words.length){
@@ -345,6 +347,7 @@ async function submitUserText(text, rawText){
     state.chatLog[userIdx].cn = '（离线演示，暂无中文翻译）';
     applyChatResult(fallbackChat(state.currentSceneId, text));
   }
+  return state.chatLog[userIdx].user_turn_id || null;
 }
 
 function sendTyped(){

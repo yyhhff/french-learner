@@ -103,7 +103,7 @@ async function micProbe(){
     mic.perm = 'unsupported';
     mic.permMsg = window.isSecureContext
       ? '这个浏览器不支持麦克风（建议用 Chrome / Edge）。'
-      : '当前页面不是 https / localhost，浏览器不开放麦克风。请用 localhost 或 https 打开再测。';
+      : '当前页面不是 https，浏览器不开放麦克风。请改用 https 链接打开本应用。';
     updateMicStep1();
     return;
   }
@@ -360,7 +360,10 @@ function micStep1HTML(){
   return head + `
     <div class="mic-perm"><span class="bad">${esc(titles[mic.perm] || '❌ 麦克风暂时不可用')}</span></div>
     <div class="mic-guide">${esc(mic.permMsg || '稍后再试一次。')}</div>
-    <button class="mic-mini" onclick="micRetryProbe()">↻ 重新检测</button>`;
+    <div class="mic-escape">
+      <button class="mic-mini" onclick="micRetryProbe()">↻ 重新检测</button>
+      <button class="mic-skip" onclick="window.mGo('chat')">→ 跳过自测，去打字练习</button>
+    </div>`;
 }
 
 function micStep2HTML(){

@@ -297,6 +297,7 @@
   .read-audio-btn.speaking{color:var(--blue);background:var(--blue-soft);animation:spkPulse .8s ease-in-out infinite}
   .rec-btn{background:var(--teal-soft);border-color:#BFE6D6;color:#0F6E56}
   .rec-btn:hover{background:#D3EEE2}
+
   /* ===== 为你推荐：对话/听力/阅读页顶部卡（各页独立，DOM 见 index.html .rec-hero） ===== */
   .rec-hero{flex:0 0 auto;margin-bottom:14px}
   .rec-hero-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;
@@ -325,6 +326,7 @@
   .rline{display:flex;gap:9px;max-width:90%;margin-bottom:14px;align-items:flex-start;animation:pop .35s ease both}
   .rline.b{margin-left:auto;flex-direction:row-reverse}
   .rline.mono{max-width:100%}
+  .rline.playing .rbubble{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft)}
   .rspk{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
     font-size:11px;font-weight:700;background:var(--blue-soft);color:var(--blue)}
   .rline.b .rspk{background:var(--brand-soft);color:var(--brand)}
@@ -1059,10 +1061,12 @@
   .listen-card-sub{font-size:12px;color:var(--muted);margin-top:6px}
   .listen-card-audio{font-size:11.5px;color:var(--muted);margin-top:6px;opacity:.85}
   .listen-loading{font-size:13px;color:var(--muted);padding:18px 4px}
-  .read-back{display:none}
   .listen-back{border:none;background:none;color:var(--brand);font-size:13px;cursor:pointer;
     padding:4px 0;margin-bottom:6px}
   .listen-back:hover{text-decoration:underline}
+  .read-back{display:none;border:none;background:none;color:var(--brand);font-size:13px;cursor:pointer;
+    padding:4px 0;margin-bottom:6px}
+  .read-back:hover{text-decoration:underline}
   .listen-ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0;
     background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
   .listen-variants,.listen-speeds{display:flex;gap:6px}
@@ -1207,21 +1211,29 @@
 @media(max-width:768px){
 
   /* ---- 容器：宽度自适应 + 底部让位导航栏（env 不支持时回退到上一条声明） ---- */
-  .wrap{padding:12px 12px 86px;height:100dvh}
-  .wrap{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
-  .top{margin-bottom:14px;gap:10px}
+  .wrap{padding:12px 12px 66px;height:100dvh}
+  .wrap{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  /* 顶部压成一行：品牌标语/等级条/头像在小屏隐藏，只留 logo+标题+连续天数（留存激励） */
+  .top{margin-bottom:10px;gap:8px;flex-wrap:nowrap;align-items:center}
+  .brand p,.brand-en,.level-pill,.avatar{display:none}
+  .brand h1{font-size:16px}
+  .logo{width:36px;height:36px;font-size:20px;border-radius:11px}
+  .top-right{gap:6px}
+  .streak-pill{padding:5px 10px;font-size:11.5px}
+  /* 页脚在手机隐藏（文案+两个次要入口），入口已迁到「更多」抽屉 */
+  .foot{display:none}
   .view-tabs{display:none}
 
   /* ---- 底部固定导航：5 高频入口 +「⋯ 更多」 ---- */
   .m-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;
     background:var(--surface);border-top:1px solid var(--line);
-    box-shadow:0 -6px 18px rgba(60,50,30,.08);padding:5px 4px}
-  .m-nav{padding-bottom:calc(5px + env(safe-area-inset-bottom))}
-  .m-nav-btn{flex:1;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;
-    justify-content:center;gap:2px;border:none;background:none;cursor:pointer;font-family:inherit;
-    color:var(--muted);padding:4px 2px;border-radius:12px}
-  .m-nav-ico{font-size:20px;line-height:1}
-  .m-nav-txt{font-size:10.5px;line-height:1.2;font-weight:600}
+    box-shadow:0 -6px 18px rgba(60,50,30,.08);padding:3px 4px}
+  .m-nav{padding-bottom:calc(3px + env(safe-area-inset-bottom))}
+  .m-nav-btn{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:1px;border:none;background:none;cursor:pointer;font-family:inherit;
+    color:var(--muted);padding:3px 2px;border-radius:12px}
+  .m-nav-ico{font-size:19px;line-height:1}
+  .m-nav-txt{font-size:10px;line-height:1.2;font-weight:600}
   .m-nav-btn.on{color:var(--brand);background:var(--brand-soft)}
 
   /* ----「更多」全屏抽屉（zIndex 45：< 50 遮罩层、> 40 底栏） ---- */
@@ -1281,8 +1293,8 @@
 
   /* ---- 其他移动端细节：头部可换行、toast 抬到导航栏之上 ---- */
   .chat-h{flex-wrap:wrap}
-  .toast{bottom:78px}
-  .toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+  .toast{bottom:60px}
+  .toast{bottom:calc(60px + env(safe-area-inset-bottom))}
 }
 
 /* 桌面保险：底部导航/抽屉只在 ≤768px 存在（resize 残留态兜底） */
@@ -1358,10 +1370,23 @@
 .mic-mini{border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:12.5px;
   padding:7px 14px;border-radius:999px;cursor:pointer;margin-top:12px}
 .mic-mini:hover{border-color:var(--brand);color:var(--brand)}
+/* 失败态出口：重新检测 + 跳过自测去打字，两条路并排 */
+.mic-escape{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.mic-escape .mic-mini{margin-top:0}
+.mic-skip{border:1px solid var(--brand);background:var(--brand-soft);color:var(--brand);font-size:12.5px;
+  font-weight:600;padding:7px 14px;border-radius:999px;cursor:pointer}
+.mic-skip:hover{background:var(--brand);color:#fff}
 
 /* ---- 移动端（与 .m- 段同断点）：触控 ≥44px、字号下限 ---- */
 @media(max-width:768px){
+  .mic-wrap{gap:10px}
+  .mic-card{padding:12px 14px}
+  .mic-head h2{font-size:17px}
+  .mic-head p{font-size:12px;line-height:1.5}
   .mic-play,.mic-next,.mic-mini,.mic-play2{min-height:44px}
+  .mic-skip{min-height:44px}
+  .mic-escape{flex-direction:column;align-items:stretch}
+  .mic-escape .mic-mini,.mic-skip{width:100%}
   .mic-rec-btn{min-height:46px;font-size:15px;width:100%}
   .mic-rec-row{flex-direction:column;align-items:stretch}
   .mic-rec-status{text-align:center}

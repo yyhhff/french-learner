@@ -144,6 +144,16 @@ const state = {
     cards:null,         // GET /api/grammar/cards 的 items（含 patterns，懒加载）
     available:true,     // 卡库端点是否可用（失败则不出 chip/banner）
     bannerDismissed:false // 复习 banner 手动收起后本会话不再打扰
+  },
+  // TASK-0116 S9 剧情模式：客户端只存证据与展示态，不存任何判定结果
+  vn:{
+    run_id:null,
+    scene:null,
+    step_no:0,
+    content_version:'',
+    affinity_config_version:'',
+    pendingTurnIds:[],  // 本步累计的 dialogue_turn_ids（来自 chat 的 user_turn_id）
+    currentIdemKey:null // 每步新键；重试复用同一键
   }
 };
 

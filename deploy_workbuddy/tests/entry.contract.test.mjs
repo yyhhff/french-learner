@@ -114,8 +114,9 @@ test('sw.js: js/views/ 下每个模块都被 SHELL_JS 覆盖（新增视图未�
   const missing = actual.filter(p => !shellJs.has(p));
   assert.deepEqual(missing, [], `以下视图模块未登记进 sw.js SHELL_JS 预缓存清单: ${missing.join(', ')}`);
   // SHELL_JS 只装 views 模块 + VN 纯函数（main.js 在 SHELL_CORE，store/api 由运行时 cache-first 兜底）
+  // TASK-0137：新增 /js/health.js（可恢复健康检查纯函数，与 frontend 镜像同步）
   const extra = [...shellJs].filter(p => !actual.includes(p)
-    && !['/js/api.js', '/js/store.js', '/js/vn_engine.js', '/js/vn_semantic.js'].includes(p));
+    && !['/js/api.js', '/js/store.js', '/js/vn_engine.js', '/js/vn_semantic.js', '/js/health.js'].includes(p));
   assert.deepEqual(extra, [], `SHELL_JS 含磁盘上不存在的多余条目: ${extra.join(', ')}`);
 });
 

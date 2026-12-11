@@ -21,7 +21,8 @@ import { achievementCardHTML, dailyGoalsCardHTML, microProgressCardHTML, renderG
 import { listenBack, listenFinish, listenOpen, listenPickLevel, listenPlay, listenPlayAll, listenSetSpeed, listenSetVariant, listenSubmit, listenToggleDictation, listenToggleLoop, switchListenView } from './views/listen.js';
 import { closeOnboarding, closeRetention, goOnboardingTarget, maybeShowOnboarding, maybeShowRetention, onboardingSeen, reopenOnboarding, retentionContinue, showOnboardingStep } from './views/onboarding.js';
 import { applyPronProgressItem, buildPronIndex, closePronBook, closePronCard, dismissPronTip, findRulesForCard, loadPronData, loadPronDetails, loadPronProgress, loadPronSummaries, maybeShowPronTip, normIpa, openPronBook, openPronCard, openPronCardForNoRule, postPronProgress, pronBadgeHTML, pronFocusLabel, pronKey, pronLearnedTotal, pronProgressHTML, pronStageOf, pronTotalRules, renderPronBook, renderPronCard, switchPronCard, updatePronBookEntry, updatePronCardProgressUI } from './views/pron.js';
-import { applyCollectResult, collectAllWords, collectReadWord, gentleReadNote, loadReadLevels, markReadComplete, openReadText, postCollect, readBack, recommendNext, renderReadLevels, renderReadLines, renderReadTexts, renderReadWords, selectReadLevel, setOffline, showReadDetail } from './views/reading.js';
+import { applyCollectResult, collectAllWords, collectReadWord, gentleReadNote, loadReadLevels, markReadComplete, openReadText, postCollect, readBack, recommendNext, renderReadLevels, renderReadLines, renderReadTexts, renderReadWords, selectReadLevel, setOffline, setOnline, showReadDetail } from './views/reading.js';
+import { createHealthWatch } from './health.js';
 import { closeReview, doReview, openReview, readOfflineNote, renderReviewCard, updateReadVocabBadge } from './views/review.js';
 import { ipaEq, levDistance, pronShadowReset, pronShadowSection, scoreShadow, shadowFeedback, shadowSelfAssess, stringSim, toggleShadowRecord, transcribeShadowAudio } from './views/shadow.js';
 import { speakCatAnswer, speakCatBegin, speakCatRestart, speakReportReload, switchSpeakingView } from './views/speaking.js';
@@ -36,6 +37,33 @@ import { vnInit, vnStart, vnReset, vnRefreshState, vnChoose, vnSetChannel, vnSet
 // VN 状态机与几处 inline 逻辑按历史约定读 window.state；store.js 的 state 是模块作用域，
 // 不挂出来会让 vnInit 静默 no-op（剧情页空白）。这是装配层的唯一出口。
 window.state = state;
+
+// TASK-0137：健康监控器单例——重复 init 不叠加定时器/事件监听；只在云闸门通过后才创建/启动。
+let healthWatch = null;
+function getHealthWatch(){
+  if(!healthWatch){
+    healthWatch = createHealthWatch({
+      probe: () => apiRequest('/api/health'),
+      getAppOnline: () => state.online,
+      onTransition: async (online) => {
+        if(online){
+          const ok = await setOnline().catch(() => false);
+          if(!ok && healthWatch) healthWatch.forceOffline(); // 拉回真实数据失败，下一轮继续尝试
+        }else{
+          setOffline();
+        }
+      }
+    });
+  }
+  return healthWatch;
+}
+// 业务侧主动降级（数据拉取失败等）也同步监控器，避免恢复时被判为「状态未变」而错过 setOnline。
+function goOffline(){
+  setOffline();
+  if(healthWatch) healthWatch.forceOffline();
+}
+window.addEventListener('pagehide', () => { if(healthWatch) healthWatch.stop(); });
+window.addEventListener('pageshow', (e) => { if(e.persisted && healthWatch) healthWatch.start(); });
 
 function showCloudGate(reason){
   const box = document.createElement('div');
@@ -99,13 +127,10 @@ async function init(){
     }, {passive:true});
   }
 
-  // 先健康检查：网络不通即进入离线演示模式
-  try {
-    const health = await apiRequest('/api/health');
-    if(health==null){ setOffline(); }
-  }catch(e){
-    setOffline();
-  }
+  // TASK-0137：有界重试健康检查——单次抖动不离线，连续失败到阈值才降级；
+  // 探测与后续恢复轮询都只在云闸门通过后的会话内存在。
+  const watch = getHealthWatch();
+  await watch.checkNow();
 
   if(state.online){
     try {
@@ -118,14 +143,14 @@ async function init(){
       state.cards  = Array.isArray(cards)  ? cards  : [];
       state.profile = profile || FALLBACK_PROFILE;
     }catch(e){
-      setOffline();
+      goOffline();
     }
     // TASK-0060 留存数据单独拉取（增益功能，失败不拖垮首屏/不误进离线）
     try { const rt = await apiRequest('/api/retention'); if(rt) state.retention = rt; } catch(e){}
   }
 
   if(!state.scenes.length){
-    setOffline();
+    goOffline();
     state.scenes = FALLBACK_SCENES.slice();
   }
   if(!state.cards.length) state.cards = buildFallbackCards();
@@ -147,6 +172,8 @@ async function init(){
   maybeShowOnboarding();
   // TASK-0060：留存温和浮层（onboarding 未完成时不抢弹；有「接着上次」才弹）
   if(!obPending) maybeShowRetention();
+  // TASK-0137：后台恢复探测（固定间隔 + 回到前台即时重试），成功自动 setOnline()
+  watch.start();
 }
 
 // 发布全部顶层函数到 window：原单文件脚本里 function 声明天然是全局的，
@@ -284,6 +311,7 @@ window.sendTyped = sendTyped;
 window.sentenceTokensHTML = sentenceTokensHTML;
 window.setMicStatus = setMicStatus;
 window.setOffline = setOffline;
+window.setOnline = setOnline; // TASK-0137：真机测试可手动触发恢复
 window.shadowFeedback = shadowFeedback;
 window.shadowSelfAssess = shadowSelfAssess;
 window.showAssessmentPane = showAssessmentPane;

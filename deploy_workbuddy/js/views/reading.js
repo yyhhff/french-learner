@@ -283,10 +283,43 @@ function setOffline(){
   if(!state.scenes.length) state.scenes = FALLBACK_SCENES.slice();
   if(!state.cards.length) state.cards = buildFallbackCards();
   if(!state.profile) state.profile = FALLBACK_PROFILE;
-  document.getElementById('offlineBadge').classList.remove('hidden');
+  const badge = document.getElementById('offlineBadge');
+  if(badge) badge.classList.remove('hidden');
   renderTop(); renderScenes(); renderLedger();
+}
+
+/**
+ * TASK-0137：健康恢复后回到在线模式。
+ * 重新拉取真实 scenes/cards/profile（与 init 同一套逻辑），失败则保持离线不动；
+ * 成功后隐藏离线徽标、重渲染，并刷新当前场景对话（复用 window.selectScene 出口，避免循环 import）。
+ */
+async function setOnline(){
+  if(state.online) return true;
+  let scenes, cards, profile;
+  try{
+    [scenes, cards, profile] = await Promise.all([
+      apiRequest('/api/scenes'),
+      apiRequest('/api/cards'),
+      apiRequest('/api/profile')
+    ]);
+  }catch(e){
+    return false;
+  }
+  if(!Array.isArray(scenes) || !scenes.length || profile == null) return false; // 没拿到真实数据就不谎报在线
+  state.scenes = scenes;
+  state.cards = Array.isArray(cards) ? cards : [];
+  state.profile = profile;
+  state.online = true;
+  const badge = document.getElementById('offlineBadge');
+  if(badge) badge.classList.add('hidden');
+  renderTop(); renderScenes(); renderLedger(); updateReadVocabBadge();
+  const id = state.currentSceneId || (state.scenes[0] && state.scenes[0].id);
+  if(id && typeof window !== 'undefined' && typeof window.selectScene === 'function'){
+    Promise.resolve(window.selectScene(id, { withHistory:false })).catch(() => {});
+  }
+  return true;
 }
 
 /* ---------- 初始化 ---------- */
 
-export { applyCollectResult, collectAllWords, collectReadWord, gentleReadNote, loadReadLevels, markReadComplete, openReadText, postCollect, readBack, recommendNext, renderReadLevels, renderReadLines, renderReadTexts, renderReadWords, selectReadLevel, setOffline, showReadDetail };
+export { applyCollectResult, collectAllWords, collectReadWord, gentleReadNote, loadReadLevels, markReadComplete, openReadText, postCollect, readBack, recommendNext, renderReadLevels, renderReadLines, renderReadTexts, renderReadWords, selectReadLevel, setOffline, setOnline, showReadDetail };

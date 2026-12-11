@@ -14,16 +14,16 @@
  * 非安全上下文（局域网 http://192.168.x.x）下 navigator.serviceWorker 不存在，注册脚本静默降级（见 index.html），
  *   局域网行为与 v4.0 完全一致（诚实降级，不伪造离线功能）。
  */
-const CACHE = 'yaya-cache-v15'; /* TASK-0125：语义判定 enforce 上线，SEMANTIC_V2_ENABLED=true，升版强制刷新 */
+const CACHE = 'yaya-cache-v19'; /* TASK-0137：可恢复健康检查（有界重试 + 后台自恢复），升版强制刷新（历史镜像同步） */
 
 /* 核心壳：addAll 任一失败会阻断 install，只放最稳的六个入口（auth.js 放这里保证强预缓存） */
-const SHELL_CORE = ['/', '/index.html', '/login.html', '/styles.css?v=43', '/js/main.js?v=9', '/js/auth.js'];
+const SHELL_CORE = ['/', '/index.html', '/login.html', '/styles.css?v=43', '/js/main.js?v=14', '/js/auth.js'];
 
 /* JS 模块图：main.js 静态 import 的视图模块清单（auth.js 属核心壳，放在上面的 SHELL_CORE 里）。
  * 单个失败不阻断 install（Promise.allSettled 兜底）；且首次在线访问时 fetch 拦截的
  * cache-first 也会逐一补缓存——预缓存是快路径，运行时缓存是兜底，双保险。 */
 const SHELL_JS = [
-  '/js/api.js', '/js/store.js',
+  '/js/api.js', '/js/health.js' /* TASK-0137 可恢复健康检查 */, '/js/store.js',
   '/js/views/a1-path.js', '/js/views/assessment.js', '/js/views/audio.js', '/js/views/chat.js',
   '/js/views/exam.js', '/js/views/feedback.js', '/js/views/grammar.js', '/js/views/growth.js',
   '/js/views/listen.js', '/js/views/miccheck.js', '/js/views/onboarding.js', '/js/views/pron.js', '/js/views/pron_coach.js',

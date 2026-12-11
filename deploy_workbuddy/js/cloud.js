@@ -267,8 +267,9 @@ export function cloudUidNumber(uid) {
 // 每一次调用都带 system 消息（平台强制要求，缺失会被拒绝）。
 export async function llmText({ system, prompt, conversationId, temperature }) {
   const sdk = getCloud();
-  const { data: models, error: listError } = await sdk.llm.models.list();
-  if (listError) throw listError;
+  // SDK 的 llm.models.list() 返回裸数组（官方文档 + 真机取证），非 {data,error}；
+  // 解构成 {data} 会拿到 undefined → 空数组 → 误报"暂时没有可用的模型"。SDK 失败会 throw。
+  const models = await sdk.llm.models.list();
   const model = (models || []).find((m) => m.disabled !== true);
   if (!model) throw new Error('暂时没有可用的模型');
   const messages = [

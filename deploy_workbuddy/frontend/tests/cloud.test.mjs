@@ -6,6 +6,10 @@ let invited = false;
 let getUserCalls = 0;
 let lastMessages = [];
 let lastVerifyParams = null;
+// TASK-0132：真实 SDK 的 llm.models.list() 返回裸数组，不是 {data,error}。
+// mock 必须如实返回裸数组，才能锁住 llmText 的正确解包（改回 {data} 解构则本测试红）。
+let modelsResult = [{ id: 'test-model', disabled: false }];
+let lastModel = null;
 
 const store = new Map();
 globalThis.localStorage = {
@@ -37,11 +41,12 @@ const fake = {
   },
   llm: {
     models: {
-      async list() { return { data: [{ id: 'test-model', disabled: false }], error: null }; }
+      async list() { return modelsResult; }
     },
     chat: {
       completions: {
-        create: async function* ({ messages }) {
+        create: async function* ({ model, messages }) {
+          lastModel = model;
           lastMessages = messages;
           yield { choices: [{ delta: { role: 'assistant', content: '' } }] };
           yield { choices: [{ delta: { content: 'Bonjour' } }] };
@@ -112,6 +117,23 @@ const text = await m.llmText({ system: '你是法语老师', prompt: '重述这�
 assert.equal(text, 'Bonjour !');
 assert.equal(lastMessages[0].role, 'system');
 assert.equal(lastMessages[1].role, 'user');
+// TASK-0132 契约锁：裸数组（含 disabled 标记）必须取到正确 model.id 并传给 create；
+// 旧代码把裸数组解构成 {data} 会拿到 undefined → 这里必红，防回归。
+assert.equal(lastModel, 'test-model');
+
+// TASK-0132 降级路径：models.list() 返回空数组 → 抛"暂时没有可用的模型"，不崩在 .find。
+modelsResult = [];
+await assert.rejects(
+  () => m.llmText({ system: 'x', prompt: 'y' }),
+  /暂时没有可用的模型/
+);
+modelsResult = [{ id: 'test-model', disabled: false }];
+
+// disabled:true 的模型被跳过，取下一个可用模型。
+modelsResult = [{ id: 'off', disabled: true }, { id: 'on' }];
+await m.llmText({ system: 'x', prompt: 'y' });
+assert.equal(lastModel, 'on'); // disabled 字段服务端未显式给出时 model.id 仍可用
+modelsResult = [{ id: 'test-model', disabled: false }];
 
 // ===== TASK-0119：relay fetch 包装器行为级用例 =====
 // getCloud() 已被上面的闸门用例触发，SDK 应收到我们注入的 fetch 包装器。

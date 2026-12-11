@@ -124,7 +124,8 @@ const fake = {
     }
   },
   llm: {
-    models: { async list() { return { data: [{ id: 'test-model', disabled: false }], error: null }; } },
+    // TASK-0132：真实 SDK 的 models.list() 返回裸数组，非 {data,error}。
+    models: { async list() { return [{ id: 'test-model', disabled: false }]; } },
     chat: { completions: { create: async function* () {
       yield { choices: [{ delta: { content: llmTextValue } }] };
     } } }

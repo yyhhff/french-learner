@@ -1,6 +1,6 @@
 // Wave 0 入口：装配所有模块，发布函数到 window（保 inline onclick），执行顶层副作用。
 import { apiRequest } from './api.js';
-import { requireInvitedUser, cloudUidNumber, signOut } from './cloud.js?v=11';
+import { requireInvitedUser, cloudUidNumber, signOut } from './cloud.js?v=12';
 import {
   bootstrapAuth, redirectToLogin, setCurrentUid, isAuthOffline,
   getCsrf, setCsrf, uidKey, currentUid, clearSession, switchFamilyMember,

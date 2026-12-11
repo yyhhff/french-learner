@@ -235,17 +235,44 @@ test('装配契约：main.js 接监控器、暴露 setOnline；reading.js 导出
   assert.match(main, /window\.setOnline = setOnline/);
   assert.match(main, /await watch\.checkNow\(\)/);
   assert.match(main, /watch\.start\(\)/);
-  assert.match(reading, /async function setOnline\(\)/);
+  assert.match(reading, /async function setOnline\([^)]*\)/);
   assert.match(reading, /setOffline, setOnline, showReadDetail/);
 });
 
-test('装配契约：frontend 与历史镜像的 sw/index 版本号一致（v19 / ?v=14）', () => {
+test('装配契约：frontend 与历史镜像的 sw/index 版本号一致（v20 / ?v=15）', () => {
   for(const dir of [FRONTEND, DEPLOY]){
     const sw = readFileSync(join(dir, 'sw.js'), 'utf8');
     const index = readFileSync(join(dir, 'index.html'), 'utf8');
-    assert.match(sw, /const CACHE = 'yaya-cache-v19'/);
-    assert.match(sw, /\/js\/main\.js\?v=14/);
+    assert.match(sw, /const CACHE = 'yaya-cache-v20'/);
+    assert.match(sw, /\/js\/main\.js\?v=15/);
     assert.match(sw, /'\/js\/health\.js'/);
-    assert.match(index, /js\/main\.js\?v=14/);
+    assert.match(index, /js\/main\.js\?v=15/);
+  }
+});
+
+test('真机回归：setOnline 不因云版 /api/* 返回空而拒绝回在线', () => {
+  // 云服务版本地后端 /api/scenes 返 object、/api/profile 返 null；
+  // 在线语义=health OK，恢复函数不得以拉取业务 API 成功为前提。
+  for(const dir of [FRONTEND, DEPLOY]){
+    const src = readFileSync(join(dir, 'js/views/reading.js'), 'utf8');
+    const m = src.match(/async function setOnline\([^)]*\)\{[\s\S]*?\n\}/);
+    assert.ok(m, 'reading.js 找不到 setOnline 函数体');
+    const body = m[0];
+    // 不能再有「profile == null 就 return false」这类把业务数据当在线前提的判断
+    assert.doesNotMatch(body, /profile\s*==\s*null\)\s*return false/);
+    // catch（业务端点失败）里不能再 return false —— 注释除外
+    const codeNoComments = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    assert.doesNotMatch(codeNoComments, /catch\s*\(e\)\s*\{\s*return false/);
+    // 必须无条件置回在线
+    assert.match(codeNoComments, /state\.online\s*=\s*true/);
+  }
+});
+
+test('真机回归：main.js init 业务数据拉取失败不再 goOffline 污染在线态', () => {
+  for(const dir of [FRONTEND, DEPLOY]){
+    const src = readFileSync(join(dir, 'js/main.js'), 'utf8');
+    // init 的业务数据 try 块里不应出现 goOffline()（只允许 health 监控器回调与 goOffline 定义）
+    const goOfflineCalls = (src.match(/goOffline\(\)/g) || []).length;
+    assert.equal(goOfflineCalls, 0, 'main.js 不应再有任何 goOffline() 调用（业务失败只降级数据，不切离线）');
   }
 });

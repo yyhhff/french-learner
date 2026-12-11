@@ -47,8 +47,9 @@ function getHealthWatch(){
       getAppOnline: () => state.online,
       onTransition: async (online) => {
         if(online){
+          // TASK-0139：健康 OK + 云闸门已过即可回在线，setOnline 不再被 /api/* 空壳否决。
           const ok = await setOnline().catch(() => false);
-          if(!ok && healthWatch) healthWatch.forceOffline(); // 拉回真实数据失败，下一轮继续尝试
+          if(!ok && healthWatch) healthWatch.forceOffline(); // 渲染异常兜底，下一轮继续尝试
         }else{
           setOffline();
         }
@@ -57,11 +58,8 @@ function getHealthWatch(){
   }
   return healthWatch;
 }
-// 业务侧主动降级（数据拉取失败等）也同步监控器，避免恢复时被判为「状态未变」而错过 setOnline。
-function goOffline(){
-  setOffline();
-  if(healthWatch) healthWatch.forceOffline();
-}
+// TASK-0139：setOffline 只由 health 连续失败（watch）与云闸门失败触发；
+// 业务数据端点失败一律降级到 fallback，不再拖垮在线态。
 window.addEventListener('pagehide', () => { if(healthWatch) healthWatch.stop(); });
 window.addEventListener('pageshow', (e) => { if(e.persisted && healthWatch) healthWatch.start(); });
 
@@ -96,6 +94,7 @@ async function init(){
       redirectToLogin(location.pathname + location.search);
       return;
     }
+    setOffline(); // TASK-0139：云闸门失败是离线态的合法触发之一（health 之外的唯一入口）
     showCloudGate(gate.reason);
     return;
   }
@@ -139,19 +138,20 @@ async function init(){
         apiRequest('/api/cards'),
         apiRequest('/api/profile')
       ]);
-      state.scenes = Array.isArray(scenes) ? scenes : [];
-      state.cards  = Array.isArray(cards)  ? cards  : [];
-      state.profile = profile || FALLBACK_PROFILE;
+      // 云版本地后端 /api/* 是空壳（scenes 返 object / profile 返 null），拿不到就保留空、
+      // 由下方 fallback 兜底；数据缺失只降级内容，不改在线态（在线由 health 探测决定）。
+      if(Array.isArray(scenes) && scenes.length) state.scenes = scenes;
+      if(Array.isArray(cards) && cards.length) state.cards = cards;
+      if(profile != null) state.profile = profile;
     }catch(e){
-      goOffline();
+      // 业务端点失败不拖垮在线态：仅降级内容，不 goOffline 污染 health 监控器。
     }
     // TASK-0060 留存数据单独拉取（增益功能，失败不拖垮首屏/不误进离线）
     try { const rt = await apiRequest('/api/retention'); if(rt) state.retention = rt; } catch(e){}
   }
 
   if(!state.scenes.length){
-    goOffline();
-    state.scenes = FALLBACK_SCENES.slice();
+    state.scenes = FALLBACK_SCENES.slice(); // 数据兜底，不切离线
   }
   if(!state.cards.length) state.cards = buildFallbackCards();
   if(!state.profile) state.profile = FALLBACK_PROFILE;

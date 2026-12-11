@@ -46,6 +46,7 @@
 | 5 | 语义影子模式（TASK-0124，已完成） | 无需再领号 | 48 条评测集 + schema 契约 + 离线跑批脚本（零写入）；**WorkBuddy LLM 脱敏盲判对拍全绿**：A 硬边界 100%、B 方向一致 91.67%、verdict=可评估接入 | 判定质量已达标；但「可评估接入」≠「已接入」，正式接主线仍需单独任务+护栏设计，决定权在用户 |
 | 6 | 语义判定正式接入 | TASK-0125/0133（已归档） | LLM 5 键判定随 RPC 提交 + SQL ±1 微调 + enforce；真机 `148613` 验出 `verdict=FULL` 落库 | 已签收；模型偏好 `deepseek-v4.1-flash` 解决 auto 25.7s 超时；本版 `speech_act`/`vn_events.json` 规则 LOCKED 未动 |
 | 7 | E2E 登录态根治 + step_no bug | TASK-0134/0135/0136（已归档） | 持久化 session（yaya-e2e --restore）登录一次后续零验证码；修复 step_no 字符串/数字类型不匹配（剧情只能推进一幕）→ 真机连续推进到 step 6 | 4.5 consent 闸门（好感度升 L3=9分）自然剧情未触发 + daemon 超时，按 runbook 保留 `[~]`；闸门逻辑已由 0131 受控 state 验证 |
+| 8 | 两遗留 bug 根治 + 在线语义收敛 | TASK-0137/0138/0139（已归档） | health 抖动可恢复（有界重试+状态机+后台自恢复）；云端 `global_forbidden` 34→权威 4 条根治 doctor 幕 41005（golden 58/58+云端函数级验证）；真机发现 setOnline 依赖云版空壳 `/api/*` 致永久离线，收敛为「在线=health+云闸门」→ 二次发布 v20/?v=15 真机 setOffline→setOnline 闭环通过 | doctor 幕完整 UI 剧情未单独跑（标 `[~]`，规则层真值已由云端真实 PG 验证；改 JS 必升 SW 缓存版本，cache-first 需新 SW 激活后再 reload 一次才生效 |
 
 ---
 

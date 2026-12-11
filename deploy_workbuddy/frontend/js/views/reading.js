@@ -289,27 +289,32 @@ function setOffline(){
 }
 
 /**
- * TASK-0137：健康恢复后回到在线模式。
- * 重新拉取真实 scenes/cards/profile（与 init 同一套逻辑），失败则保持离线不动；
- * 成功后隐藏离线徽标、重渲染，并刷新当前场景对话（复用 window.selectScene 出口，避免循环 import）。
+ * TASK-0139：纯函数——回在线时的数据合并规则。
+ * 云服务版的 /api/scenes|cards|profile 是空壳（object / [] / null），
+ * 只有结构有效且非空的载荷才算「更好数据」，否则一律保留现有 fallback / 云 SDK 数据。
  */
-async function setOnline(){
+export function mergeOnlineData(current, fetched){
+  const base = current || {};
+  const f = fetched || {};
+  return {
+    scenes: (Array.isArray(f.scenes) && f.scenes.length) ? f.scenes : base.scenes,
+    cards: (Array.isArray(f.cards) && f.cards.length) ? f.cards : base.cards,
+    profile: f.profile != null ? f.profile : base.profile
+  };
+}
+
+/**
+ * TASK-0139：云版本「在线」= health 探测 OK + 云登录闸门已过，与 /api/* 是否有数据无关。
+ * 健康恢复后直接回在线、隐藏离线徽标、重渲染现有数据；不再把 /api/* 空壳当否决条件，
+ * 也不清空/强拉业务数据。仅当调用方传入确实更好的载荷时才替换（可选参数）。
+ */
+async function setOnline(better){
   if(state.online) return true;
-  let scenes, cards, profile;
-  try{
-    [scenes, cards, profile] = await Promise.all([
-      apiRequest('/api/scenes'),
-      apiRequest('/api/cards'),
-      apiRequest('/api/profile')
-    ]);
-  }catch(e){
-    return false;
-  }
-  if(!Array.isArray(scenes) || !scenes.length || profile == null) return false; // 没拿到真实数据就不谎报在线
-  state.scenes = scenes;
-  state.cards = Array.isArray(cards) ? cards : [];
-  state.profile = profile;
   state.online = true;
+  const merged = mergeOnlineData(state, better);
+  state.scenes = merged.scenes;
+  state.cards = merged.cards;
+  state.profile = merged.profile;
   const badge = document.getElementById('offlineBadge');
   if(badge) badge.classList.add('hidden');
   renderTop(); renderScenes(); renderLedger(); updateReadVocabBadge();

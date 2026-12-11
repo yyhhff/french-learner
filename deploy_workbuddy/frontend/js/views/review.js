@@ -4,7 +4,6 @@ import { speak } from './audio.js';
 import { renderLedger } from './chat.js';
 import { refreshGrammarBanner } from './grammar.js';
 import { renderGrowth } from './growth.js';
-import { setOffline } from './reading.js';
 
 let reviewQueue = [], reviewIdx = 0;
 
@@ -32,7 +31,7 @@ async function openReview(){
         return;
       }
     }catch(e){
-      setOffline();
+      // TASK-0139：复习卡拉取失败只用本地卡库，不切在线态
       reviewQueue = state.cards.slice();
     }
   }else{
@@ -92,7 +91,7 @@ async function doReview(rating){
       if(res==null) return; // 业务错误已提示，留在本卡
       interval = res.interval_days;
     }catch(e){
-      setOffline();
+      // TASK-0139：复习上报失败按本地间隔继续，不切在线态
       interval = OFFLINE_INTERVAL[rating];
     }
   }else{

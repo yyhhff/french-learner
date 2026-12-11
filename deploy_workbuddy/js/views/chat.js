@@ -3,7 +3,6 @@ import { FALLBACK_DETAILS, FALLBACK_PROFILE, FALLBACK_SCENES, RECAST_RULES, TRY_
 import { speak } from './audio.js';
 import { grammarInlineHTML } from './grammar.js';
 import { findRulesForCard, pronFocusLabel } from './pron.js';
-import { setOffline } from './reading.js';
 import { openWordPopover, toggleLinkingInline } from './word-popover.js';
 
 function renderTop(){
@@ -201,7 +200,7 @@ async function selectScene(id, opts){
     try {
       detail = await apiRequest('/api/scenes/'+encodeURIComponent(id));
     }catch(e){
-      setOffline();
+      // TASK-0139：业务端点失败只降级到场景 fallback，不改在线态（在线由 health + 云闸门决定）
       detail = null;
     }
     if(detail==null) detail = detailFromFallback(id);
@@ -343,7 +342,7 @@ async function submitUserText(text, rawText){
       if(added){ renderVocab(); renderLedger(); }
     }
   }catch(e){
-    setOffline();
+    // TASK-0139：对话业务端点失败走本地 fallback，不切离线（避免云版误判）
     state.chatLog[userIdx].cn = '（离线演示，暂无中文翻译）';
     applyChatResult(fallbackChat(state.currentSceneId, text));
   }

@@ -239,14 +239,14 @@ test('装配契约：main.js 接监控器、暴露 setOnline；reading.js 导出
   assert.match(reading, /setOffline, setOnline, showReadDetail/);
 });
 
-test('装配契约：frontend 与历史镜像的 sw/index 版本号一致（v20 / ?v=15）', () => {
+test('装配契约：frontend 与历史镜像的 sw/index 版本号一致（v21 / ?v=16）', () => {
   for(const dir of [FRONTEND, DEPLOY]){
     const sw = readFileSync(join(dir, 'sw.js'), 'utf8');
     const index = readFileSync(join(dir, 'index.html'), 'utf8');
-    assert.match(sw, /const CACHE = 'yaya-cache-v20'/);
-    assert.match(sw, /\/js\/main\.js\?v=15/);
+    assert.match(sw, /const CACHE = 'yaya-cache-v21'/);
+    assert.match(sw, /\/js\/main\.js\?v=16/);
     assert.match(sw, /'\/js\/health\.js'/);
-    assert.match(index, /js\/main\.js\?v=15/);
+    assert.match(index, /js\/main\.js\?v=16/);
   }
 });
 

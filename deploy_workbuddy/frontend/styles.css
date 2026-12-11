@@ -247,6 +247,11 @@
     font-weight:600;cursor:pointer;color:var(--muted);font-family:inherit;transition:.15s;box-shadow:var(--shadow)}
   .view-tab:hover{color:var(--brand);border-color:#F3C9B4}
   .view-tab.on{background:var(--brand-soft);border-color:#F3C9B4;color:var(--brand)}
+  /* TASK-0141 剧情模式=第一卖点：首位 tab 常驻主色高亮（未选中时也醒目） */
+  .view-tab.vn-tab-featured{background:linear-gradient(135deg,var(--brand),#F0A35E);border-color:var(--brand);
+    color:#fff;box-shadow:0 4px 14px rgba(232,121,74,.28)}
+  .view-tab.vn-tab-featured:hover,.view-tab.vn-tab-featured.on{background:linear-gradient(135deg,#E8794A,#E8853B);
+    border-color:#D8693F;color:#fff}
   .read-vocab-badge{margin-left:auto;font-size:11.5px;color:var(--teal);background:var(--teal-soft);
     border:1px solid #BFE6D6;border-radius:99px;padding:6px 13px;white-space:nowrap}
 
@@ -1028,7 +1033,24 @@
 .today-xp-bar i{display:block;height:100%;background:linear-gradient(90deg,#F0A35E,#E8853B);border-radius:99px;transition:width .5s}
 .today-xp-hint{margin-top:6px;font-size:11.5px;color:var(--muted);text-align:right}
 .today-empty{text-align:center;color:var(--muted);font-size:13px;padding:40px 0}
-/* 呀呀陪伴形象 v3：真猫贴纸（用户自家猫照片，透明底 PNG，mood 四态换图）——初见/熟悉=并排，老友/灵魂伙伴=依偎 */
+/* TASK-0141 剧情模式首屏入口：放在 #todayWrap 外，today.js 只重写 wrap.innerHTML 故不会被冲掉 */
+.vn-entry-banner{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:14px 16px;
+  border:1px solid #F3C9B4;border-radius:16px;background:linear-gradient(120deg,var(--brand-soft),#FFF4EA);
+  box-shadow:var(--shadow);cursor:pointer;font-family:inherit;text-align:left;transition:.15s}
+.vn-entry-banner:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(232,121,74,.18)}
+.vn-entry-ico{flex:none;width:40px;height:40px;border-radius:12px;background:var(--brand);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:20px}
+.vn-entry-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.vn-entry-copy b{font-size:14px;color:var(--brand)}
+.vn-entry-copy small{font-size:12px;color:var(--muted)}
+.vn-entry-cta{flex:none;font-size:12.5px;font-weight:700;color:#fff;background:var(--brand);
+  border-radius:99px;padding:8px 14px;white-space:nowrap}
+@media(max-width:768px){
+  .vn-entry-banner{padding:12px;gap:10px}
+  .vn-entry-copy small{font-size:11px}
+  .vn-entry-cta{padding:7px 10px;font-size:11.5px}
+}
+/* 呀呀陪伴形象 v3：真猫贴纸（用户自家猫照片，抠图 PNG，mood 四态换图）——初见/熟悉=并排，老友/灵魂伙伴=依偎 */
 .today-yaya-img-wrap{position:relative;flex:none;width:118px;height:96px;display:flex;align-items:center;justify-content:center}
 .today-yaya-img{max-width:118px;max-height:96px;filter:drop-shadow(0 3px 6px rgba(240,150,90,.28));transition:transform .3s}
 .today-yaya-img-wrap:hover .today-yaya-img{transform:scale(1.05) rotate(-2deg)}
@@ -1241,6 +1263,11 @@
   .m-nav-ico{font-size:19px;line-height:1}
   .m-nav-txt{font-size:10px;line-height:1.2;font-weight:600}
   .m-nav-btn.on{color:var(--brand);background:var(--brand-soft)}
+  /* TASK-0141 剧情模式底栏第一位：常驻主色胶囊，选中态也保持高对比 */
+  .m-nav-btn.vn-nav-featured{background:linear-gradient(135deg,var(--brand),#F0A35E);color:#fff;
+    box-shadow:0 3px 10px rgba(232,121,74,.28)}
+  .m-nav-btn.vn-nav-featured .m-nav-txt{font-weight:800}
+  .m-nav-btn.vn-nav-featured.on{background:linear-gradient(135deg,#E8794A,#E8853B);color:#fff}
 
   /* ----「更多」全屏抽屉（zIndex 45：< 50 遮罩层、> 40 底栏） ---- */
   .m-drawer{display:flex;flex-direction:column;position:fixed;inset:0;z-index:45;

@@ -265,12 +265,21 @@ export function cloudUidNumber(uid) {
 
 // 云 LLM：前端流式取回纯文本，业务后处理仍交后端。
 // 每一次调用都带 system 消息（平台强制要求，缺失会被拒绝）。
-export async function llmText({ system, prompt, conversationId, temperature }) {
+export async function llmText({ system, prompt, conversationId, temperature, model }) {
   const sdk = getCloud();
   // SDK 的 llm.models.list() 返回裸数组（官方文档 + 真机取证），非 {data,error}；
   // 解构成 {data} 会拿到 undefined → 空数组 → 误报"暂时没有可用的模型"。SDK 失败会 throw。
   const models = await sdk.llm.models.list();
-  const model = (models || []).find((m) => m.disabled !== true);
+  const pool = (Array.isArray(models) ? models : []).filter((m) => m && m.disabled !== true);
+  // TASK-0133：可选模型偏好（字符串或优先列表）。仅语义判定这类有严格延迟预算的调用传入；
+  // 偏好全部不在可用列表时回退原首模型，聊天/翻译不传 model 时行为完全不变。
+  const wanted = Array.isArray(model) ? model : (model ? [model] : []);
+  let picked = null;
+  for (const id of wanted) {
+    picked = pool.find((m) => m.id === id);
+    if (picked) break;
+  }
+  model = picked || pool[0];
   if (!model) throw new Error('暂时没有可用的模型');
   const messages = [
     { role: 'system', content: system || 'You are a helpful assistant. Be concise and helpful.' },

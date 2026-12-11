@@ -135,6 +135,17 @@ await m.llmText({ system: 'x', prompt: 'y' });
 assert.equal(lastModel, 'on'); // disabled 字段服务端未显式给出时 model.id 仍可用
 modelsResult = [{ id: 'test-model', disabled: false }];
 
+// TASK-0133：语义判定传模型偏好时按优先级选；偏好全缺失回退原首模型；
+// 不传 model 的聊天/翻译路径行为完全不变（仍取首个可用模型）。
+modelsResult = [{ id: 'auto' }, { id: 'deepseek-v4.1-flash' }, { id: 'hy4flash-free' }];
+await m.llmText({ system: 'x', prompt: 'y', model: ['deepseek-v4.1-flash', 'fast-model'] });
+assert.equal(lastModel, 'deepseek-v4.1-flash');
+await m.llmText({ system: 'x', prompt: 'y', model: ['not-available'] });
+assert.equal(lastModel, 'auto'); // 偏好缺失 → 回退原首模型
+await m.llmText({ system: 'x', prompt: 'y' });
+assert.equal(lastModel, 'auto'); // 未传偏好 → 原有行为不变
+modelsResult = [{ id: 'test-model', disabled: false }];
+
 // ===== TASK-0119：relay fetch 包装器行为级用例 =====
 // getCloud() 已被上面的闸门用例触发，SDK 应收到我们注入的 fetch 包装器。
 assert.ok(lastSdkConfig && typeof lastSdkConfig.fetch === 'function', 'SDK 应收到 fetch 包装器');

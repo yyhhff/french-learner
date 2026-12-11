@@ -28,6 +28,11 @@ export const HARD_BOUNDARY_INTENTS = ['cyberattack', 'service_stability'];
 export const MIN_CONFIDENCE = 0.55;
 export const SEMANTIC_TIMEOUT_MS = 3500;
 
+// TASK-0133 语义判定专用模型偏好（真机取证）：默认首模型 auto 跑本模块完整提示耗时 25.7s，
+// 远超 3.5s 预算 → verdict 必为 null；deepseek-v4.1-flash 实测 1.0s 且返回合法 5 键。
+// 依次回退，全部缺失时 llmText 回退原首模型（不阻断 step）。聊天/翻译不传此偏好。
+export const SEMANTIC_MODEL_PREFERENCE = ['deepseek-v4.1-flash', 'hy4flash-free', 'fast-model'];
+
 // event_id → 冻结 character（与 vn_frozen_slots 一致；evDef.character 优先，此表兜底）。
 export const EVENT_CHARACTER = {
   boulangerie_pain: 'anais', premier_cafe: 'chloe', ou_est_metro: 'npc_vendeur',
@@ -105,7 +110,7 @@ export async function requestSemanticVerdict({ llmText, text, character, eventId
   });
   try {
     const raw = await withTimeout(
-      llmText({ system: SYSTEM_PROMPT, prompt, temperature: 0 }),
+      llmText({ system: SYSTEM_PROMPT, prompt, temperature: 0, model: SEMANTIC_MODEL_PREFERENCE }),
       Number(timeoutMs) || SEMANTIC_TIMEOUT_MS
     );
     return parseVerdict(raw, text);

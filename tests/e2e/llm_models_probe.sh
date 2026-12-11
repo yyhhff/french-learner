@@ -20,7 +20,7 @@ set -euo pipefail
 BASE_URL="${BASE_URL:-https://yaya-french.app.workbuddy.host}"
 SHARECODE="${SHARECODE:?SHARECODE 必填}"
 INVITED_EMAIL="${INVITED_EMAIL:?INVITED_EMAIL 必填}"
-CLOUD_JS_VER="${CLOUD_JS_VER:-v=11}"
+CLOUD_JS_VER="${CLOUD_JS_VER:-v=13}"
 URL="${BASE_URL}/?sharecode=${SHARECODE}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 HOME_DIR="${HOME:-$USERPROFILE}"

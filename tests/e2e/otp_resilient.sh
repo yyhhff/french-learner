@@ -45,7 +45,7 @@ PENDING_FILE="${YAYA_OTP_PENDING_FILE:-$HOME_PENDING}"
 # 兼容回退链：主目录 → 根 data/cache → tools/data/cache（历史遗留）
 REPO_PENDING="${REPO_ROOT}/../data/cache/otp_pending.json"
 LEGACY_PENDING="${REPO_ROOT}/data/cache/otp_pending.json"
-CLOUD_JS_VER="v=11"   # 与 cloud-config.js 里 import 的版本号一致
+CLOUD_JS_VER="v=13"   # 与 cloud-config.js 里 import 的版本号一致（TASK-0133 升版）
 
 abort() { echo "!! 中止：$*" >&2; exit 1; }
 

@@ -8,7 +8,7 @@
 set -euo pipefail
 BASE_URL="${BASE_URL:-https://yaya-french.app.workbuddy.host}"
 SHARECODE="${SHARECODE:?SHARECODE 必填}"
-CLOUD_JS_VER="${CLOUD_JS_VER:-v=11}"
+CLOUD_JS_VER="${CLOUD_JS_VER:-v=13}"
 URL="${BASE_URL}/?sharecode=${SHARECODE}"
 # 默认用伪造 run_id：匿名身份对任何 run 都不能写，避免真实 run 触发语义判定 LLM 超时干扰。
 A_RUN="${1:-dab83e8d-a1b2-4c3d-8e4f-000000000000}"

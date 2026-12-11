@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SEMANTIC_V2_ENABLED, SYSTEM_PROMPT, OUTPUT_KEYS, INTENT_VALUES, FEEL_VALUES,
-  HARD_BOUNDARY_INTENTS, MIN_CONFIDENCE, EVENT_CHARACTER,
+  HARD_BOUNDARY_INTENTS, MIN_CONFIDENCE, EVENT_CHARACTER, SEMANTIC_MODEL_PREFERENCE,
   buildUserPrompt, normalizeFr, isVerbatimSubstring, parseVerdict, requestSemanticVerdict
 } from '../js/vn_semantic.js';
 
@@ -88,6 +88,15 @@ test('parseVerdict 硬边界一致时放行', () => {
     evidence_fr: "j'ai oublie" }), TEXT);
   assert.equal(v.intent, 'cyberattack');
   assert.equal(v.redline_flag, true);
+});
+
+test('TASK-0133 requestSemanticVerdict 传快速模型偏好且仍严格 5 键', async () => {
+  let seen = null;
+  const llmText = async (args) => { seen = args; return JSON.stringify(good()); };
+  const v = await requestSemanticVerdict({ llmText, text: TEXT, eventId: 'bibliotheque' });
+  assert.deepEqual(seen.model, SEMANTIC_MODEL_PREFERENCE);
+  assert.equal(seen.temperature, 0);
+  assert.equal(v.intent, 'profanity');
 });
 
 test('requestSemanticVerdict 开关关闭：直接 null，不调 provider', () => {

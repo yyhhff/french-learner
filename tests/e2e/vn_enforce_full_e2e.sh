@@ -18,7 +18,7 @@ set -euo pipefail
 BASE_URL="${BASE_URL:-https://yaya-french.app.workbuddy.host}"
 SHARECODE="${SHARECODE:?SHARECODE 必填}"
 INVITED_EMAIL="${INVITED_EMAIL:?INVITED_EMAIL 必填}"
-CLOUD_JS_VER="${CLOUD_JS_VER:-v=11}"
+CLOUD_JS_VER="${CLOUD_JS_VER:-v=13}"
 URL="${BASE_URL}/?sharecode=${SHARECODE}"
 # 默认句匹配 start seed=20261210 抽到的 premier_kilometre 幕（g_ack "on y va" + g_sport "courir/kilometre"）。
 # 无撇号：避开 bash ${VAR:-default} 默认值内单引号导致的引号失衡（TASK-0129 踩过）。

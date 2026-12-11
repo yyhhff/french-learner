@@ -2,11 +2,11 @@
 // A/A-RPC → cloud.database；C → cloud.llm + 后端后处理；B/D → 后端透传。
 import { notify } from './store.js';
 import { getCsrf, redirectToLogin, showAuthPrompt } from './auth.js';
-import { getCloud, getSession, sessionEmail, llmText, cloudUidNumber, signOut } from './cloud.js?v=13';
+import { getCloud, getSession, sessionEmail, llmText, cloudUidNumber, signOut } from './cloud.js?v=14';
 import { STATIC_DATA } from './generated/static-data.js';
 import { weightedSample } from './vn_engine.js';
 // TASK-0125 P7 语义判定：默认总开关关闭，step 链零 LLM 调用、零第 12 参（线上零影响）。
-import { SEMANTIC_V2_ENABLED, requestSemanticVerdict } from './vn_semantic.js?v=13';
+import { SEMANTIC_V2_ENABLED, requestSemanticVerdict } from './vn_semantic.js?v=14';
 
 /* ---------- 通用工具 ---------- */
 

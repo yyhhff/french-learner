@@ -28,6 +28,14 @@ function notify(msg){ const w = W(); if(w && typeof w.notify === 'function') w.n
 function esc(v){ const w = W(); if(w && typeof w.esc === 'function') return w.esc(v);
   return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
+// TASK-0136：步号只接受数字或非负整数数字串；非法值返回 null，由调用方保持原值。
+function normalizeStepNo(raw){
+  if(typeof raw !== 'number' && typeof raw !== 'string') return null;
+  if(typeof raw === 'string' && raw.trim() === '') return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && Number.isInteger(n) && n >= 0 ? n : null;
+}
+
 function ensureState(){
   const w = W();
   if(!w || !w.state) return null;
@@ -292,7 +300,9 @@ async function vnStep(){
   if(result.code === 0){
     v.versionMismatch = v.versionMismatch || versionMismatch(v, result);
     if(result.state_json) v.stateJson = result.state_json;
-    if(typeof result.step_no === 'number') v.step_no = result.step_no;
+    // 云端 RPC 返回字符串 step_no，需显式转数字；非法值不置位、保持原值。
+    const stepNo = normalizeStepNo(result.step_no);
+    if(stepNo !== null) v.step_no = stepNo;
     if(!result.replayed){
       v.pendingTurnIds = [];
       v.currentIdemKey = null;
@@ -447,5 +457,5 @@ function vnRender(){
   </div>`;
 }
 
-export { CLIENT_VERSION, vnInit, vnStart, vnReset, vnRefreshState, vnChoose,
+export { CLIENT_VERSION, normalizeStepNo, vnInit, vnStart, vnReset, vnRefreshState, vnChoose,
   vnSetChannel, vnSetAgree, vnSubmitUtterance, vnVoice, vnStep, vnRender };

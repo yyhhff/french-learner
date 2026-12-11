@@ -20,13 +20,19 @@
 #     中间用户给码的间隔里 daemon 重启也无所谓——凭证在磁盘上。
 #   - 敏感值（邮箱/分享码/验证码/token）一律不写进本文件、不打印明文。
 #
+# TASK-0135 根治：改用持久化 session（--session yaya-e2e --restore），登录态自动落盘
+#   ~/.agent-browser/sessions/，daemon 重启后自动恢复 → 登录一次，后续剧情验证零验证码。
+#   坑①~④仍在（凭证落盘/页内 SDK/不裸 fetch/不重试），本脚本继续遵守。
+#   check 命令：会话体检——登录态有效直接跑（登录无关功能用），无效才提示发码。
+#
 # 用法：
 #   export BASE_URL="https://yaya-french.app.workbuddy.host"
 #   export SHARECODE="<SHARECODE>"  INVITED_EMAIL="<受邀邮箱>"
+#   bash otp_resilient.sh check                # 会话体检：已登录则输出 OK + 邮箱
 #   bash otp_resilient.sh send                 # 阶段1：发码 + verificationId 落盘
 #   # （用户去邮箱收码，把 6 位码给主理人）
-#   bash otp_resilient.sh verify <OTP_CODE>    # 阶段2：验码 + 写入回读 id + 清理凭证
-#   bash otp_resilient.sh close                # 收尾：关闭浏览器
+#   bash otp_resilient.sh verify <OTP_CODE>    # 阶段2：验码 + 写入回读 id + 清理凭证 + 持久化
+#   bash otp_resilient.sh close                # 收尾：关闭浏览器并触发自动保存（保留登录态）
 # =============================================================================
 set -euo pipefail
 
@@ -45,20 +51,26 @@ PENDING_FILE="${YAYA_OTP_PENDING_FILE:-$HOME_PENDING}"
 # 兼容回退链：主目录 → 根 data/cache → tools/data/cache（历史遗留）
 REPO_PENDING="${REPO_ROOT}/../data/cache/otp_pending.json"
 LEGACY_PENDING="${REPO_ROOT}/data/cache/otp_pending.json"
-CLOUD_JS_VER="v=13"   # 与 cloud-config.js 里 import 的版本号一致（TASK-0133 升版）
+CLOUD_JS_VER="v=14"   # 与前端 import 的 cloud.js 版本号一致（TASK-0136 升 v14）
+
+# TASK-0135：持久化 session —— 登录态自动落盘 ~/.agent-browser/sessions/，
+# daemon 重启后 --restore 自动恢复。所有 agent-browser 调用统一走 AB。
+# 可用 YAYA_E2E_SESSION 覆盖会话名（默认 yaya-e2e）。
+SESSION_NAME="${YAYA_E2E_SESSION:-yaya-e2e}"
+AB() { agent-browser --session "$SESSION_NAME" --restore "$@"; }
 
 abort() { echo "!! 中止：$*" >&2; exit 1; }
 
 cmd_send() {
   echo "== [send] 打开页面并发码（单命令内完成，凭证落盘）=="
-  agent-browser open "$URL" >/dev/null 2>&1 || abort "open 失败（检查 daemon/网络）"
-  agent-browser wait --load networkidle >/dev/null 2>&1 || true
+  AB open "$URL" >/dev/null 2>&1 || abort "open 失败（检查 daemon/网络）"
+  AB wait --load networkidle >/dev/null 2>&1 || true
   # daemon 因代理端口变化重启会把 tab 打回 about:blank；校验落点必要时重开。
   local page_url
-  page_url="$(agent-browser --json eval 'location.href' 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);process.stdout.write(String(j.data&&j.data.result||''))}catch(e){process.stdout.write('')}})")"
+  page_url="$(AB --json eval 'location.href' 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);process.stdout.write(String(j.data&&j.data.result||''))}catch(e){process.stdout.write('')}})")"
   if [[ "$page_url" != *yaya-french.app.workbuddy.host* ]]; then
-    agent-browser open "$URL" >/dev/null 2>&1 || abort "重开失败（当前=$page_url）"
-    agent-browser wait --load networkidle >/dev/null 2>&1 || true
+    AB open "$URL" >/dev/null 2>&1 || abort "重开失败（当前=$page_url）"
+    AB wait --load networkidle >/dev/null 2>&1 || true
   fi
 
   # 页内直接调 SDK 发码，返回 verificationId；绝不打印明文。
@@ -96,7 +108,7 @@ cmd_send() {
 })()
 JS
 )
-  raw=$(agent-browser --json eval "$js" 2>&1) || abort "eval 失败：$raw"
+  raw=$(AB --json eval "$js" 2>&1) || abort "eval 失败：$raw"
   local result
   result="$(printf '%s' "$raw" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);process.stdout.write(j.data.result)}catch(e){process.stdout.write('PARSE_ERR|'+s.slice(0,200))}})")"
 
@@ -157,8 +169,8 @@ cmd_verify() {
   [[ -n "$vid" ]] || abort "凭证 vid 为空"
 
   echo "== [verify] 验码 + 写入回读 id（单命令内完成，凭证用完即删）=="
-  agent-browser open "$URL" >/dev/null 2>&1 || abort "open 失败（daemon 可能已重启，重新 open 即可）"
-  agent-browser wait --load domcontentloaded >/dev/null 2>&1 || true
+  AB open "$URL" >/dev/null 2>&1 || abort "open 失败（daemon 可能已重启，重新 open 即可）"
+  AB wait --load domcontentloaded >/dev/null 2>&1 || true
 
   # 页内：verifyOtp 验码 → SDK 内部 setSession → 写 dialogue_turns + select 回读 id。
   # 这就是 prefer 修复的端到端验收：能拿到 id = prefer 头透传成功。
@@ -172,7 +184,7 @@ cmd_verify() {
   local js raw
   js=$(cat <<JS
 (async () => {
-  const out = {verify:'?', verify_error:null, insert:'?', id:null, err:null};
+  const out = {verify:'?', verify_error:null, email_bound:false, insert:'?', id:null, err:null};
   try {
     const mod = await import('/js/cloud.js?${CLOUD_JS_VER}');
     const c = mod.getCloud();
@@ -182,7 +194,12 @@ cmd_verify() {
       token: ${otp_lit},
       isExistingUser: ${existing_lit}
     });
-    if (v && v.data) { out.verify = 'OK'; }
+    if (v && v.data) {
+      out.verify = 'OK';
+      // TASK-0135：验码后必须写 email 绑定，否则 requireInvitedUser() 判 no-email
+      // 跳回 login.html，持久 session 的 check 也会误报未登录（此前 UI 脚本两次烧码同因）。
+      try { mod.rememberCloudEmail(v.data, ${email_lit}); out.email_bound = !!mod.sessionEmail(v.data); } catch (e) {}
+    }
     else { out.verify = 'EMPTY'; out.verify_error = v && v.error ? JSON.stringify(v.error) : (v ? 'no-data/no-error' : 'null-result'); }
     // 验码成功即 setSession；下面用 SDK database 写入，走 relay 的 prefer 头。
     const stamp = new Date().toISOString();
@@ -199,7 +216,7 @@ cmd_verify() {
 })()
 JS
 )
-  raw=$(agent-browser --json eval "$js" 2>&1) || abort "eval 失败：$raw"
+  raw=$(AB --json eval "$js" 2>&1) || abort "eval 失败：$raw"
   local result
   result="$(printf '%s' "$raw" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);process.stdout.write(j.data.result)}catch(e){process.stdout.write('PARSE_ERR|'+s.slice(0,200))}})")"
   echo "  验码/写入结果：$result"
@@ -216,13 +233,49 @@ JS
 }
 
 cmd_close() {
-  agent-browser close >/dev/null 2>&1 && echo "浏览器已关闭。" || true
+  # --restore 会话在 close 时自动保存 state 到 ~/.agent-browser/sessions/，
+  # 下次 open 自动恢复登录态。只清临时 OTP 凭证，不清持久化登录态。
+  AB close >/dev/null 2>&1 && echo "浏览器已关闭（登录态已持久化，下次自动恢复）。" || true
   rm -f "$HOME_PENDING" "$REPO_PENDING" "$LEGACY_PENDING" "$PENDING_FILE"
 }
 
+# TASK-0135 会话体检：登录态有效 → OK（登录无关功能可直接跑，不用验证码）；
+# 无效 → NOT_LOGGED_IN（此时才需要 send + 用户给码）。不修改任何状态。
+cmd_check() {
+  AB open "$URL" >/dev/null 2>&1 || { echo "CHECK|ERR|open 失败"; exit 2; }
+  AB wait --load domcontentloaded >/dev/null 2>&1 || true
+  local js raw result
+  js=$(cat <<JS
+(async () => {
+  const out = {ok:false, reason:'', email:''};
+  try {
+    for (let i=0;i<40 && typeof WorkBuddyCloud==='undefined';i++){await new Promise(r=>setTimeout(r,250));}
+    const mod = await import('/js/cloud.js?${CLOUD_JS_VER}');
+    const gate = await mod.requireInvitedUser();
+    out.ok = !!gate.ok;
+    out.reason = gate.reason || '';
+    out.email = gate.email || '';
+  } catch (e) { out.reason = (e && e.message) ? e.message : String(e); }
+  return JSON.stringify(out);
+})()
+JS
+)
+  raw=$(AB --json eval "$js" 2>&1) || { echo "CHECK|ERR|eval 失败"; exit 2; }
+  result="$(printf '%s' "$raw" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);process.stdout.write(j.data.result)}catch(e){process.stdout.write('PARSE_ERR|'+s.slice(0,200))}})")"
+  if printf '%s' "$result" | grep -q '"ok":true'; then
+    local email
+    email="$(printf '%s' "$result" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{process.stdout.write(JSON.parse(s).email||'')}catch(e){}})")"
+    echo "CHECK|OK|已登录且受邀：$email（登录无关功能可直接验证，无需验证码）"
+    exit 0
+  fi
+  echo "CHECK|NOT_LOGGED_IN|$result（需要 send + 用户提供验证码）"
+  exit 1
+}
+
 case "${1:-}" in
+  check)  cmd_check ;;
   send)   cmd_send ;;
   verify) shift; cmd_verify "${1:-}" ;;
   close)  cmd_close ;;
-  *) echo "用法：$0 {send|verify <OTP_CODE>|close}"; exit 64 ;;
+  *) echo "用法：$0 {check|send|verify <OTP_CODE>|close}"; exit 64 ;;
 esac
